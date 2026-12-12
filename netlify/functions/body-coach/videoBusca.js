@@ -122,4 +122,17 @@ async function preencher(db, lista, opts = {}) {
   return out;
 }
 
-module.exports = { buscarNoYoutube, sugestoes, padrao, preencher, ErroBusca, MOTIVOS, BUSCAS_DIA, chave };
+// Cron do Worker (a cada 5 min): acha o vídeo de 1 exercício da fila por vez, até a cota do dia.
+// Assim todo exercício da biblioteca ganha vídeo sozinho em poucos dias, sem ninguém abrir a tela.
+// 1 por vez: o Worker grátis aceita só 50 chamadas por execução (e o cron roda outras tarefas juntas).
+async function rodarFila(db, at = Date.now(), lista = require('./videosFila.json')) {
+  if (!chave() || !lista.length) return { skipped: !lista.length ? 'fila vazia' : 'sem chave' };
+  const ref = db.collection('bc_video_cota').doc('fila');
+  const i = (((await ref.get()).data?.() || {}).i || 0) % lista.length;
+  const r = await preencher(db, [lista[i]], { max: 1, agora: at });
+  if (r.parou) return { i, parou: r.parou };
+  await ref.set({ i: (i + 1) % lista.length, em: at });
+  return { i, ...r };
+}
+
+module.exports = { rodarFila, buscarNoYoutube, sugestoes, padrao, preencher, ErroBusca, MOTIVOS, BUSCAS_DIA, chave };

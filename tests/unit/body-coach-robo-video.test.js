@@ -114,3 +114,38 @@ test('coach escolhe vídeo do celular/PC direto na tela do exercício; vídeo pe
   assert.equal(m.exports.cabeSemReduzir({ type: 'video/quicktime', size: 400000, name: 'IMG_1.MOV' }), false);
   assert.equal(m.exports.cabeSemReduzir({ type: 'video/mp4', size: 5000000 }), false);
 });
+
+test('cron do robô: 1 exercício por vez, avança a fila e para na cota sem avançar', async () => {
+  const db = fakeDb();
+  const old = process.env.YOUTUBE_API_KEY;
+  process.env.YOUTUBE_API_KEY = 'x';
+  const original = global.fetch;
+  global.fetch = async () => ({ ok: true, status: 200, json: async () => ({ items: [{ id: { videoId: 'abcdefghijk' }, snippet: { title: 't', channelTitle: 'c' } }] }) });
+  try {
+    const lista = [{ id: 'a-a', nome: 'Aaa' }, { id: 'b-b', nome: 'Bbb' }];
+    const agora = Date.UTC(2026, 11, 13, 15);
+    assert.equal((await vb.rodarFila(db, agora, lista)).feitos, 1);
+    assert.equal((await vb.rodarFila(db, agora, lista)).feitos, 1);
+    assert.equal((await vb.rodarFila(db, agora, lista)).ja, 1, 'volta ao começo e pula quem já tem');
+    db.dados.set('bc_video_cota/fila', { i: 0 });
+    db.dados.delete('bc_video_padrao/a-a'); db.dados.delete('bc_video_busca/a-a');
+    db.dados.set('bc_video_cota/2026-12-13', { n: vb.BUSCAS_DIA });
+    assert.equal((await vb.rodarFila(db, agora, lista)).parou, 'cota');
+    assert.equal(db.dados.get('bc_video_cota/fila').i, 0);
+  } finally { global.fetch = original; if (old === undefined) delete process.env.YOUTUBE_API_KEY; else process.env.YOUTUBE_API_KEY = old; }
+  // A fila do cron é a biblioteca menos os vídeos livres.
+  const fila = require('../../netlify/functions/body-coach/videosFila.json');
+  const livres = fs.readFileSync(path.join(__dirname, '../../apps/body-coach/src/lib/videosLivres.ts'), 'utf8');
+  for (const it of fila) assert.ok(!livres.includes(`'${it.id}':`), it.id);
+  assert.ok(fila.length >= 290);
+  assert.match(fs.readFileSync(path.join(__dirname, '../../cloudflare/worker.js'), 'utf8'), /lembretes\.rodarVideos\(at\)/);
+});
+
+test('loja: buscar filtra dentro do app (ofertas + catálogo) e não abre a Amazon sozinho', () => {
+  const loja = fs.readFileSync(path.join(__dirname, '../../apps/body-coach/src/pages/ferramentas/Loja.tsx'), 'utf8');
+  assert.doesNotMatch(loja, /window\.open/);
+  assert.match(loja, /<OfertasDoDia busca=\{b\} \/>/);
+  assert.match(loja, /data-testid="loja-busca-fora"/);
+  const of = fs.readFileSync(path.join(__dirname, '../../apps/body-coach/src/pages/ferramentas/OfertasDoDia.tsx'), 'utf8');
+  assert.match(of, /data-testid="ofertas-busca"/);
+});
