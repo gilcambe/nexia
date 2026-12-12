@@ -84,3 +84,16 @@ test('vídeos livres: só CC0, versão fixa, e a tela do exercício usa vídeo l
   assert.match(srv, /acao === 'video_sugerir'/);
   assert.match(srv, /acao === 'video_preencher'/);
 });
+
+test('no Worker o fetch é chamado sem perder o vínculo (sem "Illegal invocation")', async () => {
+  const original = global.fetch;
+  global.fetch = function (url) {
+    if (this !== undefined && this !== globalThis) throw new TypeError('Illegal invocation');
+    return Promise.resolve({ ok: true, status: 200, json: async () => ({ items: [{ id: { videoId: 'abcdefghijk' }, snippet: { title: 't', channelTitle: 'c' } }] }) });
+  };
+  try {
+    const r = await vb.buscarNoYoutube('Rosca', { env: { YOUTUBE_API_KEY: 'x' } });
+    assert.equal(r.length, 1);
+  } finally { global.fetch = original; }
+  assert.match(fs.readFileSync(path.join(__dirname, '../../netlify/functions/body-coach/videoBusca.js'), 'utf8'), /fetchPadrao = \(\.\.\.a\) => fetch\(\.\.\.a\)/);
+});
