@@ -30,17 +30,25 @@ const MOTIVOS = {
   falha: 'Não consegui buscar vídeos agora. Tente de novo em instantes.',
 };
 
-async function buscarNoYoutube(nome, { env = process.env, fetchFn = fetch } = {}) {
+// No Cloudflare Worker o fetch precisa ser chamado "solto" (guardado numa variável dá "Illegal invocation").
+const fetchPadrao = (...a) => fetch(...a);
+
+async function buscarNoYoutube(nome, { env = process.env, fetchFn = fetchPadrao } = {}) {
   const k = chave(env);
   if (!k) throw new ErroBusca('sem_chave', MOTIVOS.sem_chave);
   const p = new URLSearchParams({
     part: 'snippet', type: 'video', maxResults: '6', q: `${nome} execução correta`,
     relevanceLanguage: 'pt', regionCode: 'BR', videoEmbeddable: 'true', safeSearch: 'strict', videoDuration: 'short', key: k,
   });
-  const r = await fetchFn(`https://www.googleapis.com/youtube/v3/search?${p}`);
+  let r;
+  try { r = await fetchFn(`https://www.googleapis.com/youtube/v3/search?${p}`); } catch (e) {
+    console.error('[videoBusca] fetch falhou:', e && e.message);
+    throw new ErroBusca('falha', MOTIVOS.falha);
+  }
   if (!r.ok) {
     let motivo = '';
     try { const j = await r.json(); motivo = JSON.stringify(j && j.error && j.error.errors || ''); } catch { /* sem corpo */ }
+    console.error('[videoBusca] YouTube respondeu', r.status, motivo.slice(0, 300));
     if (r.status === 403 && /quota/i.test(motivo)) throw new ErroBusca('cota', MOTIVOS.cota);
     if (r.status === 403 || r.status === 400) throw new ErroBusca('api_desativada', MOTIVOS.api_desativada);
     throw new ErroBusca('falha', MOTIVOS.falha);
