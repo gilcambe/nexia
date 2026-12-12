@@ -44,6 +44,11 @@ export default {
       r => console.log('[bc-lembretes]', JSON.stringify(r)),
       e => console.error('[bc-lembretes]', e && e.message),
     ));
+    // Body Coach: robô de vídeos (1 exercício por vez, até a cota grátis do dia).
+    ctx.waitUntil(lembretes.rodarVideos(at).then(
+      r => console.log('[bc-videos]', JSON.stringify(r)),
+      e => console.error('[bc-videos]', e && e.message),
+    ));
     // Splash: lembretes de cliente (saldo e véspera da festa) avisam a dona no celular às 9h.
     ctx.waitUntil(lembretes.rodarSplash(at).then(
       r => console.log('[splash-lembretes]', JSON.stringify(r)),

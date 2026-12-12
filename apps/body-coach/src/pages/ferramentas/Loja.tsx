@@ -21,6 +21,8 @@ function Produto({ p }: { p: ProdutoLoja }) {
   );
 }
 
+const semAcento = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
 export default function Loja() {
   const { profile } = useAuth();
   const ob = (profile?.onboarding ?? {}) as Record<string, unknown>;
@@ -37,15 +39,32 @@ export default function Loja() {
   const [cat, setCat] = useState<string>(cats[0]);
   const [busca, setBusca] = useState('');
   const [parte, setParte] = useState<'ofertas' | 'voce' | 'catalogo'>('ofertas');
+  const b = busca.trim();
+  const achados = b ? PRODUTOS.filter((p) => semAcento(`${p.nome} ${p.busca} ${p.porque}`).includes(semAcento(b))) : [];
 
   // Em abas (ofertas, para você, catálogo) e cartões em 2 colunas: menos rolagem no celular.
   return (
     <div className="tela">
-      <form onSubmit={(e) => { e.preventDefault(); if (busca.trim()) window.open(linkAmazon(busca.trim()), '_blank', 'noopener'); }} className="flex gap-2">
-        <input value={busca} onChange={(e) => { setBusca(e.target.value); if (e.target.value.trim()) setParte('catalogo'); }} placeholder="Buscar entre centenas de produtos" className="min-w-0 flex-1 rounded-xl border border-background-200 bg-background-50 px-3 py-2 text-sm" aria-label="Buscar produto" />
+      <form onSubmit={(e) => { e.preventDefault(); (document.activeElement as HTMLElement | null)?.blur(); }} className="flex gap-2">
+        <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar entre centenas de produtos" className="min-w-0 flex-1 rounded-xl border border-background-200 bg-background-50 px-3 py-2 text-sm" aria-label="Buscar produto" />
         <button type="submit" className="rounded-xl bg-primary-500 px-4 text-background-50 dark:text-foreground-950" aria-label="Buscar"><i className="ri-search-line"></i></button>
       </form>
 
+      {b ? (
+        // Busca filtra aqui dentro do app: ofertas do dia + catálogo. Só sem nada achado oferece procurar fora.
+        <section data-testid="loja-busca">
+          <OfertasDoDia busca={b} />
+          <h2 className="mb-2 mt-3 text-xs font-semibold uppercase tracking-wide text-foreground-400">Catálogo · {achados.length} para "{b}"</h2>
+          {achados.length > 0 && <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{achados.map((p) => <Produto key={p.id} p={p} />)}</div>}
+          <div className="mt-3 rounded-xl border border-background-200 p-3 text-xs text-foreground-600" data-testid="loja-busca-fora">
+            {achados.length ? 'Quer mais opções?' : `Não achei "${b}" aqui.`} Procurar direto na loja:
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              <a href={linkAmazon(b)} target="_blank" rel="noreferrer sponsored" className="rounded-md bg-[#ff9900] py-1.5 text-center text-[11px] font-bold text-black">Amazon</a>
+              <a href={linkMercadoLivre(b)} target="_blank" rel="noreferrer sponsored" className="rounded-md bg-[#ffe600] py-1.5 text-center text-[11px] font-bold text-[#2d3277]">M. Livre</a>
+            </div>
+          </div>
+        </section>
+      ) : (<>
       <div className="grid grid-cols-3 gap-1 rounded-xl bg-background-100 p-1" role="tablist" aria-label="Partes da loja">
         {([['ofertas', 'Ofertas'], ['voce', 'Para você'], ['catalogo', 'Catálogo']] as const).map(([id, nome]) => (
           <button key={id} type="button" role="tab" aria-selected={parte === id} onClick={() => setParte(id)} className={`rounded-lg py-1.5 text-xs font-semibold ${parte === id ? 'bg-background-50 text-foreground-950 shadow-sm' : 'text-foreground-500'}`}>{nome}</button>
@@ -63,10 +82,11 @@ export default function Loja() {
           <div className="-mx-1 mb-2 flex gap-1.5 overflow-x-auto px-1 pb-1">
             {cats.map((c) => <button key={c} type="button" onClick={() => setCat(c)} className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${cat === c ? 'bg-primary-500 text-background-50 dark:text-foreground-950' : 'border border-background-200 bg-background-50 text-foreground-600'}`}>{c}</button>)}
           </div>
-          <p className="mb-2 text-xs text-foreground-500">{PRODUTOS.length} produtos{busca.trim() ? ` · buscando "${busca.trim()}"` : ''}</p>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{(busca.trim() ? PRODUTOS.filter((p) => `${p.nome} ${p.busca} ${p.porque}`.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').includes(busca.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''))) : PRODUTOS.filter((p) => p.categoria === cat)).map((p) => <Produto key={p.id} p={p} />)}</div>
+          <p className="mb-2 text-xs text-foreground-500">{PRODUTOS.length} produtos</p>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{PRODUTOS.filter((p) => p.categoria === cat).map((p) => <Produto key={p.id} p={p} />)}</div>
         </section>
       )}
+      </>)}
 
       <p className="mt-auto text-[11px] leading-snug text-foreground-400"><i className="ri-information-line mr-1"></i>Compra direto na Amazon ou no Mercado Livre. O Body Coach pode receber uma pequena comissão, sem custo extra. Suplementos: confira com seu nutricionista e, se for atleta federado, no Anti-Doping.</p>
     </div>

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { comprimirArquivo, iniciarGravacao, MAX_SEG, podeGaleria, podeGravar, type Gravacao } from '@/lib/gravar';
 
 // Tela de gravação: mostra a câmera, grava até 10 s (ou usa um vídeo da galeria), deixa rever e só então envia.
-export default function GravadorVideo({ titulo, onEnviar, onFechar }: { titulo: string; onEnviar: (videoTexto: string) => Promise<void>; onFechar: () => void }) {
+export default function GravadorVideo({ titulo, onEnviar, onFechar, arquivoInicial }: { titulo: string; onEnviar: (videoTexto: string) => Promise<void>; onFechar: () => void; arquivoInicial?: File }) {
   const vid = useRef<HTMLVideoElement>(null);
   const grav = useRef<Gravacao | null>(null);
   const [fase, setFase] = useState<'pronto' | 'gravando' | 'revisar' | 'enviando'>('pronto');
@@ -40,6 +40,9 @@ export default function GravadorVideo({ titulo, onEnviar, onFechar }: { titulo: 
     catch (e) { setErro((e as Error).message); }
     setPreparando(0);
   };
+  // Aberto já com um vídeo escolhido do celular/PC: prepara direto e mostra para revisar.
+  const inicial = useRef(arquivoInicial);
+  useEffect(() => { if (inicial.current) { const f = inicial.current; inicial.current = undefined; void daGaleria(f); } });
   const enviar = async () => {
     setFase('enviando'); setErro('');
     try { await onEnviar(clipe); onFechar(); }

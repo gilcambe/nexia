@@ -60,7 +60,9 @@ export function OfertasLista({ ofertas }: { ofertas: OfertaLoja[] }) {
   );
 }
 
-export default function OfertasDoDia() {
+const semAcento = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+export default function OfertasDoDia({ busca = '' }: { busca?: string }) {
   const [ofertas, setOfertas] = useState<OfertaLoja[] | null>(null);
   useEffect(() => {
     let vivo = true;
@@ -69,6 +71,18 @@ export default function OfertasDoDia() {
       .catch(() => { if (vivo) setOfertas([]); });
     return () => { vivo = false; };
   }, []);
+  if (busca) {
+    // Na busca: só as ofertas que batem com o que a pessoa digitou (sem abas). Nada achado = não mostra nada.
+    const q = semAcento(busca);
+    const lista = (ofertas ?? []).filter((o) => semAcento(`${o.titulo} ${o.categoria}`).includes(q));
+    if (!lista.length) return null;
+    return (
+      <>
+        <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-foreground-400"><i className="ri-flashlight-line mr-1 text-primary-500"></i>Ofertas do dia · {lista.length}</h2>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" data-testid="ofertas-busca">{lista.map((o) => <CartaoOferta key={o.id} o={o} />)}</div>
+      </>
+    );
+  }
   if (ofertas === null) return <p className="text-sm text-foreground-500"><i className="ri-loader-4-line mr-1 animate-spin"></i>Carregando ofertas...</p>;
   if (!ofertas.length) return <EstadoVazio icone="ri-price-tag-3-line" texto={<>Sem ofertas agora. Veja &quot;Para você&quot; ou o &quot;Catálogo&quot;.</>} testId="ofertas-vazio" />;
   return <OfertasLista ofertas={ofertas} />;
