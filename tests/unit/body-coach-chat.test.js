@@ -54,6 +54,7 @@ test('BCC3. quem não é vinculado não lê nem escreve', async () => {
 test('BCC4. vídeo do aluno chega só ao coach; demo do coach aparece para o aluno', async () => {
   const db = fakeDb();
   const v = 'data:video/webm;codecs=vp8;base64,QUJD';
+  const salvo = 'data:video/webm;base64,QUJD'; // 12/12/2026: o servidor guarda o tipo simples (toca em todo celular)
   const [, c] = await executar({ acao: 'perfil', papel: 'coach', nome: 'Gil' }, 'coach1', db);
   await executar({ acao: 'perfil', papel: 'aluno', nome: 'Ana' }, 'aluna1', db);
   await executar({ acao: 'perfil', papel: 'aluno', nome: 'Bob' }, 'bob', db);
@@ -61,11 +62,11 @@ test('BCC4. vídeo do aluno chega só ao coach; demo do coach aparece para o alu
   assert.equal((await executar({ acao: 'video_enviar', com: 'coach1', video: 'http://x' }, 'aluna1', db))[0], 400);
   const [st, env] = await executar({ acao: 'video_enviar', com: 'coach1', video: v, texto: 'meu agachamento' }, 'aluna1', db);
   assert.equal(st, 200);
-  assert.equal((await executar({ acao: 'video_ver', id: env.mensagem.video }, 'coach1', db))[1].video, v);
+  assert.equal((await executar({ acao: 'video_ver', id: env.mensagem.video }, 'coach1', db))[1].video, salvo);
   assert.equal((await executar({ acao: 'video_ver', id: env.mensagem.video }, 'bob', db))[0], 404);
   assert.equal((await executar({ acao: 'demo_salvar', exercicio: 'agachamento', video: v }, 'aluna1', db))[0], 403);
   await executar({ acao: 'demo_salvar', exercicio: 'agachamento', video: v }, 'coach1', db);
-  assert.equal((await executar({ acao: 'demo_ver', exercicio: 'agachamento' }, 'aluna1', db))[1].video, v);
+  assert.equal((await executar({ acao: 'demo_ver', exercicio: 'agachamento' }, 'aluna1', db))[1].video, salvo);
   assert.equal((await executar({ acao: 'demo_ver', exercicio: 'agachamento' }, 'bob', db))[1].video, null);
   assert.deepEqual((await executar({ acao: 'demo_listar' }, 'coach1', db))[1].lista, ['agachamento']);
   assert.deepEqual((await executar({ acao: 'demo_listar' }, 'aluna1', db))[1].lista, []);

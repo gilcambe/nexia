@@ -5,6 +5,7 @@ import { esquecerPapel, virarCoach } from '@/lib/papelCoach';
 import { chatApi, type Contato, type Mensagem } from '@/lib/chat';
 import DesafioCard from './Desafio';
 import GravadorVideo from '@/components/feature/GravadorVideo';
+import BaixarVideo from '@/components/feature/BaixarVideo';
 import EstadoVazio from '@/components/base/EstadoVazio';
 import { perguntar } from '@/lib/coachAI';
 import { registrarRota } from '@/lib/dicasApp';
@@ -15,7 +16,7 @@ function BolhaVideo({ id }: { id: string }) {
   const abrir = async () => {
     try { setSrc((await chatApi<{ video: string }>({ acao: 'video_ver', id })).video); } catch (e) { setErro((e as Error).message); }
   };
-  if (src) return <video src={src} controls autoPlay playsInline className="mb-1 w-56 rounded-lg bg-black" aria-label="Vídeo recebido" />;
+  if (src) return <div className="mb-1"><video src={src} controls controlsList="nodownload" autoPlay playsInline className="w-56 rounded-lg bg-black" aria-label="Vídeo recebido" /><BaixarVideo video={src} nome="video-conversa" /></div>;
   return <button onClick={() => void abrir()} className="mb-1 flex items-center gap-1 rounded-lg bg-black/20 px-3 py-2 text-xs font-semibold"><i className="ri-play-circle-line text-base"></i>{erro || 'Ver vídeo'}</button>;
 }
 

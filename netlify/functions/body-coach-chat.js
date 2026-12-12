@@ -35,7 +35,15 @@ const resposta = (event, statusCode, body) => ({ statusCode, headers: makeHeader
 const par = (a, b) => [a, b].sort().join('__');
 const limpa = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const VIDEO_MAX = 700000; // caracteres do data URL (cabe no limite de 1 MiB do documento)
-const videoOk = (v) => typeof v === 'string' && v.length < VIDEO_MAX && /^data:video\/(webm|mp4)(;codecs=[^;,]+)?;base64,[A-Za-z0-9+/=]+$/.test(v);
+// 12/12/2026: o iPhone manda 'video/mp4;codecs="avc1.42E01E, mp4a"' (vírgula, espaço, aspas) e antes era recusado.
+// Aceita qualquer parâmetro curto antes de ;base64 e guarda só o tipo simples (toca em todo celular).
+const videoLimpo = (v) => {
+  if (typeof v !== 'string' || v.length >= VIDEO_MAX) return null;
+  const m = /^data:video\/(webm|mp4)([^]{0,120}?);base64,([A-Za-z0-9+/=]+)$/.exec(v);
+  if (!m) return null;
+  return `data:video/${m[1] === 'webm' ? 'webm' : 'mp4'};base64,${m[3]}`;
+};
+const videoOk = (v) => videoLimpo(v) != null;
 const codigoNovo = () => Array.from({ length: 6 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 31)]).join('');
 
 
@@ -624,7 +632,7 @@ async function executar(body, uid, db, ctx = {}) {
     const ex = limpa(body.exercicio, 80).replace(/[^a-zA-Z0-9_-]/g, '');
     if (!ex) return [400, { error: 'Exercício inválido.' }];
     if (!videoOk(body.video)) return [400, { error: 'Vídeo inválido ou grande demais (máximo ~10 segundos).' }];
-    await db.collection('bc_demos').doc(`${uid}__${ex}`).set({ coachUid: uid, exercicio: ex, video: body.video, em: Date.now() });
+    await db.collection('bc_demos').doc(`${uid}__${ex}`).set({ coachUid: uid, exercicio: ex, video: videoLimpo(body.video), em: Date.now() });
     // Índice leve (sem os vídeos) para a tela "Minhas demonstrações" do coach.
     const idx = db.collection('bc_demos_idx').doc(uid);
     const lista = ((await idx.get()).data?.() || {}).lista || [];
@@ -782,7 +790,7 @@ async function executar(body, uid, db, ctx = {}) {
   }
   if (acao === 'video_enviar') {
     if (!videoOk(body.video)) return [400, { error: 'Vídeo inválido ou grande demais (máximo ~10 segundos).' }];
-    const ref = await db.collection('bc_videos').add({ de: uid, para: outro, video: body.video, em: Date.now() });
+    const ref = await db.collection('bc_videos').add({ de: uid, para: outro, video: videoLimpo(body.video), em: Date.now() });
     const m = { de: uid, texto: limpa(body.texto, 300), video: ref.id, em: Date.now() };
     const r = await msgs.add(m);
     await avisarConversa(db, outro, eu.nome, `🎥 ${m.texto || 'Mandou um vídeo'}`);
