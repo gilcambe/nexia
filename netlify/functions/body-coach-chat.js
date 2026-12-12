@@ -17,6 +17,7 @@ const { verifyBearerToken, checkRateLimit, makeHeaders } = require('./middleware
 const { equipe, textoDoTreino, situacaoAnamnese } = require('./body-coach/equipe');
 const { acoesPush, avisarConversa } = require('./body-coach/push');
 const { negocio, lojaVer } = require('./body-coach/negocio');
+const videoBusca = require('./body-coach/videoBusca');
 const { leva3 } = require('./body-coach/leva3');
 const { horarios } = require('./body-coach/horarios');
 const { habitos } = require('./body-coach/habitos');
@@ -654,9 +655,34 @@ async function executar(body, uid, db, ctx = {}) {
   if (acao === 'demo_ver') {
     const dono = eu.papel === 'coach' ? uid : eu.coachUid;
     const ex = limpa(body.exercicio, 80).replace(/[^a-zA-Z0-9_-]/g, '');
-    if (!dono || !ex) return [200, { video: null }];
-    const d = (await db.collection('bc_demos').doc(`${dono}__${ex}`).get()).data?.();
-    return [200, { video: d ? d.video : null }];
+    if (!ex) return [200, { video: null, padrao: null }];
+    const d = dono ? (await db.collection('bc_demos').doc(`${dono}__${ex}`).get()).data?.() : null;
+    // Sem vídeo do coach: o vídeo padrão que o robô achou no YouTube (procura na primeira vez, se tiver o nome).
+    const p = d ? null : await videoBusca.padrao(db, ex, limpa(body.nome, 80));
+    return [200, { video: d ? d.video : null, padrao: p ? { video: p.video, titulo: p.titulo, canal: p.canal } : null }];
+  }
+  // Robô de vídeos: 4 opções do YouTube para o coach escolher a demonstração dele.
+  if (acao === 'video_sugerir') {
+    if (eu.papel !== 'coach') return [403, { error: 'Só o coach busca vídeos.' }];
+    try {
+      return [200, { itens: await videoBusca.sugestoes(db, body.exercicio, limpa(body.nome, 80)) }];
+    } catch (e) {
+      return [200, { itens: [], motivo: e instanceof videoBusca.ErroBusca ? e.codigo : 'falha', erro: e instanceof videoBusca.ErroBusca ? e.message : videoBusca.MOTIVOS.falha }];
+    }
+  }
+  // Robô de vídeos: acha o vídeo padrão dos exercícios que ainda não têm (até 15 por vez).
+  if (acao === 'video_preencher') {
+    if (eu.papel !== 'coach') return [403, { error: 'Só o coach busca vídeos.' }];
+    const lista = (Array.isArray(body.lista) ? body.lista : []).map((x) => ({ id: limpa(x && x.id, 80), nome: limpa(x && x.nome, 80) }));
+    const r = await videoBusca.preencher(db, lista);
+    return [200, { ...r, erro: r.parou ? videoBusca.MOTIVOS[r.parou] || videoBusca.MOTIVOS.falha : '' }];
+  }
+  // Vídeos padrão já achados (para a tela "Minhas demonstrações" mostrar quantos exercícios têm vídeo).
+  if (acao === 'video_padroes') {
+    const ids = (Array.isArray(body.ids) ? body.ids : []).slice(0, 400).map((x) => limpa(x, 80).replace(/[^a-zA-Z0-9_-]/g, '')).filter(Boolean);
+    const tem = [];
+    for (const id of ids) { const v = (await db.collection('bc_video_padrao').doc(id).get()).data?.(); if (v && v.video) tem.push(id); }
+    return [200, { tem }];
   }
   if (acao === 'video_ver') {
     const v = (await db.collection('bc_videos').doc(limpa(body.id, 60)).get()).data?.();
@@ -866,7 +892,7 @@ exports.handler = async (event) => {
   const auth = await verifyBearerToken(event);
   if (!auth.ok) return resposta(event, 401, { error: 'Entre na sua conta para conversar.' });
   // leituras (a tela confere a cada poucos segundos) não gastam o limite nem a cota do banco grátis
-  if (['enviar', 'perfil', 'vincular', 'video_enviar', 'demo_salvar', 'feedback_enviar', 'desafio_criar', 'desafio_checkin', 'comentar', 'agendar_avaliacao', 'compartilhar_criar', 'dupla_criar', 'dupla_entrar', 'pix_config', 'pagamento_avisar', 'ranking_config', 'treino_feito', 'ficha_salvar', 'dieta_salvar', 'anamnese_salvar', 'anamnese_responder', 'modelo_salvar', 'modelo_apagar', 'modelo_aplicar', 'push_assinar', 'push_prefs', 'push_testar', 'pagamento_lembrar', 'programa_salvar', 'compra_criar', 'compra_avisar', 'compra_confirmar', 'feed_postar', 'feed_curtir', 'parceiro_entrar', 'marca_salvar', 'convites_importar'].includes(body.acao)) {
+  if (['enviar', 'perfil', 'vincular', 'video_enviar', 'demo_salvar', 'video_sugerir', 'video_preencher', 'feedback_enviar', 'desafio_criar', 'desafio_checkin', 'comentar', 'agendar_avaliacao', 'compartilhar_criar', 'dupla_criar', 'dupla_entrar', 'pix_config', 'pagamento_avisar', 'ranking_config', 'treino_feito', 'ficha_salvar', 'dieta_salvar', 'anamnese_salvar', 'anamnese_responder', 'modelo_salvar', 'modelo_apagar', 'modelo_aplicar', 'push_assinar', 'push_prefs', 'push_testar', 'pagamento_lembrar', 'programa_salvar', 'compra_criar', 'compra_avisar', 'compra_confirmar', 'feed_postar', 'feed_curtir', 'parceiro_entrar', 'marca_salvar', 'convites_importar'].includes(body.acao)) {
     const rl = await checkRateLimit(auth.uid, 'body-coach-chat');
     if (!rl.ok) return resposta(event, 429, { error: 'Muitos pedidos seguidos. Aguarde um instante.' });
   }
