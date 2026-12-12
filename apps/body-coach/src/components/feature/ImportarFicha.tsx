@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { perguntar } from '@/lib/coachAI';
-import { fichaDoJson } from '@/lib/coach/importarFicha';
+import { ehVideo, fichaDoJson } from '@/lib/coach/importarFicha';
 import type { FichaCoach } from '@/lib/coach/fichaCoach';
 
 // Sobe a ficha feita fora do app (PDF, foto ou texto): lê o arquivo, a IA monta a ficha e ela abre no editor.
@@ -12,6 +12,12 @@ export default function ImportarFicha({ onFicha }: { onFicha: (f: FichaCoach) =>
 
   const ler = async (arquivo: File) => {
     setErro('');
+    // Vídeo não é ficha: o coach queria colocar o vídeo num exercício. Explica onde, em vez de "não encontrei exercícios".
+    if (ehVideo(arquivo)) {
+      setErro('Isso é um vídeo. Para colocar vídeo num exercício, toque no exercício da ficha e depois em "Vídeo do exercício" (grave, envie da galeria ou cole um link do YouTube).');
+      if (entrada.current) entrada.current.value = '';
+      return;
+    }
     try {
       setPasso('Lendo o arquivo…');
       const { textoDoArquivo } = await import('@/lib/avaliacao/lerArquivo');

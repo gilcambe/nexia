@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { chatApi } from '@/lib/chat';
-import { EXERCICIOS, type Grupo } from '@/lib/exerciseDb';
+import { type Grupo } from '@/lib/exerciseDb';
+import { BIBLIOTECA, buscarExercicios } from '@/lib/bibliotecaExercicios';
+import { ehLinkYoutube } from '@/lib/demosCoach';
 import { papelEContatos } from '@/lib/papelCoach';
 import GravadorVideo from '@/components/feature/GravadorVideo';
 import BaixarVideo from '@/components/feature/BaixarVideo';
@@ -32,8 +34,7 @@ export default function Demonstracoes() {
   }, []);
 
   const lista = useMemo(() => {
-    const q = busca.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-    return EXERCICIOS.filter((e) => (grupo === 'todos' || e.grupo === grupo) && (!q || e.id.includes(q.replace(/\s+/g, '-'))))
+    return buscarExercicios(busca, grupo === 'todos' ? '' : grupo)
       .sort((a, b) => Number(feitas.includes(b.id)) - Number(feitas.includes(a.id)));
   }, [grupo, busca, feitas]);
 
@@ -55,8 +56,8 @@ export default function Demonstracoes() {
       <div className="rounded-2xl bg-gradient-to-br from-[#1f2226] to-black p-4 text-white">
         <p className="font-heading text-base font-bold"><i className="ri-user-star-fill mr-1 text-primary-400"></i>Seus alunos aprendem com você</p>
         <p className="mt-1 text-xs text-white/70">Grave você fazendo cada exercício (até 10 s) ou use um vídeo da galeria. No treino, o aluno vê o seu vídeo como a demonstração principal. Exercício que não está na lista? Digite o nome na busca.</p>
-        <p className="mt-2 text-sm font-semibold" data-testid="demos-contagem">{feitas.length} de {EXERCICIOS.length} exercícios gravados</p>
-        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/15"><div className="h-full rounded-full bg-primary-500" style={{ width: `${Math.min(100, (feitas.filter((f) => !f.startsWith('livre-')).length / EXERCICIOS.length) * 100)}%` }}></div></div>
+        <p className="mt-2 text-sm font-semibold" data-testid="demos-contagem">{feitas.length} de {BIBLIOTECA.length} exercícios gravados</p>
+        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/15"><div className="h-full rounded-full bg-primary-500" style={{ width: `${Math.min(100, (feitas.filter((f) => !f.startsWith('livre-')).length / BIBLIOTECA.length) * 100)}%` }}></div></div>
       </div>
       <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar exercício" className="rounded-xl border border-background-200 bg-background-50 px-3 py-2 text-sm" aria-label="Buscar exercício" />
       {busca.trim().length >= 3 && (
@@ -115,8 +116,10 @@ export default function Demonstracoes() {
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4" onClick={() => setVendo(null)} role="dialog" aria-modal="true" aria-label={vendo.nome}>
           <div className="w-full max-w-sm rounded-2xl bg-background-50 p-3" onClick={(ev) => ev.stopPropagation()}>
             <p className="mb-2 font-heading text-base font-bold text-foreground-950">{vendo.nome}</p>
-            <video src={vendo.video} autoPlay muted loop playsInline controls controlsList="nodownload" className="w-full rounded-xl bg-black" />
-            <BaixarVideo video={vendo.video} nome={vendo.nome} className="mt-2" />
+            {ehLinkYoutube(vendo.video)
+              ? <iframe src={`${vendo.video}?rel=0&playsinline=1`} title={`Vídeo: ${vendo.nome}`} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen className="aspect-video w-full rounded-xl bg-black" />
+              : <><video src={vendo.video} autoPlay muted loop playsInline controls controlsList="nodownload" className="w-full rounded-xl bg-black" />
+                <BaixarVideo video={vendo.video} nome={vendo.nome} className="mt-2" /></>}
             <button type="button" onClick={() => setVendo(null)} className="mt-3 w-full rounded-xl bg-primary-500 py-2 text-sm font-semibold text-white">Fechar</button>
           </div>
         </div>

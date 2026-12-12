@@ -1,6 +1,8 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { DIVISOES, type Divisao } from '@/lib/dayPlan';
-import { EXERCICIOS, type Grupo } from '@/lib/exerciseDb';
+import { type Equip, type Grupo } from '@/lib/exerciseDb';
+import { BIBLIOTECA, buscarExercicios, contarPorGrupo, lerPedido } from '@/lib/bibliotecaExercicios';
+import { ouvirUmaFrase, temMicrofone } from '@/lib/ouvir';
 import { idDoNome, minutosDoDia, novoExercicio, rascunhoDaFicha, type ExercicioCoach, type FichaCoach } from '@/lib/coach/fichaCoach';
 import { confirmar } from '../../../lib/dialogo';
 import VideoDoCoach from '@/components/feature/VideoDoCoach';
@@ -11,9 +13,9 @@ const GRUPOS: { id: Grupo; nome: string }[] = [
   { id: 'triceps', nome: 'Tríceps' }, { id: 'quadriceps', nome: 'Quadríceps' }, { id: 'posterior', nome: 'Posterior' },
   { id: 'gluteos', nome: 'Glúteos' }, { id: 'panturrilha', nome: 'Panturrilha' }, { id: 'abdomen', nome: 'Abdômen' },
 ];
+const EQUIP: Record<Equip, string> = { barra: 'Barra', halter: 'Halteres', maquina: 'Máquina', cabo: 'Polia/cabo', corpo: 'Peso do corpo', smith: 'Smith' };
 const DESCANSOS = [30, 45, 60, 75, 90, 120, 150, 180, 240, 300];
 const LETRAS = 'ABCDEFG';
-const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const campo = 'w-full rounded-lg border border-background-200 bg-background-50 px-2.5 py-2 text-sm text-foreground-900 outline-none focus:border-primary-300';
 
 // Coach monta a ficha do aluno: rascunho automático pelo questionário do aluno, depois ajusta tudo à mão.
@@ -226,10 +228,24 @@ function JanelaVideo({ id, nome, onFechar }: { id: string; nome: string; onFecha
   );
 }
 
+// Escolher exercício: biblioteca ampla (variações por grupo), busca que entende a fala do coach
+// ("supino inclinado máquina", "puxada polia supinada") e exercício próprio no grupo escolhido.
 function EscolherExercicio({ jaNoTreino, onEscolher, onFechar, onVideo }: { jaNoTreino: string[]; onEscolher: (x: ExercicioCoach) => void; onFechar: () => void; onVideo: (v: { id: string; nome: string }) => void }) {
   const [busca, setBusca] = useState('');
   const [grupo, setGrupo] = useState<Grupo | ''>('');
-  const lista = useMemo(() => EXERCICIOS.filter((x) => (!grupo || x.grupo === grupo) && (!busca || norm(x.nome).includes(norm(busca)))), [busca, grupo]);
+  const [ouvindo, setOuvindo] = useState(false);
+  const pedido = useMemo(() => lerPedido(busca), [busca]);
+  const lista = useMemo(() => buscarExercicios(pedido.busca, grupo), [pedido.busca, grupo]);
+  // Séries, repetições e descanso ditos junto com o nome ("4 séries de 10, descanso 60") já entram no exercício.
+  const detalhes = { ...(pedido.series ? { series: pedido.series } : {}), ...(pedido.reps ? { reps: pedido.reps } : {}), ...(pedido.descanso ? { descanso: pedido.descanso } : {}) };
+  const temDetalhes = Object.keys(detalhes).length > 0;
+  const falar = async () => {
+    if (ouvindo) return;
+    setOuvindo(true);
+    try { const t = (await ouvirUmaFrase(8000).promessa).trim(); if (t) setBusca(t); } catch { /* sem fala */ } finally { setOuvindo(false); }
+  };
+  const escolher = (x: { id: string; nome: string; grupo: Grupo }) => onEscolher({ ...novoExercicio(x.id, x.nome), grupo: x.grupo, ...detalhes });
+  const proprio = pedido.busca.trim();
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center sm:p-4" role="dialog" aria-label="Escolher exercício">
       <div className="flex max-h-[85vh] w-full max-w-md flex-col rounded-t-2xl bg-background-50 p-4 shadow-xl sm:rounded-2xl">
@@ -237,26 +253,41 @@ function EscolherExercicio({ jaNoTreino, onEscolher, onFechar, onVideo }: { jaNo
           <h3 className="font-heading text-lg font-bold text-foreground-950">Adicionar exercício</h3>
           <button type="button" onClick={onFechar} aria-label="Fechar" className="rounded-lg p-1 text-foreground-500"><i className="ri-close-line text-xl"></i></button>
         </div>
-        <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar: supino, agachamento..." aria-label="Buscar exercício" className={`${campo} mt-3`} autoFocus />
+        <p className="mt-1 text-xs text-foreground-500">{BIBLIOTECA.length} exercícios. Escreva ou fale o nome, em qualquer ordem: “remada unilateral cabo”.</p>
+        <div className="mt-2 flex gap-2">
+          <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar: supino inclinado, puxada..." aria-label="Buscar exercício" className={`${campo} min-w-0 flex-1`} autoFocus data-testid="escolher-busca" />
+          {temMicrofone() && (
+            <button type="button" onClick={() => void falar()} aria-label={ouvindo ? 'Ouvindo' : 'Falar o exercício'} className={`shrink-0 rounded-lg border px-3 ${ouvindo ? 'border-red-300 bg-red-50 text-red-600' : 'border-primary-300 text-primary-600'}`} data-testid="escolher-falar">
+              <i className={ouvindo ? 'ri-mic-fill animate-pulse text-lg' : 'ri-mic-line text-lg'}></i>
+            </button>
+          )}
+        </div>
         <div className="mt-2 flex gap-1.5 overflow-x-auto pb-1">
           <button type="button" onClick={() => setGrupo('')} className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${!grupo ? 'bg-primary-500 text-background-50' : 'bg-background-100 text-foreground-700'}`}>Todos</button>
-          {GRUPOS.map((g) => <button key={g.id} type="button" onClick={() => setGrupo(g.id)} className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${grupo === g.id ? 'bg-primary-500 text-background-50' : 'bg-background-100 text-foreground-700'}`}>{g.nome}</button>)}
+          {GRUPOS.map((g) => <button key={g.id} type="button" onClick={() => setGrupo(g.id)} className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${grupo === g.id ? 'bg-primary-500 text-background-50' : 'bg-background-100 text-foreground-700'}`} data-testid="escolher-grupo">{g.nome} <span className="opacity-70">{contarPorGrupo(g.id)}</span></button>)}
         </div>
-        <ul className="mt-2 flex-1 space-y-1.5 overflow-y-auto">
+        {temDetalhes && (
+          <p className="mt-1 rounded-lg bg-primary-50 px-3 py-1.5 text-xs font-semibold text-primary-700" data-testid="escolher-detalhes">
+            <i className="ri-sparkling-line mr-1"></i>Vai com {pedido.series ?? 3} × {pedido.reps ?? '8–12'}{pedido.descanso ? `, descanso ${pedido.descanso >= 60 ? `${Math.floor(pedido.descanso / 60)}min${pedido.descanso % 60 ? ` ${pedido.descanso % 60}s` : ''}` : `${pedido.descanso}s`}` : ''}
+          </p>
+        )}
+        <ul className="mt-2 flex-1 space-y-1.5 overflow-y-auto" data-testid="escolher-lista">
           {lista.map((x) => (
             <li key={x.id} className="flex items-stretch gap-1.5">
-              <button type="button" onClick={() => onVideo({ id: x.id, nome: x.nome })} aria-label={`Assistir ${x.nome}`} className="shrink-0 rounded-xl border border-background-200 px-2.5 text-primary-600 hover:border-primary-300" data-testid="escolher-assistir"><i className="ri-play-circle-line text-xl"></i></button>
-              <button type="button" onClick={() => onEscolher(novoExercicio(x.id))} className="flex min-w-0 flex-1 items-center justify-between rounded-xl border border-background-200 px-3 py-2.5 text-left text-sm hover:border-primary-300">
-                <span><span className="font-medium text-foreground-900">{x.nome}</span><span className="block text-xs text-foreground-500">{GRUPOS.find((g) => g.id === x.grupo)?.nome}{jaNoTreino.includes(x.id) ? ' · já está no treino' : ''}</span></span>
+              <button type="button" onClick={() => onVideo({ id: x.id, nome: x.nome })} aria-label={`Vídeo de ${x.nome}`} className="shrink-0 rounded-xl border border-background-200 px-2.5 text-primary-600 hover:border-primary-300" data-testid="escolher-assistir"><i className="ri-play-circle-line text-xl"></i></button>
+              <button type="button" onClick={() => escolher(x)} className="flex min-w-0 flex-1 items-center justify-between rounded-xl border border-background-200 px-3 py-2.5 text-left text-sm hover:border-primary-300">
+                <span><span className="font-medium text-foreground-900">{x.nome}</span><span className="block text-xs text-foreground-500">{GRUPOS.find((g) => g.id === x.grupo)?.nome} · {EQUIP[x.equip]}{jaNoTreino.includes(x.id) ? ' · já está no treino' : ''}</span></span>
                 <i className="ri-add-circle-line text-lg text-primary-500"></i>
               </button>
             </li>
           ))}
-          {busca.trim().length >= 3 && (
+          {!lista.length && <li className="rounded-xl bg-background-100 px-3 py-2 text-sm text-foreground-600">Nenhum exercício com esse nome na biblioteca.</li>}
+          {proprio.length >= 3 && (
             <li>
-              <button type="button" onClick={() => onEscolher(novoExercicio(idDoNome(busca.trim()), busca.trim()))} className="w-full rounded-xl border border-dashed border-primary-300 px-3 py-2.5 text-left text-sm font-semibold text-primary-700">
-                <i className="ri-add-line mr-1"></i>Usar “{busca.trim()}” (exercício próprio)
+              <button type="button" onClick={() => onEscolher({ ...novoExercicio(idDoNome(proprio), proprio), grupo: grupo || '', ...detalhes })} className="w-full rounded-xl border border-dashed border-primary-300 px-3 py-2.5 text-left text-sm font-semibold text-primary-700" data-testid="escolher-proprio">
+                <i className="ri-add-line mr-1"></i>Usar “{proprio}” (exercício próprio{grupo ? `, ${GRUPOS.find((g) => g.id === grupo)?.nome}` : ''})
               </button>
+              <p className="mt-1 text-xs text-foreground-500">Depois toque em “Vídeo do exercício” para gravar, mandar da galeria ou colar um link do YouTube.</p>
             </li>
           )}
         </ul>

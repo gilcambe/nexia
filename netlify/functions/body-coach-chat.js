@@ -44,6 +44,12 @@ const videoLimpo = (v) => {
   return `data:video/${m[1] === 'webm' ? 'webm' : 'mp4'};base64,${m[3]}`;
 };
 const videoOk = (v) => videoLimpo(v) != null;
+// Link do YouTube (o coach achou o vídeo na web): guarda só o endereço de incorporação, sem cookies.
+const linkYoutube = (v) => {
+  if (typeof v !== 'string' || v.length > 300) return null;
+  const m = /^https?:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/|youtube-nocookie\.com\/embed\/)([A-Za-z0-9_-]{11})(?:[?&#/].*)?$/.exec(v.trim());
+  return m ? `https://www.youtube-nocookie.com/embed/${m[1]}` : null;
+};
 const codigoNovo = () => Array.from({ length: 6 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 31)]).join('');
 
 
@@ -631,8 +637,9 @@ async function executar(body, uid, db, ctx = {}) {
     if (eu.papel !== 'coach') return [403, { error: 'Só o coach grava demonstrações.' }];
     const ex = limpa(body.exercicio, 80).replace(/[^a-zA-Z0-9_-]/g, '');
     if (!ex) return [400, { error: 'Exercício inválido.' }];
-    if (!videoOk(body.video)) return [400, { error: 'Vídeo inválido ou grande demais (máximo ~10 segundos).' }];
-    await db.collection('bc_demos').doc(`${uid}__${ex}`).set({ coachUid: uid, exercicio: ex, video: videoLimpo(body.video), em: Date.now() });
+    const demo = videoLimpo(body.video) || linkYoutube(body.video);
+    if (!demo) return [400, { error: 'Vídeo inválido ou grande demais (máximo ~10 segundos). Se for da internet, cole o link do YouTube.' }];
+    await db.collection('bc_demos').doc(`${uid}__${ex}`).set({ coachUid: uid, exercicio: ex, video: demo, em: Date.now() });
     // Índice leve (sem os vídeos) para a tela "Minhas demonstrações" do coach.
     const idx = db.collection('bc_demos_idx').doc(uid);
     const lista = ((await idx.get()).data?.() || {}).lista || [];
@@ -812,6 +819,7 @@ exports.verCompartilhado = verCompartilhado;
 exports.lojaVer = lojaVer;
 exports.depoimentosPublicos = depoimentosPublicos;
 exports.resumirSemana = resumirSemana;
+exports.linkYoutube = linkYoutube;
 
 exports.handler = async (event) => {
   const method = String(event.httpMethod || '').toUpperCase();
