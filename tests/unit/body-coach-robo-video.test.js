@@ -97,3 +97,20 @@ test('no Worker o fetch é chamado sem perder o vínculo (sem "Illegal invocatio
   } finally { global.fetch = original; }
   assert.match(fs.readFileSync(path.join(__dirname, '../../netlify/functions/body-coach/videoBusca.js'), 'utf8'), /fetchPadrao = \(\.\.\.a\) => fetch\(\.\.\.a\)/);
 });
+
+test('coach escolhe vídeo do celular/PC direto na tela do exercício; vídeo pequeno vai sem reduzir', () => {
+  const tela = fs.readFileSync(path.join(__dirname, '../../apps/body-coach/src/components/feature/VideoDoCoach.tsx'), 'utf8');
+  assert.match(tela, /data-testid="demo-coach-arquivo-entrada"/);
+  assert.match(tela, /accept="video\/\*"/);
+  assert.match(tela, /arquivoInicial=\{arquivo\}/);
+  const grav = fs.readFileSync(path.join(__dirname, '../../apps/body-coach/src/lib/gravar.ts'), 'utf8');
+  assert.match(grav, /export function cabeSemReduzir/);
+  assert.match(grav, /setTimeout\(\(\) => erro\(new Error\(naoAbre\)\), 15000\)/, 'vídeo que não abre não pode travar a tela');
+  const ts = require('typescript');
+  const src = ts.transpileModule(grav, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+  const m = { exports: {} };
+  new Function('module', 'exports', src)(m, m.exports);
+  assert.equal(m.exports.cabeSemReduzir({ type: 'video/mp4', size: 400000 }), true);
+  assert.equal(m.exports.cabeSemReduzir({ type: 'video/quicktime', size: 400000, name: 'IMG_1.MOV' }), false);
+  assert.equal(m.exports.cabeSemReduzir({ type: 'video/mp4', size: 5000000 }), false);
+});

@@ -56,15 +56,33 @@ export async function iniciarGravacao(): Promise<Gravacao> {
 
 // Vídeo que já está na galeria (gravado antes, com a câmera do celular): reduz para o mesmo tamanho
 // da gravação do app (até 10 s, sem som, ~480 px) tocando o vídeo num canvas e gravando de novo.
+/** Vídeo da galeria que já é mp4/webm e pequeno: vai como está (não precisa reduzir, e não falha em aparelho nenhum). */
+export function cabeSemReduzir(arquivo: Blob & { name?: string }): boolean {
+  const tipoOk = /video\/(mp4|webm)/i.test(arquivo.type || '') || /\.(mp4|webm|m4v)$/i.test(arquivo.name || '');
+  return tipoOk && Math.ceil(arquivo.size / 3) * 4 + 40 <= MAX_CHARS;
+}
+
 export async function comprimirArquivo(arquivo: Blob, inicioSeg = 0, onProgresso?: (p: number) => void, bps = 300000, lado = 480): Promise<string> {
+  if (cabeSemReduzir(arquivo)) {
+    const txt = await lerComoTexto(arquivo);
+    // Guarda só o tipo simples (o servidor aceita mp4/webm).
+    return txt.replace(/^data:[^;,]*/, `data:${/webm/i.test(arquivo.type || (arquivo as File).name || '') ? 'video/webm' : 'video/mp4'}`);
+  }
   if (typeof MediaRecorder === 'undefined' || !('captureStream' in HTMLCanvasElement.prototype)) throw new Error('Este navegador não consegue preparar o vídeo. Use o botão Gravar.');
   const url = URL.createObjectURL(arquivo);
   const v = document.createElement('video');
   v.muted = true;
   v.playsInline = true;
+  v.preload = 'auto';
   v.src = url;
+  v.load();
   try {
-    await new Promise<void>((ok, erro) => { v.onloadedmetadata = () => ok(); v.onerror = () => erro(new Error('Não consegui abrir esse vídeo.')); });
+    const naoAbre = 'Este navegador não abre esse vídeo (formato do iPhone/HEVC, por exemplo). Tente pelo celular, grave pelo botão "Gravar agora" ou use um link do YouTube.';
+    await new Promise<void>((ok, erro) => {
+      const t = setTimeout(() => erro(new Error(naoAbre)), 15000);
+      v.onloadedmetadata = () => { clearTimeout(t); ok(); };
+      v.onerror = () => { clearTimeout(t); erro(new Error(naoAbre)); };
+    });
     const esc = Math.min(1, lado / Math.max(v.videoWidth || 480, v.videoHeight || 640));
     const c = document.createElement('canvas');
     c.width = Math.round((v.videoWidth || 360) * esc / 2) * 2;

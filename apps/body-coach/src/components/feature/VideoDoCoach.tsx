@@ -42,6 +42,7 @@ export default function VideoDoCoach({ id, nome, className = '', gravar = true }
   const [papel, setPapel] = useState(papelSalvo());
   const [video, setVideo] = useState<string | null>(cache.get(id) ?? null);
   const [gravando, setGravando] = useState(false);
+  const [arquivo, setArquivo] = useState<File | undefined>();
   const [padrao, setPadrao] = useState(false);
   const [colando, setColando] = useState(false);
   const [link, setLink] = useState('');
@@ -123,9 +124,17 @@ export default function VideoDoCoach({ id, nome, className = '', gravar = true }
           <i className="ri-video-add-line text-2xl text-primary-600"></i>
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold text-foreground-900">{video ? 'Seus alunos veem a sua execução' : 'Mostre aos alunos como você faz'}</p>
-            <p className="text-xs text-foreground-500">Grave até 10 s. Vira a demonstração deste exercício para todos os seus alunos. <Link to="/coach/demonstracoes" className="font-semibold text-primary-600 underline">Todas</Link></p>
+            <p className="text-xs text-foreground-500">Grave agora ou escolha um vídeo seu do celular/PC (usamos até 10 s). Vira a demonstração deste exercício para todos os seus alunos. <Link to="/coach/demonstracoes" className="font-semibold text-primary-600 underline">Todas</Link></p>
           </div>
-          <button type="button" onClick={() => setGravando(true)} className="shrink-0 rounded-lg bg-primary-500 px-3 py-2 text-xs font-semibold text-white" data-testid="demo-coach-gravar">{video ? 'Regravar' : 'Gravar'}</button>
+        </div>
+      )}
+      {papel === 'coach' && gravar && (
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          <button type="button" onClick={() => { setArquivo(undefined); setGravando(true); }} className="rounded-lg bg-primary-500 px-3 py-2.5 text-xs font-semibold text-white" data-testid="demo-coach-gravar"><i className="ri-camera-line mr-1"></i>{video ? 'Gravar de novo' : 'Gravar agora'}</button>
+          <label className="cursor-pointer rounded-lg border border-primary-300 px-3 py-2.5 text-center text-xs font-semibold text-primary-700" data-testid="demo-coach-arquivo">
+            <i className="ri-folder-video-line mr-1"></i>Do celular / PC
+            <input type="file" accept="video/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) { setArquivo(f); setGravando(true); } }} data-testid="demo-coach-arquivo-entrada" />
+          </label>
         </div>
       )}
       {papel === 'coach' && gravar && (
@@ -162,7 +171,8 @@ export default function VideoDoCoach({ id, nome, className = '', gravar = true }
       {gravando && (
         <GravadorVideo
           titulo={`Sua execução: ${nome}`}
-          onFechar={() => setGravando(false)}
+          arquivoInicial={arquivo}
+          onFechar={() => { setGravando(false); setArquivo(undefined); }}
           onEnviar={async (v) => { await chatApi({ acao: 'demo_salvar', exercicio: id, video: v }); cache.set(id, v); setVideo(v); setPadrao(false); }}
         />
       )}

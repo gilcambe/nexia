@@ -674,12 +674,12 @@ async function executar(body, uid, db, ctx = {}) {
   if (acao === 'video_preencher') {
     if (eu.papel !== 'coach') return [403, { error: 'Só o coach busca vídeos.' }];
     const lista = (Array.isArray(body.lista) ? body.lista : []).map((x) => ({ id: limpa(x && x.id, 80), nome: limpa(x && x.nome, 80) }));
-    const r = await videoBusca.preencher(db, lista);
+    const r = await videoBusca.preencher(db, lista, { max: 5 }); // Worker grátis: até 50 chamadas por pedido
     return [200, { ...r, erro: r.parou ? videoBusca.MOTIVOS[r.parou] || videoBusca.MOTIVOS.falha : '' }];
   }
   // Vídeos padrão já achados (para a tela "Minhas demonstrações" mostrar quantos exercícios têm vídeo).
   if (acao === 'video_padroes') {
-    const ids = (Array.isArray(body.ids) ? body.ids : []).slice(0, 400).map((x) => limpa(x, 80).replace(/[^a-zA-Z0-9_-]/g, '')).filter(Boolean);
+    const ids = (Array.isArray(body.ids) ? body.ids : []).slice(0, 40).map((x) => limpa(x, 80).replace(/[^a-zA-Z0-9_-]/g, '')).filter(Boolean);
     const tem = [];
     for (const id of ids) { const v = (await db.collection('bc_video_padrao').doc(id).get()).data?.(); if (v && v.video) tem.push(id); }
     return [200, { tem }];
