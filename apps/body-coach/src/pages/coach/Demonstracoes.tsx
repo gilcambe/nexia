@@ -4,6 +4,7 @@ import { chatApi } from '@/lib/chat';
 import { EXERCICIOS, type Grupo } from '@/lib/exerciseDb';
 import { papelEContatos } from '@/lib/papelCoach';
 import GravadorVideo from '@/components/feature/GravadorVideo';
+import BaixarVideo from '@/components/feature/BaixarVideo';
 import { demosCoach } from '@/lib/demosCoach';
 import { idDoNome } from '@/lib/coach/fichaCoach';
 
@@ -114,7 +115,8 @@ export default function Demonstracoes() {
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4" onClick={() => setVendo(null)} role="dialog" aria-modal="true" aria-label={vendo.nome}>
           <div className="w-full max-w-sm rounded-2xl bg-background-50 p-3" onClick={(ev) => ev.stopPropagation()}>
             <p className="mb-2 font-heading text-base font-bold text-foreground-950">{vendo.nome}</p>
-            <video src={vendo.video} autoPlay muted loop playsInline controls className="w-full rounded-xl bg-black" />
+            <video src={vendo.video} autoPlay muted loop playsInline controls controlsList="nodownload" className="w-full rounded-xl bg-black" />
+            <BaixarVideo video={vendo.video} nome={vendo.nome} className="mt-2" />
             <button type="button" onClick={() => setVendo(null)} className="mt-3 w-full rounded-xl bg-primary-500 py-2 text-sm font-semibold text-white">Fechar</button>
           </div>
         </div>

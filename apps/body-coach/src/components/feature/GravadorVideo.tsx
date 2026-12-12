@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { comprimirArquivo, iniciarGravacao, MAX_SEG, podeGravar, type Gravacao } from '@/lib/gravar';
+import { comprimirArquivo, iniciarGravacao, MAX_SEG, podeGaleria, podeGravar, type Gravacao } from '@/lib/gravar';
 
 // Tela de gravação: mostra a câmera, grava até 10 s (ou usa um vídeo da galeria), deixa rever e só então envia.
 export default function GravadorVideo({ titulo, onEnviar, onFechar }: { titulo: string; onEnviar: (videoTexto: string) => Promise<void>; onFechar: () => void }) {
@@ -11,6 +11,8 @@ export default function GravadorVideo({ titulo, onEnviar, onFechar }: { titulo: 
   const [erro, setErro] = useState('');
   const [preparando, setPreparando] = useState(0); // 0 = parado; >0 = % ao reduzir um vídeo da galeria
   const galeria = useRef<HTMLInputElement>(null);
+  // Sem câmera liberada (navegador de dentro do Instagram/WhatsApp, permissão negada) ainda dá para mandar da galeria.
+  const camera = podeGravar();
 
   useEffect(() => () => { grav.current?.stream.getTracks().forEach((t) => t.stop()); }, []);
   useEffect(() => {
@@ -28,7 +30,7 @@ export default function GravadorVideo({ titulo, onEnviar, onFechar }: { titulo: 
       setFase('gravando');
       g.pronto.then((t) => { setClipe(t); setFase('revisar'); }).catch((e: Error) => { setErro(e.message); setFase('pronto'); });
     } catch {
-      setErro('Não consegui abrir a câmera. Permita o uso da câmera no navegador e tente de novo.');
+      setErro('Não consegui abrir a câmera. Permita o uso da câmera no navegador ou toque em “Da galeria”.');
     }
   };
   const daGaleria = async (f?: File) => {
@@ -51,19 +53,19 @@ export default function GravadorVideo({ titulo, onEnviar, onFechar }: { titulo: 
           <h2 className="font-heading text-base font-bold text-foreground-950">{titulo}</h2>
           <button onClick={onFechar} aria-label="Fechar gravação" className="h-8 w-8 rounded-full text-foreground-500 hover:bg-background-100"><i className="ri-close-line text-lg"></i></button>
         </div>
-        {!podeGravar() ? (
+        {!camera && !podeGaleria() ? (
           <p className="mt-3 text-sm text-foreground-600">Este aparelho não grava vídeo pelo navegador. Abra o app no Chrome ou no Safari do celular.</p>
         ) : (
           <>
             <div className="relative mt-3 aspect-[3/4] overflow-hidden rounded-xl bg-black">
               {fase === 'revisar' || fase === 'enviando'
-                ? <video src={clipe} controls playsInline className="h-full w-full object-cover" aria-label="Seu vídeo gravado" />
+                ? <video src={clipe} controls controlsList="nodownload" playsInline className="h-full w-full object-cover" aria-label="Seu vídeo gravado" />
                 : <video ref={vid} playsInline muted className="h-full w-full object-cover" aria-label="Câmera" />}
               {fase === 'gravando' && <span className="absolute left-2 top-2 rounded-full bg-red-600 px-2 py-0.5 text-xs font-semibold text-white">● {seg}/{MAX_SEG} s</span>}
             </div>
-            <p className="mt-2 text-xs text-foreground-500">Vídeo curto, de até {MAX_SEG} segundos e sem som. Apoie o celular e mostre o movimento inteiro. Já gravou antes? Use “Da galeria” (pegamos os primeiros {MAX_SEG} s).</p>
+            <p className="mt-2 text-xs text-foreground-500">Vídeo curto, de até {MAX_SEG} segundos e sem som. Apoie o celular e mostre o movimento inteiro. Já gravou antes? Use “Da galeria” (pegamos os primeiros {MAX_SEG} s).{!camera && ' A câmera não abre por aqui: escolha um vídeo da galeria.'}</p>
             <div className="mt-3 flex gap-2">
-              {fase === 'pronto' && <button onClick={() => void gravar()} disabled={!!preparando} className="flex-1 rounded-xl bg-red-600 px-4 py-3 text-base font-semibold text-white disabled:opacity-50"><i className="ri-record-circle-line mr-1"></i>Gravar</button>}
+              {fase === 'pronto' && camera && <button onClick={() => void gravar()} disabled={!!preparando} className="flex-1 rounded-xl bg-red-600 px-4 py-3 text-base font-semibold text-white disabled:opacity-50"><i className="ri-record-circle-line mr-1"></i>Gravar</button>}
               {fase === 'pronto' && (
                 <button onClick={() => galeria.current?.click()} disabled={!!preparando} className="flex-1 rounded-xl border-2 border-background-200 px-4 py-3 text-base font-semibold text-foreground-800 disabled:opacity-60" data-testid="video-da-galeria">
                   {preparando ? `Preparando ${preparando}%` : <><i className="ri-folder-video-line mr-1"></i>Da galeria</>}

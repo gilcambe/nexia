@@ -5,6 +5,7 @@ import { papelEContatos, papelSalvo } from '@/lib/papelCoach';
 import { demosCoach } from '@/lib/demosCoach';
 import DemoExecucao from './DemoExecucao';
 import GravadorVideo from './GravadorVideo';
+import BaixarVideo from './BaixarVideo';
 
 // Demonstração do exercício. Se o coach do aluno gravou a própria execução, ela vira a demonstração
 // principal (vídeo em loop); a demonstração padrão fica a um toque. O coach grava/troca a dele aqui mesmo.
@@ -34,7 +35,7 @@ export default function VideoDoCoach({ id, nome, className = '', gravar = true }
     <div className="mt-4">
       {doCoach ? (
         <div className={`relative overflow-hidden bg-black ${className}`}>
-          <video src={video as string} autoPlay muted loop playsInline controls className="h-full w-full object-contain" aria-label={`Execução do coach: ${nome}`} data-testid="demo-coach-video" />
+          <video src={video as string} autoPlay muted loop playsInline controls controlsList="nodownload" className="h-full w-full object-contain" aria-label={`Execução do coach: ${nome}`} data-testid="demo-coach-video" />
           <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-primary-500 px-2 py-1 text-xs font-semibold text-white">
             <i className="ri-user-star-fill mr-1"></i>{papel === 'coach' ? 'Sua execução (seus alunos veem)' : 'Execução do seu coach'}
           </span>
@@ -43,9 +44,12 @@ export default function VideoDoCoach({ id, nome, className = '', gravar = true }
         <DemoExecucao id={id} nome={nome} className={className} />
       )}
       {video && (
-        <button type="button" onClick={() => setPadrao((v) => !v)} className="mt-1.5 text-xs font-medium text-foreground-500 underline">
+        <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
+        <button type="button" onClick={() => setPadrao((v) => !v)} className="text-xs font-medium text-foreground-500 underline">
           {padrao ? (papel === 'coach' ? 'Ver a minha execução' : 'Ver a execução do meu coach') : 'Ver demonstração padrão'}
         </button>
+        <BaixarVideo video={video} nome={nome} />
+        </div>
       )}
       {papel === 'coach' && gravar && (
         <div className="mt-2 flex items-center gap-3 rounded-xl border border-primary-200 bg-primary-50 p-3">
