@@ -73,3 +73,7 @@ export function fichaDoJson(resposta: string): FichaCoach | null {
     return null;
   }
 }
+
+// Vídeo pelo tipo ou, quando o celular não informa o tipo, pela extensão (o importar ficha avisa onde o vídeo entra).
+export const ehVideo = (f: { type?: string; name?: string }) =>
+  /^video\//.test(f.type ?? '') || /\.(mp4|mov|m4v|webm|3gp|avi|mkv|hevc)$/i.test(f.name ?? '');
