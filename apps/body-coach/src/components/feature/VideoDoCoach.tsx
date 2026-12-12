@@ -6,6 +6,33 @@ import { buscaNaWeb, demosCoach, ehLinkYoutube } from '@/lib/demosCoach';
 import DemoExecucao from './DemoExecucao';
 import GravadorVideo from './GravadorVideo';
 import BaixarVideo from './BaixarVideo';
+import { videoLivre, CREDITO_VIDEOS_LIVRES } from '@/lib/videosLivres';
+
+type Padrao = { video: string; titulo?: string; canal?: string } | null;
+type Sugestao = { id: string; titulo: string; canal: string; video: string; thumb: string };
+// Vídeo padrão que o robô achou no YouTube (vale para todos os coaches), guardado durante a sessão.
+const padroes = new Map<string, Padrao>();
+
+// Demonstração padrão: 1) vídeo livre (domínio público); 2) vídeo que o robô achou no YouTube; 3) fotos.
+function DemoPadrao({ id, nome, className, yt }: { id: string; nome: string; className: string; yt: Padrao }) {
+  const livre = videoLivre(id);
+  if (livre) {
+    return (
+      <div className={`relative overflow-hidden bg-black ${className}`}>
+        <video src={livre} autoPlay muted loop playsInline className="h-full w-full object-contain" aria-label={`Demonstração: ${nome}`} data-testid="demo-livre" />
+        <span className="pointer-events-none absolute bottom-1 right-2 text-[10px] text-white/70">{CREDITO_VIDEOS_LIVRES}</span>
+      </div>
+    );
+  }
+  if (yt && ehLinkYoutube(yt.video)) {
+    return (
+      <div className={`relative overflow-hidden bg-black ${className}`}>
+        <iframe src={`${yt.video}?rel=0&modestbranding=1&playsinline=1`} title={`Vídeo: ${nome}`} allow="encrypted-media; picture-in-picture" allowFullScreen className="h-full w-full" data-testid="demo-padrao-youtube" />
+      </div>
+    );
+  }
+  return <DemoExecucao id={id} nome={nome} className={className} />;
+}
 
 // Demonstração do exercício. Se o coach do aluno gravou a própria execução, ela vira a demonstração
 // principal (vídeo em loop); a demonstração padrão fica a um toque. O coach grava/troca a dele aqui mesmo.
@@ -19,6 +46,26 @@ export default function VideoDoCoach({ id, nome, className = '', gravar = true }
   const [colando, setColando] = useState(false);
   const [link, setLink] = useState('');
   const [erroLink, setErroLink] = useState('');
+  const [yt, setYt] = useState<Padrao>(padroes.get(id) ?? null);
+  const [sugestoes, setSugestoes] = useState<Sugestao[] | null>(null);
+  const [buscando, setBuscando] = useState(false);
+  const [erroRobo, setErroRobo] = useState('');
+  const acharSozinho = async () => {
+    setBuscando(true); setErroRobo(''); setSugestoes(null);
+    try {
+      const r = await chatApi<{ itens: Sugestao[]; erro?: string }>({ acao: 'video_sugerir', exercicio: id, nome });
+      setSugestoes(r.itens);
+      if (!r.itens.length) setErroRobo(r.erro || 'Não achei vídeo para este exercício. Tente "Buscar vídeo na internet".');
+    } catch (e) { setErroRobo(e instanceof Error ? e.message : 'O robô não conseguiu buscar agora.'); }
+    finally { setBuscando(false); }
+  };
+  const usarSugestao = async (s: Sugestao) => {
+    setErroRobo('');
+    try {
+      await chatApi({ acao: 'demo_salvar', exercicio: id, video: `https://youtu.be/${s.id}` });
+      cache.set(id, s.video); setVideo(s.video); setPadrao(false); setSugestoes(null);
+    } catch (e) { setErroRobo(e instanceof Error ? e.message : 'Não consegui salvar esse vídeo.'); }
+  };
   const salvarLink = async () => {
     setErroLink('');
     try {
@@ -32,14 +79,21 @@ export default function VideoDoCoach({ id, nome, className = '', gravar = true }
     let vivo = true;
     setVideo(cache.get(id) ?? null);
     setPadrao(false);
+    setYt(padroes.get(id) ?? null);
+    setSugestoes(null);
     void papelEContatos().then(async ({ papel: p }) => {
       if (!vivo) return;
       setPapel(p);
-      if (p === 'nenhum' || cache.has(id)) return;
-      try { const r = await chatApi<{ video: string | null }>({ acao: 'demo_ver', exercicio: id }); cache.set(id, r.video); if (vivo) setVideo(r.video); } catch { /* sem vídeo */ }
+      if (p === 'nenhum' || (cache.has(id) && (cache.get(id) || padroes.has(id) || videoLivre(id)))) return;
+      try {
+        // Sem vídeo livre, o servidor já pede ao robô o vídeo padrão do YouTube (pelo nome do exercício).
+        const r = await chatApi<{ video: string | null; padrao?: Padrao }>({ acao: 'demo_ver', exercicio: id, nome: videoLivre(id) ? '' : nome });
+        cache.set(id, r.video); padroes.set(id, r.padrao ?? null);
+        if (vivo) { setVideo(r.video); setYt(r.padrao ?? null); }
+      } catch { /* sem vídeo */ }
     });
     return () => { vivo = false; };
-  }, [id]);
+  }, [id, nome]);
 
   const doCoach = !!video && !padrao;
   return (
@@ -54,7 +108,7 @@ export default function VideoDoCoach({ id, nome, className = '', gravar = true }
           </span>
         </div>
       ) : (
-        <DemoExecucao id={id} nome={nome} className={className} />
+        <DemoPadrao id={id} nome={nome} className={className} yt={yt} />
       )}
       {video && (
         <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
@@ -76,7 +130,22 @@ export default function VideoDoCoach({ id, nome, className = '', gravar = true }
       )}
       {papel === 'coach' && gravar && (
         <div className="mt-2 rounded-xl border border-background-200 p-3" data-testid="demo-coach-web">
-          <p className="text-xs text-foreground-600">Achou um bom vídeo na internet? Use o do YouTube.</p>
+          <button type="button" disabled={buscando} onClick={() => void acharSozinho()} className="w-full rounded-lg bg-primary-500 px-3 py-2 text-xs font-semibold text-white disabled:opacity-60" data-testid="demo-robo">
+            <i className="ri-robot-2-line mr-1"></i>{buscando ? 'Procurando vídeos…' : 'Robô: achar vídeo sozinho'}
+          </button>
+          {erroRobo && <p role="alert" className="mt-1 text-xs text-red-600" data-testid="demo-robo-erro">{erroRobo}</p>}
+          {sugestoes && sugestoes.length > 0 && (
+            <div className="mt-2 grid grid-cols-2 gap-2" data-testid="demo-robo-opcoes">
+              {sugestoes.map((s) => (
+                <button key={s.id} type="button" onClick={() => void usarSugestao(s)} className="overflow-hidden rounded-lg border border-background-200 text-left" data-testid="demo-robo-opcao">
+                  <img src={s.thumb} alt="" loading="lazy" className="aspect-video w-full object-cover" />
+                  <span className="line-clamp-2 px-1.5 pt-1 text-[11px] text-foreground-800">{s.titulo}</span>
+                  <span className="block px-1.5 pb-1 text-[10px] font-semibold text-primary-600">Usar este</span>
+                </button>
+              ))}
+            </div>
+          )}
+          <p className="mt-2 text-xs text-foreground-600">Ou escolha você mesmo um vídeo do YouTube.</p>
           <div className="mt-2 flex gap-2">
             <a href={buscaNaWeb(nome)} target="_blank" rel="noopener noreferrer" className="flex-1 rounded-lg border border-primary-300 px-3 py-2 text-center text-xs font-semibold text-primary-700" data-testid="demo-buscar-web"><i className="ri-youtube-line mr-1"></i>Buscar vídeo na internet</a>
             <button type="button" onClick={() => setColando((v) => !v)} className="flex-1 rounded-lg border border-primary-300 px-3 py-2 text-xs font-semibold text-primary-700" data-testid="demo-colar-link"><i className="ri-link mr-1"></i>Colar link</button>
