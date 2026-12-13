@@ -56,7 +56,7 @@ const coachItems = [
   { to: '/coach/evolucao', label: 'Evolução dos alunos', icon: 'ri-line-chart-line' },
   { to: '/coach/modelos', label: 'Modelos de ficha e dieta', icon: 'ri-file-copy-2-line' },
   { to: '/coach/anamnese', label: 'Anamnese', icon: 'ri-questionnaire-line' },
-  { to: '/coach/demonstracoes', label: 'Vídeos de execução', icon: 'ri-video-add-line' },
+  { to: '/coach/demonstracoes', label: 'Meus exercícios e vídeos', icon: 'ri-video-add-line' },
   { to: '/coach/convites', label: 'Convidar alunos', icon: 'ri-user-add-line' },
   { to: '/feed', label: 'Feed da equipe', icon: 'ri-group-line' },
   { to: '/coach/financeiro', label: 'Financeiro', icon: 'ri-money-dollar-circle-line' },
@@ -156,6 +156,7 @@ function CoachFab() {
 // O Perfil (e tudo o que ficava no "Mais") abre pelo avatar no canto de cima.
 const CRIAR = [
   { to: '/coach/alunos', label: 'Ficha ou dieta para um aluno', desc: 'Escolha o aluno e monte', icon: 'ri-file-list-3-line' },
+  { to: '/coach/demonstracoes', label: 'Exercício, vídeo ou foto', desc: 'Crie exercício novo e mande vídeo ou foto', icon: 'ri-video-add-line' },
   { to: '/coach/modelos', label: 'Modelo de ficha ou dieta', desc: 'Para usar com vários alunos', icon: 'ri-file-copy-2-line' },
   { to: '/coach/convites', label: 'Convidar aluno', desc: 'Link para o WhatsApp', icon: 'ri-user-add-line' },
   { to: '/coach/programas', label: 'Programa para vender', desc: 'Na sua loja', icon: 'ri-store-2-line' },

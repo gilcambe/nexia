@@ -24,7 +24,7 @@ export const GUIA_COACH: PassoGuia[] = [
   { icone: 'ri-questionnaire-line', titulo: 'Anamnese', texto: 'Monte as perguntas que o aluno responde ao entrar (saúde, lesões, objetivo).', rota: '/coach/anamnese' },
   { icone: 'ri-chat-3-line', titulo: 'Conversa', texto: 'Fale com cada aluno separado. Veja os vídeos de execução que eles mandam e responda.', rota: '/chat', tour: true },
   { icone: 'ri-line-chart-line', titulo: 'Evolução dos alunos', texto: 'Peso, medidas, avaliações e cargas de cada aluno. Agende a próxima avaliação.', rota: '/coach/evolucao', tour: true },
-  { icone: 'ri-video-add-line', titulo: 'Vídeos de execução', texto: 'Grave você fazendo o exercício. O vídeo aparece para todos os seus alunos.', rota: '/coach/demonstracoes' },
+  { icone: 'ri-video-add-line', titulo: 'Meus exercícios e vídeos', texto: 'Crie exercícios que não existem no app e grave vídeo ou mande foto. Tudo aparece para os seus alunos. Atalho: botão + Criar.', rota: '/coach/demonstracoes' },
   { icone: 'ri-money-dollar-circle-line', titulo: 'Financeiro e Pix', texto: 'Cadastre a sua chave Pix, veja quem pagou a mensalidade e mande lembrete de cobrança.', rota: '/coach/financeiro', tour: true },
   { icone: 'ri-store-2-line', titulo: 'Programas à venda', texto: 'Venda treinos prontos numa loja com o seu link.', rota: '/coach/programas' },
   { icone: 'ri-palette-line', titulo: 'Minha marca', texto: 'Coloque o seu logo, nome e cor. Seus alunos veem o app com a sua marca.', rota: '/coach/marca' },
