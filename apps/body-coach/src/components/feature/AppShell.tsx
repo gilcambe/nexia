@@ -27,6 +27,8 @@ function useEhDono(logado: boolean): boolean {
 import { enviarPendentes } from '@/lib/pendentes';
 import { marcaGuardada, type Marca } from '@/lib/coach/profissionais';
 import PortaoAcesso from './PortaoAcesso';
+import AbasDoGrupo from './AbasDoGrupo';
+import { grupoDaTela, TELAS_DE_GRUPO } from '@/lib/gruposTelas';
 import TourGuiado from './TourGuiado';
 import DicaDoApp from './DicaDoApp';
 import { guardarUltimaTela, telaParaVoltar } from '@/lib/ultimaTela';
@@ -46,24 +48,15 @@ const navItems = [
   { to: '/profile', label: 'Perfil', icon: 'ri-user-3-line' },
 ];
 
-// Menu do coach/personal: só as funções de quem cuida dos alunos.
+// Menu do coach/personal (simplificado em 13/12/2026): 4 assuntos na barra de baixo (Alunos, Agenda,
+// Mensagens, Negócio) e as telas de cada assunto viram abas no topo (gruposTelas.ts). Aqui ficam só os destinos.
 const coachItems = [
-  { to: '/coach/alunos', label: 'Meus alunos', icon: 'ri-team-line' },
-  { to: '/coach/agenda', label: 'Agenda', icon: 'ri-calendar-schedule-line' },
-  { to: '/coach/checkin', label: 'Check-in semanal', icon: 'ri-survey-line' },
-  { to: '/coach/termo', label: 'Termo e contrato', icon: 'ri-quill-pen-line' },
-  { to: '/chat', label: 'Conversa', icon: 'ri-chat-3-line' },
-  { to: '/coach/evolucao', label: 'Evolução dos alunos', icon: 'ri-line-chart-line' },
-  { to: '/coach/modelos', label: 'Modelos de ficha e dieta', icon: 'ri-file-copy-2-line' },
-  { to: '/coach/anamnese', label: 'Anamnese', icon: 'ri-questionnaire-line' },
+  { to: '/coach/alunos', label: 'Alunos', icon: 'ri-team-line' },
+  { to: '/coach/agenda', label: 'Agenda e modelos', icon: 'ri-calendar-schedule-line' },
+  { to: '/chat', label: 'Mensagens', icon: 'ri-chat-3-line' },
+  { to: '/coach/financeiro', label: 'Negócio', icon: 'ri-store-3-line' },
   { to: '/coach/demonstracoes', label: 'Meus exercícios e vídeos', icon: 'ri-video-add-line' },
   { to: '/coach/convites', label: 'Convidar alunos', icon: 'ri-user-add-line' },
-  { to: '/feed', label: 'Feed da equipe', icon: 'ri-group-line' },
-  { to: '/coach/financeiro', label: 'Financeiro', icon: 'ri-money-dollar-circle-line' },
-  { to: '/ferramentas/mensalidade', label: 'Mensalidade por Pix', icon: 'ri-qr-code-line' },
-  { to: '/coach/programas', label: 'Programas à venda', icon: 'ri-store-2-line' },
-  { to: '/coach/marca', label: 'Minha marca', icon: 'ri-palette-line' },
-  { to: '/coach/plano', label: 'Meu plano', icon: 'ri-vip-crown-line' },
   { to: '/avisos', label: 'Avisos no celular', icon: 'ri-notification-3-line' },
   { to: '/guia', label: 'Guia do app', icon: 'ri-book-open-line' },
   { to: '/profile', label: 'Perfil', icon: 'ri-user-3-line' },
@@ -157,10 +150,7 @@ function CoachFab() {
 const CRIAR = [
   { to: '/coach/alunos', label: 'Ficha ou dieta para um aluno', desc: 'Escolha o aluno e monte', icon: 'ri-file-list-3-line' },
   { to: '/coach/demonstracoes', label: 'Exercício, vídeo ou foto', desc: 'Crie exercício novo e mande vídeo ou foto', icon: 'ri-video-add-line' },
-  { to: '/coach/modelos', label: 'Modelo de ficha ou dieta', desc: 'Para usar com vários alunos', icon: 'ri-file-copy-2-line' },
   { to: '/coach/convites', label: 'Convidar aluno', desc: 'Link para o WhatsApp', icon: 'ri-user-add-line' },
-  { to: '/coach/programas', label: 'Programa para vender', desc: 'Na sua loja', icon: 'ri-store-2-line' },
-  { to: '/feed', label: 'Aviso para a equipe', desc: 'Todos os alunos veem', icon: 'ri-megaphone-line' },
   { to: '/ferramentas/aula', label: 'Aula ao vivo', desc: 'Vídeo para todos os alunos', icon: 'ri-live-line' },
 ];
 
@@ -169,6 +159,10 @@ function BottomTabs() {
   const navigate = useNavigate();
   const papel = usePapel(false);
   const [criando, setCriando] = useState(false);
+  const { pathname } = useLocation();
+  // A aba de baixo acende em qualquer tela do mesmo assunto (ex.: Check-in acende "Alunos").
+  const grupo = grupoDaTela(pathname, papel === 'coach')?.id;
+  const tabG = (id: string) => ({ isActive }: { isActive: boolean }) => tab({ isActive: isActive || grupo === id });
   const tab = ({ isActive }: { isActive: boolean }) =>
     `flex min-w-0 flex-1 flex-col items-center gap-0.5 py-2.5 text-[11px] font-semibold transition active:scale-95 ${isActive ? 'text-white' : 'text-white/55'}`;
   const centro = 'flex flex-1 flex-col items-center gap-0.5 text-[11px] font-semibold text-white active:scale-95';
@@ -199,13 +193,13 @@ function BottomTabs() {
         )}
         <nav className={barra} aria-label="Navegação principal">
           <div className="mx-auto flex max-w-md items-end px-1">
-            <NavLink to="/coach/alunos" className={tab}><i className="ri-team-line text-xl"></i>Alunos</NavLink>
-            <NavLink to="/coach/evolucao" className={tab}><i className="ri-line-chart-line text-xl"></i>Evolução</NavLink>
+            <NavLink to="/coach/alunos" className={tabG('alunos')}><i className="ri-team-line text-xl"></i>Alunos</NavLink>
+            <NavLink to="/coach/agenda" className={tabG('agenda')}><i className="ri-calendar-schedule-line text-xl"></i>Agenda</NavLink>
             <button type="button" onClick={() => setCriando(true)} className={centro} aria-label="Criar" data-testid="botao-criar">
               <span className={bola}><i className="ri-add-line text-2xl"></i></span>Criar
             </button>
-            <NavLink to="/chat" className={tab}><i className="ri-chat-3-line text-xl"></i>Mensagens</NavLink>
-            <NavLink to="/coach/financeiro" className={tab}><i className="ri-store-3-line text-xl"></i>Negócio</NavLink>
+            <NavLink to="/chat" className={tabG('mensagens')}><i className="ri-chat-3-line text-xl"></i>Mensagens</NavLink>
+            <NavLink to="/coach/financeiro" className={tabG('negocio')}><i className="ri-store-3-line text-xl"></i>Negócio</NavLink>
           </div>
         </nav>
       </>
@@ -246,7 +240,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const ehAdmin = useEhDono(!!user);
   // Na gaveta do celular (aberta pelo "Mais" de baixo) não repete o que já está na barra de baixo.
   const naGaveta = !!onNavigate;
-  const naBarra = ehCoach ? ['/coach/alunos', '/chat', '/coach/evolucao', '/coach/financeiro'] : ['/', '/nutrition', '/evolution'];
+  const naBarra = ehCoach ? ['/coach/alunos', '/coach/agenda', '/chat', '/coach/financeiro'] : ['/', '/nutrition', '/evolution'];
   const itensMenu = naGaveta ? itens.filter((i) => !naBarra.includes(i.to)) : itens;
   const comAdmin = ehAdmin ? [...itensMenu, { to: '/admin/painel', label: 'Painel do dono', icon: 'ri-dashboard-line' }, { to: '/admin/acessos', label: 'Acessos (admin)', icon: 'ri-shield-user-line' }] : itensMenu;
 
@@ -340,7 +334,7 @@ export function MenuDoPerfil() {
   const ehCoach = papel === 'coach';
   const ehAdmin = useEhDono(!!user);
   const nome = profile?.nickname || profile?.full_name || user?.email?.split('@')[0] || 'Você';
-  const naBarra = ehCoach ? ['/coach/alunos', '/coach/evolucao', '/chat', '/coach/financeiro', '/profile'] : ['/', '/nutrition', '/evolution', '/profile'];
+  const naBarra = ehCoach ? ['/coach/alunos', '/coach/agenda', '/chat', '/coach/financeiro', '/profile'] : ['/', '/nutrition', '/evolution', '/profile'];
   const base = ehCoach
     ? coachItems
     : papel === 'aluno' ? [...navItems.slice(0, 5), { to: '/equipe', label: 'Minha equipe', icon: 'ri-user-heart-line' }, ...navItems.slice(5).filter((i) => i.to !== '/feed')]
@@ -383,7 +377,7 @@ export function MenuDoPerfil() {
 }
 
 // Telas principais (sem botão de voltar) e o avatar que abre o Perfil em qualquer tela.
-const RAIZES = ['/', '/nutrition', '/workout', '/evolution', '/coach/alunos', '/coach/evolucao', '/chat', '/coach/financeiro'];
+const RAIZES = ['/', '/nutrition', '/workout', '/evolution', ...TELAS_DE_GRUPO];
 function AvatarPerfil() {
   const { profile, user } = useAuth();
   const nome = profile?.full_name || user?.email || '?';
@@ -400,6 +394,7 @@ function Shell() {
   // Veio de um link de convite do coach: depois do login/cadastro, vai para a conversa que conclui a entrada na equipe.
   // Entrou por um link de indicação: grava no perfil quem indicou (uma vez só, nunca a si mesmo).
   const { user, profile } = useAuth();
+  const papelShell = usePapel(!!user);
   // O dono usa o app no dia a dia como quem treina sozinho (e troca a visão no Painel do dono).
   const ehDono = useEhDono(!!user);
   useEffect(() => { if (ehDono && !verComo()) mudarVerComo('nenhum'); }, [ehDono]);
@@ -461,6 +456,7 @@ function Shell() {
       <main className="min-w-0 break-words lg:min-h-screen lg:pl-60">
         {/* Coluna da altura da tela (menos o cabeçalho): cada página pode crescer até o menu de baixo, sem sobrar vazio. */}
         <div className="mx-auto flex min-h-[calc(100dvh-52px)] max-w-6xl flex-col px-3 [&>*]:w-full pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-2 sm:px-4 md:px-6 md:py-8 lg:min-h-screen lg:pb-8">
+          <AbasDoGrupo coach={papelShell === 'coach'} />
           <PortaoAcesso><Outlet /></PortaoAcesso>
         </div>
       </main>

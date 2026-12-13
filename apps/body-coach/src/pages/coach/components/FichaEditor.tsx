@@ -149,6 +149,7 @@ export default function FichaEditor({ nomeAluno, respostas, inicial, salvando, o
                   </select>
                 </label>
               </div>
+              <Ajustes inicial={!!(x.carga || x.obs || x.tecnica || x.cadencia || x.biset)}>
               <div className="mt-2 grid grid-cols-3 gap-2">
                 <label className="text-xs font-semibold text-foreground-500">Carga
                   <input value={x.carga} onChange={(e) => mudarEx(j, { carga: e.target.value })} maxLength={16} placeholder="ex.: 20 kg" className={`${campo} mt-0.5`} aria-label={`Carga de ${x.nome}`} />
@@ -174,6 +175,7 @@ export default function FichaEditor({ nomeAluno, respostas, inicial, salvando, o
                   Bi-set com {d.exercicios[j + 1].nome} (sem descanso entre os dois)
                 </label>
               )}
+              </Ajustes>
               <button type="button" onClick={() => setVideo({ id: x.id, nome: x.nome })} className="mt-2 w-full rounded-lg border border-primary-200 bg-primary-50 px-3 py-2 text-xs font-semibold text-primary-700" data-testid="ficha-video">
                 <i className="ri-video-line mr-1"></i>Vídeo do exercício: assistir, gravar ou enviar o seu
               </button>
@@ -231,6 +233,19 @@ function JanelaVideo({ id, nome, onFechar }: { id: string; nome: string; onFecha
 
 // Escolher exercício: biblioteca ampla (variações por grupo), busca que entende a fala do coach
 // ("supino inclinado máquina", "puxada polia supinada") e exercício próprio no grupo escolhido.
+// Campos avançados do exercício (carga, observação, técnica, cadência, bi-set) ficam fechados até o coach precisar.
+function Ajustes({ inicial, children }: { inicial: boolean; children: ReactNode }) {
+  const [aberto, setAberto] = useState(inicial);
+  return (
+    <div className="mt-2">
+      <button type="button" onClick={() => setAberto((v) => !v)} aria-expanded={aberto} className="text-xs font-semibold text-primary-700" data-testid="ficha-ajustes">
+        <i className={`${aberto ? 'ri-arrow-up-s-line' : 'ri-arrow-down-s-line'} mr-0.5`}></i>{aberto ? 'Menos ajustes' : 'Ajustes: carga, observação, técnica, cadência, bi-set'}
+      </button>
+      {aberto && children}
+    </div>
+  );
+}
+
 function EscolherExercicio({ jaNoTreino, onEscolher, onFechar, onVideo }: { jaNoTreino: string[]; onEscolher: (x: ExercicioCoach) => void; onFechar: () => void; onVideo: (v: { id: string; nome: string }) => void }) {
   const [busca, setBusca] = useState('');
   const [grupo, setGrupo] = useState<Grupo | ''>('');
