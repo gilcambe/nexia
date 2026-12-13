@@ -73,29 +73,29 @@ export default function TodayCard() {
     <section className="relative overflow-hidden rounded-[24px] bg-gradient-to-br from-primary-400 via-primary-500 to-primary-700 p-4 text-white shadow-xl shadow-primary-700/30" data-testid="heroi-treino">
       <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/20 blur-2xl"></div>
       <p className="text-[11px] font-bold uppercase tracking-wider text-white/85">{rotulo}</p>
-      <h2 className="relative mt-1 font-heading text-[28px] font-extrabold leading-tight">{title}</h2>
+      <h2 className="relative mt-0.5 font-heading text-[22px] font-extrabold leading-tight">{title}</h2>
       <p className="mt-0.5 text-xs text-white/70">{subtitle}</p>
       {semFichaDoCoach && <p className="mt-1 text-xs font-medium text-white/90" data-testid="sem-ficha-coach">Seu coach ainda não enviou a ficha. Até lá, use o plano do app.</p>}
 
       {nomesExercicios.length > 0 && (
-        <ul className="mt-3 flex flex-wrap gap-1.5" data-testid="exercicios-hoje">
+        <ul className="mt-2 flex flex-nowrap gap-1.5 overflow-hidden" data-testid="exercicios-hoje">
           {nomesExercicios.slice(0, 2).map((n) => (
-            <li key={n} className="max-w-full truncate rounded-full bg-white/20 px-2.5 py-1 text-xs font-medium" title={n}>{n}</li>
+            <li key={n} className="min-w-0 truncate rounded-full bg-white/20 px-2.5 py-1 text-xs font-medium" title={n}>{n}</li>
           ))}
-          {nomesExercicios.length > 2 && <li className="rounded-full bg-white/20 px-2.5 py-1 text-xs font-medium">+{nomesExercicios.length - 2}</li>}
+          {nomesExercicios.length > 2 && <li className="shrink-0 rounded-full bg-white/20 px-2.5 py-1 text-xs font-medium">+{nomesExercicios.length - 2}</li>}
         </ul>
       )}
 
       <button
         onClick={() => navigate('/workout')}
-        className="relative mt-3 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#ffffff] py-3.5 text-base font-extrabold text-[#c2410c] shadow-lg transition active:scale-[0.98]"
+        className="relative mt-2.5 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#ffffff] py-3 text-base font-extrabold text-[#c2410c] shadow-lg transition active:scale-[0.98]"
       >
         <i className="ri-play-fill text-lg"></i>
         {andamento ? 'Continuar treino' : 'Iniciar treino'}
       </button>
 
       {opcoes.length > 1 && !andamento && (
-        <div className="mt-2">
+        <div className="mt-1.5">
           <button onClick={() => setTrocando((v) => !v)} className="inline-flex items-center gap-2 text-sm font-semibold text-white/90" data-testid="mudar-treino" aria-expanded={trocando}>
             <i className="ri-shuffle-line"></i>Mudar treino
           </button>

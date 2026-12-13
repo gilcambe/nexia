@@ -27,10 +27,13 @@ test('antes do treino: perguntas preenchidas viram 1 linha com "Mudar"', () => {
   assert.match(p, /\{ajustando \? \(<>/);
 });
 
-test('ferramentas: nenhuma some (ciclo para todos); aluno acha o Feed dentro de Mensagens', () => {
+test('ferramentas: só para mulher aparece só para mulher (sem sexo no perfil, mostra); Feed dentro de Mensagens', () => {
   const fe = src('pages/ferramentas/page.tsx');
-  assert.doesNotMatch(fe, /serve\(/);
-  assert.match(fe, /FERRAMENTAS\.filter\(\(f\) => \(GRUPOS_DA_ABA/);
+  assert.match(fe, /f\.id !== 'ciclo' \|\| mulher/);
+  const tp = src('pages/ferramentas/TreinosProntos.tsx');
+  assert.match(tp, /mulher \|\| t\.categoria !== 'Gestante'/);
+  assert.match(tp, /mulher \|\| c !== 'Gestante'/);
+  assert.match(src('lib/soMulher.ts'), /return sexo !== 'M';/);
   assert.match(src('lib/gruposTelas.ts'), /to: '\/feed'/);
   assert.match(src('components/feature/AppShell.tsx'), /navItems\.slice\(5\)\.filter\(\(i\) => i\.to !== '\/feed'\)/);
 });
@@ -39,4 +42,12 @@ test('coach: nenhuma tela que saiu do menu ficou sem caminho', () => {
   const caminhos = src('components/feature/AppShell.tsx') + src('lib/gruposTelas.ts');
   for (const t of ['/coach/alunos', '/coach/agenda', '/coach/checkin', '/coach/termo', '/chat', '/coach/evolucao', '/coach/modelos', '/coach/anamnese', '/feed', '/coach/financeiro', '/ferramentas/mensalidade', '/coach/programas', '/coach/marca', '/coach/plano', '/coach/demonstracoes'])
     assert.ok(caminhos.includes(`'${t}'`), t);
+});
+
+test('telas sem barra de rolagem: Perfil em grade, Ferramentas em 2 colunas, Treinos em aba própria', () => {
+  assert.match(src('components/feature/AppShell.tsx'), /<ul className="grid grid-cols-4 gap-1">/);
+  const ev = src('pages/evolution/page.tsx');
+  assert.match(ev, /id: 'treinos', label: 'Treinos'/);
+  assert.match(ev, /aba === 'treinos' && <HistoricoTreinos/);
+  assert.match(ev, /grid grid-cols-5/);
 });

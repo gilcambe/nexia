@@ -58,7 +58,7 @@ test('menu Mais sem repetir a barra de baixo; Ferramentas em lista; Nutrição H
   assert.match(a, /const itensMenu = naGaveta \? itens\.filter\(\(i\) => !naBarra\.includes\(i\.to\)\) : itens;/);
   assert.match(a, /\{!ehCoach && !naGaveta && <button/);
   const f = ler('pages/ferramentas/page.tsx');
-  assert.match(f, /<ul className="grid grid-cols-1[^"]*" data-testid="grade-ferramentas">/);
+  assert.match(f, /<ul className="grid grid-cols-2[^"]*" data-testid="grade-ferramentas">/);
   const n = ler('pages/nutrition/page.tsx');
   assert.ok(n.indexOf('<AjudaRefeicao') > n.indexOf("aba === 'ferramentas'"), 'O que comer agora fica em Ideias');
 });
