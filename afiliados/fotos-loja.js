@@ -31,9 +31,19 @@ function escolherTermos(termos, itens, agora, limite = POR_RODADA) {
   return termos.filter((t) => idade(t) > VALIDADE).sort((a, b) => idade(b) - idade(a)).slice(0, limite);
 }
 
+// A Shopee devolve "System Error" (10000) quando os pedidos vêm rápido demais: espera e tenta de novo (até 2 vezes).
+async function comNovaTentativa(fn, pausa) {
+  for (let i = 0; ; i++) {
+    try { return await fn(); } catch (e) {
+      if (i >= 2 || !e || String(e.codigo) !== '10000') throw e;
+      if (pausa) await new Promise((r) => setTimeout(r, pausa * 5 * (i + 1)));
+    }
+  }
+}
+
 const https = (u) => (typeof u === 'string' && /^https:\/\//.test(u) ? u : '');
 
-async function rodar({ dados, shopee, agora = Date.now(), pausa = 400, log = console.log }) {
+async function rodar({ dados, shopee, agora = Date.now(), pausa = 1000, log = console.log }) {
   const arq = path.join(dados, 'fotos-loja.json');
   let atual = { itens: {} };
   try { atual = JSON.parse(fs.readFileSync(arq, 'utf8')); } catch { /* primeira vez */ }
@@ -45,7 +55,7 @@ async function rodar({ dados, shopee, agora = Date.now(), pausa = 400, log = con
   let ok = 0, falhas = 0;
   for (const t of fila) {
     try {
-      const [p] = await shopee.buscar({ palavra: t, ordem: 2, limite: 1 });
+      const [p] = await comNovaTentativa(() => shopee.buscar({ palavra: t, ordem: 2, limite: 1 }), pausa);
       const imagem = p && https(p.imagem);
       const link = p && https(p.link);
       if (imagem && link) { itens[t] = { imagem, link, preco: p.preco || null, titulo: String(p.titulo).slice(0, 120), em: new Date(agora).toISOString() }; ok++; }
