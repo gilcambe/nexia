@@ -1,14 +1,14 @@
-/* Conector MCP KERNEX — gerado pelo NEXIA Site Kit (ADR-Q-04) */
+/* Kernex MCP Connector — gerado pelo NEXIA Site Kit (ADR-Q-04) */
 :root {
-  --primary: #2c3e50;
-  --accent: #27ae60;
+  --primary: #0066cc;
+  --accent: #00c2a0;
   --bg: #f4f6f8;
   --surface: #ffffff;
   --surface-2: #f8fafb;
   --text: #17202a;
   --muted: #64707d;
   --line: #e3e8ee;
-  --sidebar: #1a1a1a;
+  --sidebar: #2d2d2d;
   --danger: #d64545;
   --ok: #1f9d67;
   --font-head: "Playfair Display", system-ui, sans-serif;
