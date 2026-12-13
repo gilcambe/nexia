@@ -276,6 +276,7 @@ async function executar(body, uid, db, ctx = {}) {
   if (['avaliar', 'avaliacoes_ver', 'avaliacao_aprovar'].includes(acao)) return acoesAvaliacoes(body, uid, db, ctx, eu);
   // Loja: ofertas fitness do robô de afiliados (só leitura de um arquivo público, com cache de 1 h).
   if (acao === 'loja_ofertas') return [200, await require('./body-coach/ofertas').lojaOfertas()];
+  if (acao === 'loja_fotos') return [200, await require('./body-coach/ofertas').lojaFotos()];
   // Turma (disputas com amigos, feed, academias, personal, aula ao vivo): grátis para todos, é o que traz gente nova.
   if (typeof acao === 'string' && /^(grupo|academia|personais|aula|cidade)_/.test(acao)) {
     const r = await require('./body-coach/turma').acoesTurma(body, uid, db, eu);

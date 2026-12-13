@@ -8,6 +8,16 @@ import { KITS, destaqueDaEpoca, diasAte, type ItemKit } from '@/lib/ferramentas/
 import { alternarSalvo, tirarSalvo, limparSalvos, useSalvos } from '@/lib/ferramentas/lojaSalvos';
 import { verProdutos, type ProdutoCoach } from '@/lib/coach/leva3';
 import Paginas from '@/components/feature/Paginas';
+import { useFotosLoja } from '@/lib/ferramentas/lojaFotos';
+
+// Botão Shopee: só aparece quando o robô achou o produto (link de afiliado da Shopee).
+function BotaoShopee({ link, nome, grande }: { link?: string; nome: string; grande?: boolean }) {
+  if (!link) return null;
+  return <a href={link} target="_blank" rel="noreferrer sponsored" className={grande ? 'rounded-md bg-[#ee4d2d] py-1.5 text-center text-[11px] font-bold text-white' : 'shrink-0 rounded-md bg-[#ee4d2d] px-2 py-1 text-[10px] font-bold text-white'} aria-label={`Ver ${nome} na Shopee`}>Shopee</a>;
+}
+function Miniatura({ src }: { src?: string }) {
+  return src ? <img src={src} alt="" loading="lazy" className="h-9 w-9 shrink-0 rounded-md bg-white object-contain" /> : null;
+}
 
 // ♥ salva o item para comprar depois (fica neste aparelho; tocar de novo tira).
 function Coracao({ it }: { it: ItemKit }) {
@@ -22,12 +32,15 @@ function Coracao({ it }: { it: ItemKit }) {
 // Linha de item com os dois botões de compra (kits e destaque).
 function LinhaItem({ it }: { it: ItemKit }) {
   const [nome, busca] = it;
+  const foto = useFotosLoja()[busca];
   return (
     <li className="flex items-center gap-2 py-1">
       <Coracao it={it} />
+      <Miniatura src={foto?.imagem} />
       <span className="min-w-0 flex-1 truncate text-xs font-medium text-foreground-900">{nome}</span>
       <a href={linkAmazon(busca)} target="_blank" rel="noreferrer sponsored" className="shrink-0 rounded-md bg-[#ff9900] px-2 py-1 text-[10px] font-bold text-black" aria-label={`Ver ${nome} na Amazon`}>Amazon</a>
       <a href={linkMercadoLivre(busca)} target="_blank" rel="noreferrer sponsored" className="shrink-0 rounded-md bg-[#ffe600] px-2 py-1 text-[10px] font-bold text-[#2d3277]" aria-label={`Ver ${nome} no Mercado Livre`}>M. Livre</a>
+      <BotaoShopee link={foto?.link} nome={nome} />
     </li>
   );
 }
@@ -71,17 +84,20 @@ function Kits() {
 }
 
 function Produto({ p }: { p: ProdutoLoja }) {
+  const foto = useFotosLoja()[p.busca];
   return (
-    <div className="flex min-w-0 flex-col rounded-2xl border border-background-200 bg-background-50 p-2">
+    <div className="flex min-w-0 flex-col rounded-2xl border border-background-200 bg-background-50 p-2" data-testid="loja-produto">
+      {foto && <img src={foto.imagem} alt={p.nome} loading="lazy" className="mb-1.5 aspect-[4/3] w-full rounded-lg bg-white object-contain" data-testid="loja-foto" />}
       <div className="flex items-center gap-1.5">
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-100 text-base text-primary-700"><i className={p.icone}></i></span>
+        {!foto && <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-100 text-base text-primary-700"><i className={p.icone}></i></span>}
         <p className="line-clamp-2 min-w-0 flex-1 text-xs font-semibold leading-tight text-foreground-950">{p.nome}</p>
         <Coracao it={[p.nome, p.busca]} />
       </div>
       <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-foreground-500" title={p.porque}>{p.porque}</p>
-      <div className="mt-auto grid grid-cols-2 gap-1 pt-1.5">
+      <div className={`mt-auto grid ${foto ? 'grid-cols-3' : 'grid-cols-2'} gap-1 pt-1.5`}>
         <a href={linkAmazon(p.busca)} target="_blank" rel="noreferrer sponsored" className="rounded-md bg-[#ff9900] py-1.5 text-center text-[11px] font-bold text-black" aria-label={`Ver ${p.nome} na Amazon`}>Amazon</a>
         <a href={linkMercadoLivre(p.busca)} target="_blank" rel="noreferrer sponsored" className="rounded-md bg-[#ffe600] py-1.5 text-center text-[11px] font-bold text-[#2d3277]" aria-label={`Ver ${p.nome} no Mercado Livre`}>M. Livre</a>
+        <BotaoShopee link={foto?.link} nome={p.nome} grande />
       </div>
     </div>
   );
@@ -90,6 +106,7 @@ function Produto({ p }: { p: ProdutoLoja }) {
 // Salvos (♥) e o que o coach indicou: ficam no começo de "Para você".
 function SalvosECoach() {
   const salvos = useSalvos();
+  const fotos = useFotosLoja();
   const [coach, setCoach] = useState<{ nome: string | null; produtos: ProdutoCoach[] }>({ nome: null, produtos: [] });
   useEffect(() => { verProdutos().then((r) => setCoach({ nome: r.coach, produtos: r.produtos })).catch(() => {}); }, []);
   return (<>
@@ -109,9 +126,11 @@ function SalvosECoach() {
           <button type="button" onClick={() => { if (confirm('Tirar todos os itens salvos?')) limparSalvos(); }} className="text-[11px] font-semibold text-foreground-500 underline">Limpar</button></div>
         <ul className="mt-1 divide-y divide-background-200">{salvos.map((it) => (
           <li key={it[1]} className="flex items-center gap-2 py-1">
+            <Miniatura src={fotos[it[1]]?.imagem} />
             <span className="min-w-0 flex-1 truncate text-xs font-medium text-foreground-900">{it[0]}</span>
             <a href={linkAmazon(it[1])} target="_blank" rel="noreferrer sponsored" className="shrink-0 rounded-md bg-[#ff9900] px-2 py-1 text-[10px] font-bold text-black">Amazon</a>
             <a href={linkMercadoLivre(it[1])} target="_blank" rel="noreferrer sponsored" className="shrink-0 rounded-md bg-[#ffe600] px-2 py-1 text-[10px] font-bold text-[#2d3277]">M. Livre</a>
+            <BotaoShopee link={fotos[it[1]]?.link} nome={it[0]} />
             <button type="button" onClick={() => tirarSalvo(it[1])} aria-label={`Tirar ${it[0]}`} className="shrink-0 text-foreground-400"><i className="ri-close-line"></i></button>
           </li>))}</ul>
       </section>
