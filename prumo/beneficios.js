@@ -65,6 +65,15 @@
         };
       });
       listaGastos.querySelectorAll('[data-vgd]').forEach((b) => {
+        b.onclick = async () => {
+          if (confirm('Apagar este gasto?')) {
+            await MB.api('vale_gasto_apagar', { id: b.dataset.vgd });
+            render();
+          }
+        };
+      });
+      });
+      listaGastos.querySelectorAll('[data-vgd]').forEach((b) => {
         b.onclick = () => {
           if (confirm('Tem certeza que deseja apagar este gasto?')) {
             MB.api('vale_gasto_apagar', { id: b.dataset.vgd }).then(render);
