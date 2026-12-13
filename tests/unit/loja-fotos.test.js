@@ -45,3 +45,12 @@ test('app: cartão mostra foto e botão Shopee quando o robô achou', () => {
   assert.match(loja, /function BotaoShopee/);
   assert.match(chat, /acao === 'loja_fotos'/);
 });
+
+test('fotos: erro 10000 da Shopee (pedido rápido demais) tenta de novo', async () => {
+  const dados = fs.mkdtempSync(path.join(os.tmpdir(), 'fotos-'));
+  let n = 0;
+  const shopee = { buscar: async () => { n++; if (n % 2) { const e = new Error('x'); e.codigo = 10000; throw e; } return [{ imagem: 'https://cf.shopee.com.br/file/x', link: 'https://s.shopee.com.br/a', preco: 1, titulo: 't' }]; } };
+  const r = await rodar({ dados, shopee, pausa: 0, log: () => {} });
+  assert.equal(r.falhas, 0);
+  assert.equal(r.ok, 150);
+});
