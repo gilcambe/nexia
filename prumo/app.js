@@ -345,6 +345,72 @@
 
   // Dono 19/11: "nenhuma tela tem voltar; o voltar do celular fecha o app". Cada tela entra no histórico do navegador:
   // o voltar do celular (e o botão ← no topo) volta para a tela anterior; janelas abertas fecham primeiro.
+  // Telas sem barra de rolagem (dono 13/12/2026): no celular, os cartões das telas principais viram páginas com
+  // abas no topo, cada página do tamanho da tela. Nenhum cartão some: só muda de página. No PC fica tudo junto.
+  const PAGINADAS = ['inicio', 'mes', 'patrimonio', 'beneficios', 'perfil'];
+  function paginar(alvo, nome) {
+    if (!PAGINADAS.includes(nome) || !window.matchMedia || window.matchMedia('(min-width: 900px)').matches) return;
+    const raiz = alvo.querySelector('.kh, .ki');
+    if (!raiz || raiz.dataset.paginas) return;
+    if (!document.getElementById('kpag-css')) {
+      const st = document.createElement('style'); st.id = 'kpag-css';
+      st.textContent = '.kpag{display:flex;gap:6px;overflow-x:auto;margin:0 0 10px;padding-bottom:2px;scrollbar-width:none}.kpag::-webkit-scrollbar{display:none}'
+        + '.kpag button{flex:none;border:1px solid var(--borda);background:none;color:var(--fraco);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer}'
+        + '.kpag button[aria-selected="true"]{background:#3D6BFF;border-color:#3D6BFF;color:#fff}'
+        + '[data-pag-atual] > [data-pag]:not(.kpag-on){display:none!important}';
+      document.head.appendChild(st);
+    }
+    // O cabeçalho (o que vem antes do primeiro cartão) fica fixo; do primeiro cartão em diante, tudo vira página.
+    const filhos = [...raiz.children];
+    const primeiro = filhos.findIndex((e) => e.matches('section, .card'));
+    const cartoes = primeiro < 0 ? [] : filhos.slice(primeiro);
+    if (cartoes.length < 2) return;
+    const barraH = ($('barra') && $('barra').offsetHeight) || 72;
+    const disponivel = window.innerHeight - raiz.getBoundingClientRect().top - barraH - 56
+      - filhos.filter((e) => !cartoes.includes(e)).reduce((s, e) => s + e.offsetHeight, 0);
+    if (raiz.scrollHeight <= window.innerHeight - raiz.getBoundingClientRect().top - barraH) return; // já cabe
+    // Junta cartões seguidos numa página até encher a tela; cartão escondido vai junto do anterior.
+    const paginas = [];
+    let altura = Infinity;
+    cartoes.forEach((c) => {
+      const h = c.offsetHeight + 12;
+      const pequeno = !c.matches('section, .card') && h < 100; // nota de rodapé ou faixa curta: fica com o anterior
+      if (paginas.length && (h === 12 || pequeno || altura + h <= disponivel)) { paginas[paginas.length - 1].push(c); altura += h; return; }
+      paginas.push([c]); altura = h;
+    });
+    if (paginas.length < 2) return;
+    const rotulo = (pg) => {
+      const c = pg.find((x) => x.matches('section, .card') && x.offsetHeight) || pg.find((x) => x.matches('section, .card')) || pg[0];
+      // Primeira linha com palavra (pula a nota "55" do Início e o emoji sozinho das listas de atalhos).
+      const linhas = (c.innerText || c.textContent || '').split('\n').map((x) => x.trim()).filter(Boolean);
+      const t = linhas.slice(0, 3).find((x) => /[a-zà-ú]{3}/i.test(x)) || '';
+      if (!t || /^\d/.test(linhas[0] || '')) return 'Resumo';
+      return t.length > 24 ? t.slice(0, 23) + '…' : t;
+    };
+    const chave = 'kpag-' + nome;
+    let atual = 0;
+    try { atual = Math.min(paginas.length - 1, Number(sessionStorage.getItem(chave)) || 0); } catch { /* sem armazenamento */ }
+    const nav = document.createElement('nav');
+    nav.className = 'kpag kh-larga'; nav.setAttribute('aria-label', 'Páginas desta tela'); nav.dataset.testid = 'paginas';
+    const mostrar = (i) => {
+      atual = i;
+      paginas.forEach((pg, n) => pg.forEach((c) => c.classList.toggle('kpag-on', n === i)));
+      nav.querySelectorAll('button').forEach((b, n) => b.setAttribute('aria-selected', String(n === i)));
+      try { sessionStorage.setItem(chave, String(i)); } catch { /* sem armazenamento */ }
+      window.scrollTo(0, 0);
+    };
+    paginas.forEach((pg, n) => {
+      pg.forEach((c) => { c.dataset.pag = String(n); });
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = rotulo(pg); b.onclick = () => mostrar(n);
+      nav.appendChild(b);
+    });
+    raiz.dataset.paginas = String(paginas.length);
+    raiz.dataset.pagAtual = '1';
+    raiz.insertBefore(nav, cartoes[0]);
+    mostrar(atual);
+  }
+  if (window.MB) window.MB.paginar = paginar;
+
   const PRINCIPAIS = ['inicio', 'mes', 'patrimonio', 'beneficios'];
   function marcarHistorico(nome, opts) {
     if (opts && opts.historico) return;
@@ -399,6 +465,7 @@
       if (!alvo.textContent.trim() && !alvo.querySelector('img,svg,canvas,input,button')) throw Object.assign(new Error('A aba abriu vazia.'), { mostrar: true });
       const aviso = el.querySelector(':scope > .em-breve'); if (aviso) aviso.remove();
       entregarPendente(nome, alvo);
+      setTimeout(() => { if (vez === abrindo) paginar(alvo, nome); }, 900); // espera os cartões encherem
     } catch (e) {
       if (vez !== abrindo) return;
       // Nunca deixa a aba em branco: mostra o motivo e um botão para tentar de novo.
