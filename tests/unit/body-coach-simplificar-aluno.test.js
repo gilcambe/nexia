@@ -27,13 +27,13 @@ test('antes do treino: perguntas preenchidas viram 1 linha com "Mudar"', () => {
   assert.match(p, /\{ajustando \? \(<>/);
 });
 
-test('ferramentas: só para mulher aparece só para mulher (sem sexo no perfil, mostra); Feed dentro de Mensagens', () => {
+test('ferramentas: só para mulher aparece só para mulher (como CicloCard: só com sexo F); Feed dentro de Mensagens', () => {
   const fe = src('pages/ferramentas/page.tsx');
   assert.match(fe, /f\.id !== 'ciclo' \|\| mulher/);
   const tp = src('pages/ferramentas/TreinosProntos.tsx');
   assert.match(tp, /mulher \|\| t\.categoria !== 'Gestante'/);
   assert.match(tp, /mulher \|\| c !== 'Gestante'/);
-  assert.match(src('lib/soMulher.ts'), /return sexo !== 'M';/);
+  assert.match(src('lib/soMulher.ts'), /return sexo === 'F';/);
   assert.match(src('lib/gruposTelas.ts'), /to: '\/feed'/);
   assert.match(src('components/feature/AppShell.tsx'), /navItems\.slice\(5\)\.filter\(\(i\) => i\.to !== '\/feed'\)/);
 });
