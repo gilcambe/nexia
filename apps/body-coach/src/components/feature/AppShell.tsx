@@ -350,10 +350,10 @@ export function MenuDoPerfil() {
   const visiveis = agrupa ? itens.slice(0, 6) : itens;
   return (
     <div className="space-y-2">
-    <div className="flex items-center gap-3 rounded-[20px] border border-background-200/70 bg-background-50 p-2.5" data-testid="cartao-conta">
-      <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary-100 font-heading text-xl font-bold text-primary-700">{profile?.photo_data ? <img src={profile.photo_data} alt="" className="h-full w-full object-cover" /> : nome.charAt(0).toUpperCase()}</span>
+    <div className="flex items-center gap-3 rounded-[20px] border border-background-200/70 bg-background-50 p-2" data-testid="cartao-conta">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary-100 font-heading text-lg font-bold text-primary-700">{profile?.photo_data ? <img src={profile.photo_data} alt="" className="h-full w-full object-cover" /> : nome.charAt(0).toUpperCase()}</span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-heading text-lg font-bold text-foreground-950">{nome}</span>
+        <span className="block truncate font-heading text-base font-bold text-foreground-950">{nome}</span>
         <span className="block truncate text-xs text-foreground-500">{user?.email}</span>
         <span className="mt-0.5 flex items-center gap-1 text-xs font-semibold text-emerald-700"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>{ehCoach ? 'Coach' : papel === 'aluno' ? 'Aluno' : 'Conectado'}</span>
       </span>

@@ -58,3 +58,16 @@ test('perfil: atalhos em no máximo 2 linhas, o resto agrupado em "Mais" (nada s
   assert.match(shell, /visiveis = agrupa \? itens\.slice\(0, 6\) : itens;/);
   assert.match(shell, /onClick=\{\(\) => setTodos\(true\)\} data-testid="perfil-mais"/);
 });
+
+test('telas sem rolagem: Progresso e Perfil viram páginas com abas no celular (nada some)', () => {
+  const p = fs.readFileSync(path.join(__dirname, '../../apps/body-coach/src/components/feature/Paginas.tsx'), 'utf8');
+  assert.match(p, /window\.innerWidth >= 900\) return;/, 'só no celular');
+  assert.match(p, /b\.style\.display = n === i \? '' : 'none';/, 'esconde só o que é de outra página');
+  assert.match(p, /\{aberto \? 'Ver menos ▴' : 'Ver tudo ▾'\}/, 'bloco maior que a tela tem Ver tudo');
+  assert.match(p, /new MutationObserver/, 'refaz quando o conteúdo muda');
+  const evo = fs.readFileSync(path.join(__dirname, '../../apps/body-coach/src/pages/evolution/page.tsx'), 'utf8');
+  assert.match(evo, /<Paginas chave=\{aba === 'graficos' \? aba \+ grafico : aba\}>/);
+  const perfil = fs.readFileSync(path.join(__dirname, '../../apps/body-coach/src/pages/profile/page.tsx'), 'utf8');
+  assert.match(perfil, /<Paginas chave=\{aba\}>/);
+  assert.match(perfil, /grid grid-cols-2 gap-x-3" data-testid="dados-treino"/);
+});

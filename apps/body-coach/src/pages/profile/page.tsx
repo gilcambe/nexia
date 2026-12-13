@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import Paginas from '@/components/feature/Paginas';
 import CoachEvolucao from '@/pages/evolution/CoachEvolucao';
 import { MenuDoPerfil } from '@/components/feature/AppShell';
 import { Link, useNavigate } from 'react-router-dom';
@@ -41,17 +42,17 @@ const text = (v: unknown, suffix = '') => (typeof v === 'string' && v.trim() ? `
 function ModoEscuro() {
   const [atual, setAtual] = useState(temaGuardado);
   return (
-    <Card padding="p-3">
-      <h2 className="mb-1.5 font-heading text-sm font-semibold text-foreground-950"><i className="ri-contrast-2-line mr-1 text-primary-500"></i>Aparência</h2>
-      <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Aparência" data-testid="modo-escuro">
+    <div className="flex items-center gap-2">
+      <span className="w-14 shrink-0 text-xs font-semibold text-foreground-700">Cores</span>
+      <div className="grid flex-1 grid-cols-3 gap-1.5" role="radiogroup" aria-label="Aparência" data-testid="modo-escuro">
         {TEMAS.map((t) => (
           <button key={t.id} type="button" role="radio" aria-checked={atual === t.id} onClick={() => { definirTema(t.id); setAtual(t.id); }}
-            className={`min-h-[40px] rounded-xl border-2 px-1 py-1 text-xs font-semibold leading-tight ${atual === t.id ? 'border-primary-500 bg-primary-50 text-primary-800' : 'border-background-200 text-foreground-700'}`}>
-            <i className={`${t.icone} block text-lg`}></i>{t.nome}
+            className={`min-h-[36px] rounded-xl border-2 px-1 py-0.5 text-[11px] font-semibold leading-tight ${atual === t.id ? 'border-primary-500 bg-primary-50 text-primary-800' : 'border-background-200 text-foreground-700'}`}>
+            <i className={`${t.icone} mr-0.5`}></i>{t.nome}
           </button>
         ))}
       </div>
-    </Card>
+    </div>
   );
 }
 
@@ -59,29 +60,29 @@ function ModoEscuro() {
 function TamanhoDaLetra() {
   const [atual, setAtual] = useState(letraGuardada);
   return (
-    <Card padding="p-3">
-      <h2 className="mb-1.5 font-heading text-sm font-semibold text-foreground-950"><i className="ri-font-size-2 mr-1 text-primary-500"></i>Tamanho da letra</h2>
-      <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Tamanho da letra" data-testid="tamanho-letra">
+    <div className="flex items-center gap-2">
+      <span className="w-14 shrink-0 text-xs font-semibold text-foreground-700">Letra</span>
+      <div className="grid flex-1 grid-cols-3 gap-1.5" role="radiogroup" aria-label="Tamanho da letra" data-testid="tamanho-letra">
         {TAMANHOS.map((t) => (
           <button key={t.id} type="button" role="radio" aria-checked={atual === t.id} onClick={() => { definirLetra(t.id); setAtual(t.id); }}
-            className={`min-h-[40px] rounded-xl border-2 px-1 py-0.5 font-semibold leading-tight ${atual === t.id ? 'border-primary-500 bg-primary-50 text-primary-800' : 'border-background-200 text-foreground-700'}`}
+            className={`min-h-[36px] rounded-xl border-2 px-1 py-0.5 font-semibold leading-tight ${atual === t.id ? 'border-primary-500 bg-primary-50 text-primary-800' : 'border-background-200 text-foreground-700'}`}
             style={{ fontSize: `${t.pct / 100}rem` }}>
-            A <span className="block whitespace-nowrap text-[11px] font-medium">{t.nome}</span>
+            A <span className="whitespace-nowrap text-[11px] font-medium">{t.nome}</span>
           </button>
         ))}
       </div>
-    </Card>
+    </div>
   );
 }
 
 function InfoRow({ label, value, icon }: { label: string; value: string; icon: string }) {
   return (
-    <div className="flex flex-1 items-center gap-2 py-0.5">
-      <span className="flex w-24 shrink-0 items-center gap-1 text-xs text-foreground-500 alto:w-32 alto:text-sm">
+    <div className="min-w-0 py-1">
+      <span className="flex items-center gap-1 text-[11px] text-foreground-500 alto:text-sm">
         <i className={`${icon} text-primary-500`}></i>
         {label}
       </span>
-      <span className="min-w-0 flex-1 text-[13px] font-medium leading-snug text-foreground-900 alto:text-base">{value}</span>
+      <span className="line-clamp-2 text-[13px] font-medium leading-snug text-foreground-900 alto:text-base">{value}</span>
     </div>
   );
 }
@@ -193,6 +194,7 @@ export default function Profile() {
       {/* Três abas curtas no lugar de uma página comprida. */}
       <Abas abas={ABAS} atual={aba} onMudar={setAba} rotulo="Partes do perfil" />
 
+      <Paginas chave={aba}>
       {aba === 'voce' && (
         <>
           <SobreVoce />
@@ -201,8 +203,8 @@ export default function Profile() {
               <h2 className="font-heading text-sm font-semibold text-foreground-950"><i className="ri-sword-line mr-1 text-primary-500"></i>Seus dados e treino</h2>
               <Link to="/onboarding" className="text-xs font-semibold text-primary-600">Refazer</Link>
             </div>
-            {/* As linhas dividem a altura do cartão (tela cheia, sem faixa vazia embaixo). */}
-            <div className="flex flex-1 flex-col divide-y divide-background-200">
+            {/* Dono 13/12 (telas sem rolagem): os dados em 2 colunas, rótulo em cima do valor. */}
+            <div className="grid grid-cols-2 gap-x-3" data-testid="dados-treino">
               <InfoRow icon="ri-user-3-line" label="Nome" value={name} />
               <InfoRow icon="ri-calendar-line" label="Idade e corpo" value={[text(ob.age, ' anos'), height, text(ob.weight, ' kg')].filter((x) => x !== MISSING).join(' · ') || MISSING} />
               <InfoRow icon="ri-trophy-line" label="Objetivos" value={Array.isArray(ob.goals) && ob.goals.length ? (ob.goals as string[]).join(' + ') : text(ob.goal)} />
@@ -211,14 +213,12 @@ export default function Profile() {
               <InfoRow icon="ri-calendar-check-line" label="Treinos" value={[text(ob.days, 'x/semana'), text(ob.minutes, ' min')].filter((x) => x !== MISSING).join(' · ') || MISSING} />
               <InfoRow icon="ri-run-line" label="Modalidades" value={modality.length ? modality.join(', ') : MISSING} />
             </div>
-            <div className="mt-3 pt-2 border-t border-background-200">
-              <span className="flex items-center gap-1 text-xs font-semibold text-foreground-700 mb-1.5">
+            <div className="mt-1.5 pt-1.5 border-t border-background-200">
+              <span className={`flex items-center gap-1 text-xs font-semibold text-foreground-700 ${listaEvitar.length ? 'mb-1.5' : ''}`}>
                 <i className="ri-close-circle-line text-primary-500"></i>
-                Exercícios a evitar
+                Exercícios a evitar{listaEvitar.length === 0 && <span className="font-normal text-foreground-500">: nenhum</span>}
               </span>
-              {listaEvitar.length === 0 ? (
-                <p className="text-[13px] text-foreground-500">Nenhum exercício marcado para evitar.</p>
-              ) : (
+              {listaEvitar.length === 0 ? null : (
                 <ul className="space-y-1" data-testid="lista-exercicios-evitar">
                   {listaEvitar.map((id) => {
                     const ex = POR_ID[id];
@@ -262,8 +262,12 @@ export default function Profile() {
       )}
 
       {aba === 'conta' && (<>
-      <TamanhoDaLetra />
-      <ModoEscuro />
+      {/* Dono 13/12: letra e cores juntas num cartão só (menos caixas, sem rolagem). */}
+      <Card padding="p-3" className="space-y-2">
+        <h2 className="font-heading text-sm font-semibold text-foreground-950"><i className="ri-contrast-2-line mr-1 text-primary-500"></i>Tela</h2>
+        <TamanhoDaLetra />
+        <ModoEscuro />
+      </Card>
       <ConviteCoach />
       {/* privacy */}
       <Card padding="p-3">
@@ -298,6 +302,7 @@ export default function Profile() {
         {deleteError && <p className="mt-3 text-sm text-red-600">{deleteError}</p>}
       </Card>
       </>)}
+      </Paginas>
     </div>
   );
 }
