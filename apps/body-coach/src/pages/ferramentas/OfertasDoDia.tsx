@@ -45,7 +45,7 @@ export function OfertasLista({ ofertas }: { ofertas: OfertaLoja[] }) {
   const atual = cats.some((c) => c.id === cat) ? cat : cats[0]?.id;
   if (!cats.length) return null;
   return (
-    <section>
+    <section role="group" aria-label="Ofertas do dia">
       <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-foreground-400"><i className="ri-flashlight-line mr-1 text-primary-500"></i>Ofertas do dia</h2>
       <div className="-mx-1 mb-2 flex gap-1.5 overflow-x-auto px-1 pb-1" role="tablist">
         {cats.map((c) => (

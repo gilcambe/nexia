@@ -84,3 +84,20 @@ test('loja: destaque da época, kits prontos, mais produtos e aviso de parceria 
   assert.match(loja, /Como associado da Amazon e do Mercado Livre, recebemos por compras qualificadas\./, 'aviso exigido pelos programas fica, curto');
   assert.doesNotMatch(loja, /pequena comissão/);
 });
+
+test('loja: salvar itens (apagáveis), indicados do coach, contagem da data e dica da balança', () => {
+  const ler = (p) => fs.readFileSync(path.join(__dirname, '../../apps/body-coach/src', p), 'utf8');
+  const loja = ler('pages/ferramentas/Loja.tsx');
+  const salvos = ler('lib/ferramentas/lojaSalvos.ts');
+  const dest = ler('lib/ferramentas/lojaDestaques.ts');
+  const reg = ler('pages/evolution/components/RegisterProgress.tsx');
+  assert.match(salvos, /export const tirarSalvo/);
+  assert.match(salvos, /export const limparSalvos/);
+  assert.match(loja, /data-testid="loja-salvos"/);
+  assert.match(loja, /data-testid="loja-coach"/);
+  assert.match(loja, /verProdutos\(\)/);
+  assert.match(loja, /data-testid="loja-contagem"/);
+  assert.match(loja, /<Paginas chave=/, 'loja sem rolagem no celular');
+  assert.match(dest, /export function dataDaCampanha/);
+  assert.match(reg, /setDicaBalanca\(weightVal != null && bodyFatVal == null\)/);
+});
