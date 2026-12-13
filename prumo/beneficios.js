@@ -51,6 +51,26 @@
       listaGastos.innerHTML = gastos.length
         ? gastos.map((g) => `<div class="kh-ag" data-gasto="${H.esc(g.id)}"><span>${H.esc(g.descricao || 'Gasto')}<br><span class="sub">${H.esc(g.vale_nome || '')}${g.data ? ' · ' + dmy(g.data) : ''}</span></span><span style="text-align:right"><b class="kh-in">${H.brl(g.valor)}</b><br><button class="btn sec mini" type="button" data-vge="${H.esc(g.id)}" aria-label="Editar gasto" style="margin-top:4px">✏️</button> <button class="btn sec mini" type="button" data-vgd="${H.esc(g.id)}" aria-label="Apagar gasto" style="margin-top:4px">🗑</button></span></div>`).join('')
         : '<p class="sub" style="margin:6px 0 0">Nenhum gasto lançado ainda.</p>';
+      
+      // Handlers para os botões de editar e apagar gastos
+      listaGastos.querySelectorAll('[data-vge]').forEach((b) => {
+        b.onclick = () => {
+          const g = gastos.find((x) => x.id === b.dataset.vge);
+          if (!g) return;
+          U.formulario('Editar gasto do ' + g.vale_nome, [
+            { nome: 'valor', rotulo: 'Valor (R$)', tipo: 'number', valor: g.valor },
+            { nome: 'descricao', rotulo: 'O que foi', valor: g.descricao || '' },
+            { nome: 'data', rotulo: 'Data', tipo: 'date', valor: g.data || U.hoje() },
+          ], (d) => MB.api('vale_gasto', { vale_id: g.vale_id || g.id_vale || '', id: g.id, valor: Number(d.valor), descricao: d.descricao, data: d.data }).then(render));
+        };
+      });
+      listaGastos.querySelectorAll('[data-vgd]').forEach((b) => {
+        b.onclick = () => {
+          if (confirm('Tem certeza que deseja apagar este gasto?')) {
+            MB.api('vale_gasto_apagar', { id: b.dataset.vgd }).then(render);
+          }
+        };
+      });
     }
     const formVale = (v) => U.formulario(v ? 'Editar ' + v.nome : 'Cadastrar vale', [
       { nome: 'nome', rotulo: 'Nome (ex.: Ticket Restaurante)', valor: v ? v.nome : '' },
