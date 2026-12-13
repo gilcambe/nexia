@@ -101,7 +101,7 @@ test('no Worker o fetch é chamado sem perder o vínculo (sem "Illegal invocatio
 test('coach escolhe vídeo do celular/PC direto na tela do exercício; vídeo pequeno vai sem reduzir', () => {
   const tela = fs.readFileSync(path.join(__dirname, '../../apps/body-coach/src/components/feature/VideoDoCoach.tsx'), 'utf8');
   assert.match(tela, /data-testid="demo-coach-arquivo-entrada"/);
-  assert.match(tela, /accept="video\/\*"/);
+  assert.match(tela, /accept="video\/\*(,image\/\*)?"/);
   assert.match(tela, /arquivoInicial=\{arquivo\}/);
   const grav = fs.readFileSync(path.join(__dirname, '../../apps/body-coach/src/lib/gravar.ts'), 'utf8');
   assert.match(grav, /export function cabeSemReduzir/);
