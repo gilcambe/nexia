@@ -52,7 +52,7 @@
         ? gastos.map((g) => `<div class="kh-ag" data-gasto="${H.esc(g.id)}"><span>${H.esc(g.descricao || 'Gasto')}<br><span class="sub">${H.esc(g.vale_nome || '')}${g.data ? ' · ' + dmy(g.data) : ''}</span></span><span style="text-align:right"><b class="kh-in">${H.brl(g.valor)}</b><br><button class="btn sec mini" type="button" data-vge="${H.esc(g.id)}" aria-label="Editar gasto" style="margin-top:4px">✏️</button> <button class="btn sec mini" type="button" data-vgd="${H.esc(g.id)}" aria-label="Apagar gasto" style="margin-top:4px">🗑</button></span></div>`).join('')
         : '<p class="sub" style="margin:6px 0 0">Nenhum gasto lançado ainda.</p>';
       
-      // Handlers para os botões de editar e apagar gastos
+              // Handlers para os botões de editar e apagar gastos
       listaGastos.querySelectorAll('[data-vge]').forEach((b) => {
         b.onclick = () => {
           const g = gastos.find((x) => x.id === b.dataset.vge);
