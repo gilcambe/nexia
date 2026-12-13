@@ -51,6 +51,11 @@ export default function VideoDoCoach({ id, nome, className = '', gravar = true }
   const [sugestoes, setSugestoes] = useState<Sugestao[] | null>(null);
   const [buscando, setBuscando] = useState(false);
   const [erroRobo, setErroRobo] = useState('');
+  const apagarMeu = async () => {
+    if (!window.confirm(`Apagar o seu vídeo de "${nome}"? Seus alunos voltam a ver a demonstração padrão.`)) return;
+    try { await chatApi({ acao: 'demo_apagar', exercicio: id }); cache.set(id, null); setVideo(null); setPadrao(false); }
+    catch (e) { setErroLink(e instanceof Error ? e.message : 'Não consegui apagar agora.'); }
+  };
   const acharSozinho = async () => {
     setBuscando(true); setErroRobo(''); setSugestoes(null);
     try {
@@ -117,6 +122,9 @@ export default function VideoDoCoach({ id, nome, className = '', gravar = true }
           {padrao ? (papel === 'coach' ? 'Ver a minha execução' : 'Ver a execução do meu coach') : 'Ver demonstração padrão'}
         </button>
         {!ehLinkYoutube(video) && <BaixarVideo video={video} nome={nome} />}
+        {papel === 'coach' && gravar && (
+          <button type="button" onClick={() => void apagarMeu()} className="text-xs font-semibold text-red-600" data-testid="demo-coach-apagar"><i className="ri-delete-bin-line mr-1"></i>Apagar meu vídeo</button>
+        )}
         </div>
       )}
       {papel === 'coach' && gravar && (
