@@ -400,18 +400,26 @@
       nav.querySelectorAll('button').forEach((b, n) => b.setAttribute('aria-selected', String(n === i)));
       try { sessionStorage.setItem(chave, String(i)); } catch { /* sem armazenamento */ }
       window.scrollTo(0, 0);
+      if (raiz.dataset.pagAtual) { encurtar(paginas[i]); setTimeout(() => { if (atual === i) encurtar(paginas[i]); }, 2500); }
     };
-    // Dono 13/12: cartão maior que a tela sozinho mostra só o começo e um botão "Ver tudo" (sem barra de rolagem).
-    const limite = Math.max(disponivel - 140, 260); // sobra lugar para o botão acima da barra de baixo
-    paginas.forEach((pg) => {
-      pg.slice().forEach((c) => {
-        if (!c.matches('section, .card') || c.offsetHeight <= limite + 80) return;
-        c.classList.add('kpag-alto'); c.style.maxHeight = limite + 'px';
-        const b = document.createElement('button'); b.type = 'button'; b.className = 'kpag-mais'; b.textContent = 'Ver tudo ▾';
-        b.onclick = () => { const aberto = c.classList.toggle('kpag-alto'); c.style.maxHeight = aberto ? limite + 'px' : ''; b.textContent = aberto ? 'Ver tudo ▾' : 'Ver menos ▴'; };
-        c.after(b); pg.splice(pg.indexOf(c) + 1, 0, b);
-      });
-    });
+    // Dono 13/12: página maior que a tela encurta o cartão mais alto e põe um botão "Ver tudo" (sem barra de rolagem).
+    // Roda ao mostrar a página e de novo depois (cartões como "Atenção" chegam depois do servidor).
+    const encurtar = (pg) => {
+      if (!pg || pg.some((c) => c.dataset.vt)) return;
+      const cards = pg.filter((c) => c.className !== 'kpag-mais'); // cartão ou caixa que embrulha cartões (ex.: Atenção do Início)
+      if (!cards.length) return;
+      // Mede o que passou da tela de verdade (com a página à mostra); sem medida, estima pela soma das alturas.
+      const doc = document.scrollingElement;
+      const sobra = doc ? doc.scrollHeight - window.innerHeight : pg.reduce((s, c) => s + c.offsetHeight + 12, 0) - disponivel;
+      if (sobra <= 24) return; // quase cabe: deixa como está
+      const maior = cards.reduce((a, c) => (c.offsetHeight > a.offsetHeight ? c : a));
+      const limite = Math.max(maior.offsetHeight - sobra - 56, 160); // 56 = lugar do botão Ver tudo
+      maior.dataset.vt = '1'; maior.classList.add('kpag-alto'); maior.style.maxHeight = limite + 'px';
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'kpag-mais'; b.textContent = 'Ver tudo ▾';
+      b.onclick = () => { const aberto = maior.classList.toggle('kpag-alto'); maior.style.maxHeight = aberto ? limite + 'px' : ''; b.textContent = aberto ? 'Ver tudo ▾' : 'Ver menos ▴'; };
+      if (maior.dataset.pag !== undefined) { b.dataset.pag = maior.dataset.pag; b.classList.toggle('kpag-on', maior.classList.contains && maior.classList.contains('kpag-on')); }
+      maior.after(b); pg.splice(pg.indexOf(maior) + 1, 0, b);
+    };
     paginas.forEach((pg, n) => {
       pg.forEach((c) => { c.dataset.pag = String(n); });
       const b = document.createElement('button'); b.type = 'button'; b.textContent = rotulo(pg); b.onclick = () => mostrar(n);
