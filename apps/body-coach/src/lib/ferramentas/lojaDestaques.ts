@@ -3,7 +3,29 @@
 
 export type ItemKit = [nome: string, busca: string];
 export interface Kit { id: string; emoji: string; titulo: string; desc: string; itens: ItemKit[] }
-export interface Destaque { id: string; emoji: string; titulo: string; sub: string; itens: ItemKit[] }
+export interface Destaque { id: string; emoji: string; titulo: string; sub: string; itens: ItemKit[]; ate?: Date }
+
+// N-ésimo dia da semana do mês (ex.: 2º domingo de maio). semana: 0 = domingo.
+function enesimo(ano: number, mes: number, semana: number, n: number): Date {
+  const d = new Date(ano, mes - 1, 1);
+  d.setDate(1 + ((semana - d.getDay() + 7) % 7) + (n - 1) * 7);
+  return d;
+}
+// Data real de cada campanha: Natal 25/12, Dia das Mães (2º domingo de maio), Dia dos Pais (2º domingo de agosto),
+// Black Friday (sexta depois da 4ª quinta de novembro).
+export function dataDaCampanha(id: string, ano: number): Date | undefined {
+  if (id === 'natal') return new Date(ano, 11, 25);
+  if (id === 'maes') return enesimo(ano, 5, 0, 2);
+  if (id === 'pais') return enesimo(ano, 8, 0, 2);
+  if (id === 'black-friday') { const q = enesimo(ano, 11, 4, 4); return new Date(ano, 10, q.getDate() + 1); }
+  return undefined;
+}
+// Dias inteiros de hoje até a data (0 = é hoje; negativo = já passou).
+export function diasAte(alvo: Date, hoje = new Date()): number {
+  const a = Date.UTC(alvo.getFullYear(), alvo.getMonth(), alvo.getDate());
+  const h = Date.UTC(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
+  return Math.round((a - h) / 86400000);
+}
 
 // Kits montados por objetivo: o aluno vê tudo o que precisa de uma vez.
 export const KITS: Kit[] = [
@@ -46,6 +68,11 @@ const PRESENTES: ItemKit[] = [
 
 // O destaque muda com a época do ano (datas que mais vendem no Brasil).
 export function destaqueDaEpoca(d = new Date()): Destaque {
+  const x = escolher(d);
+  const ate = dataDaCampanha(x.id, d.getFullYear());
+  return ate && diasAte(ate, d) >= 0 ? { ...x, ate } : x;
+}
+function escolher(d: Date): Destaque {
   const m = d.getMonth() + 1;
   const dia = d.getDate();
   if (m === 12 && dia <= 25) return { id: 'natal', emoji: '🎄', titulo: 'Presentes de Natal fitness', sub: 'Ideias para quem treina — e para você também.', itens: PRESENTES };

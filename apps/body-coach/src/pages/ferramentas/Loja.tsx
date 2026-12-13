@@ -1,16 +1,30 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/components/feature/AuthContext';
 import { interpretMarker } from '@/pages/exams/components/markerRules';
 import OfertasDoDia from './OfertasDoDia';
 import EstadoVazio from '@/components/base/EstadoVazio';
 import { PRODUTOS, linkAmazon, linkMercadoLivre, recomendados, type ProdutoLoja } from '@/lib/ferramentas/loja';
-import { KITS, destaqueDaEpoca, type ItemKit } from '@/lib/ferramentas/lojaDestaques';
+import { KITS, destaqueDaEpoca, diasAte, type ItemKit } from '@/lib/ferramentas/lojaDestaques';
+import { alternarSalvo, tirarSalvo, limparSalvos, useSalvos } from '@/lib/ferramentas/lojaSalvos';
+import { verProdutos, type ProdutoCoach } from '@/lib/coach/leva3';
+import Paginas from '@/components/feature/Paginas';
+
+// ♥ salva o item para comprar depois (fica neste aparelho; tocar de novo tira).
+function Coracao({ it }: { it: ItemKit }) {
+  const salvo = useSalvos().some((x) => x[1] === it[1]);
+  return (
+    <button type="button" onClick={() => alternarSalvo(it)} aria-pressed={salvo} aria-label={salvo ? `Tirar ${it[0]} dos salvos` : `Salvar ${it[0]}`} data-testid="loja-salvar" className={`shrink-0 text-base leading-none ${salvo ? 'text-red-500' : 'text-foreground-300'}`}>
+      <i className={salvo ? 'ri-heart-fill' : 'ri-heart-line'}></i>
+    </button>
+  );
+}
 
 // Linha de item com os dois botões de compra (kits e destaque).
 function LinhaItem({ it }: { it: ItemKit }) {
   const [nome, busca] = it;
   return (
     <li className="flex items-center gap-2 py-1">
+      <Coracao it={it} />
       <span className="min-w-0 flex-1 truncate text-xs font-medium text-foreground-900">{nome}</span>
       <a href={linkAmazon(busca)} target="_blank" rel="noreferrer sponsored" className="shrink-0 rounded-md bg-[#ff9900] px-2 py-1 text-[10px] font-bold text-black" aria-label={`Ver ${nome} na Amazon`}>Amazon</a>
       <a href={linkMercadoLivre(busca)} target="_blank" rel="noreferrer sponsored" className="shrink-0 rounded-md bg-[#ffe600] px-2 py-1 text-[10px] font-bold text-[#2d3277]" aria-label={`Ver ${nome} no Mercado Livre`}>M. Livre</a>
@@ -22,11 +36,12 @@ function LinhaItem({ it }: { it: ItemKit }) {
 function DestaqueEpoca() {
   const d = destaqueDaEpoca();
   const [aberto, setAberto] = useState(false);
+  const faltam = d.ate ? diasAte(d.ate) : null;
   return (
     <section className="rounded-2xl bg-gradient-to-br from-primary-500 to-primary-700 p-3 text-white" data-testid="loja-destaque">
       <button type="button" onClick={() => setAberto((v) => !v)} aria-expanded={aberto} className="flex w-full items-center gap-2 text-left">
         <span className="text-3xl" aria-hidden>{d.emoji}</span>
-        <span className="min-w-0 flex-1"><span className="block font-heading text-base font-bold leading-tight">{d.titulo}</span><span className="block text-[11px] opacity-90">{d.sub}</span></span>
+        <span className="min-w-0 flex-1"><span className="block font-heading text-base font-bold leading-tight">{d.titulo}</span><span className="block text-[11px] opacity-90">{d.sub}</span>{faltam !== null && <span className="mt-0.5 inline-block rounded-full bg-white/25 px-2 text-[10px] font-bold" data-testid="loja-contagem">{faltam === 0 ? 'É hoje!' : faltam === 1 ? 'Falta 1 dia' : `Faltam ${faltam} dias`}</span>}</span>
         <span className="shrink-0 rounded-full bg-white px-3 py-1 text-xs font-bold text-primary-700">{aberto ? 'Fechar' : 'Ver ofertas'}</span>
       </button>
       {aberto && <ul className="mt-2 divide-y divide-white/20 rounded-xl bg-white p-2 dark:bg-background-50">{d.itens.map((it) => <LinhaItem key={it[0]} it={it} />)}</ul>}
@@ -60,7 +75,8 @@ function Produto({ p }: { p: ProdutoLoja }) {
     <div className="flex min-w-0 flex-col rounded-2xl border border-background-200 bg-background-50 p-2">
       <div className="flex items-center gap-1.5">
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-100 text-base text-primary-700"><i className={p.icone}></i></span>
-        <p className="line-clamp-2 text-xs font-semibold leading-tight text-foreground-950">{p.nome}</p>
+        <p className="line-clamp-2 min-w-0 flex-1 text-xs font-semibold leading-tight text-foreground-950">{p.nome}</p>
+        <Coracao it={[p.nome, p.busca]} />
       </div>
       <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-foreground-500" title={p.porque}>{p.porque}</p>
       <div className="mt-auto grid grid-cols-2 gap-1 pt-1.5">
@@ -69,6 +85,38 @@ function Produto({ p }: { p: ProdutoLoja }) {
       </div>
     </div>
   );
+}
+
+// Salvos (♥) e o que o coach indicou: ficam no começo de "Para você".
+function SalvosECoach() {
+  const salvos = useSalvos();
+  const [coach, setCoach] = useState<{ nome: string | null; produtos: ProdutoCoach[] }>({ nome: null, produtos: [] });
+  useEffect(() => { verProdutos().then((r) => setCoach({ nome: r.coach, produtos: r.produtos })).catch(() => {}); }, []);
+  return (<>
+    {coach.produtos.length > 0 && (
+      <section className="rounded-2xl border border-accent-200 bg-accent-50 p-3" data-testid="loja-coach">
+        <h2 className="font-heading text-sm font-bold text-foreground-950">⭐ Indicados por {coach.nome || 'seu coach'}</h2>
+        <ul className="mt-1 divide-y divide-accent-200">{coach.produtos.map((p) => (
+          <li key={p.nome + p.link} className="flex items-center gap-2 py-1">
+            <span className="min-w-0 flex-1 text-xs font-medium text-foreground-900">{p.nome}{p.porque && <span className="block truncate text-[10px] text-foreground-500">{p.porque}</span>}</span>
+            <a href={p.link} target="_blank" rel="noopener noreferrer sponsored" className="shrink-0 rounded-md bg-accent-600 px-2 py-1 text-[10px] font-bold text-white">Ver</a>
+          </li>))}</ul>
+      </section>
+    )}
+    {salvos.length > 0 && (
+      <section className="rounded-2xl border border-background-200 bg-background-50 p-3" data-testid="loja-salvos">
+        <div className="flex items-center justify-between"><h2 className="font-heading text-sm font-bold text-foreground-950">♥ Salvos ({salvos.length})</h2>
+          <button type="button" onClick={() => { if (confirm('Tirar todos os itens salvos?')) limparSalvos(); }} className="text-[11px] font-semibold text-foreground-500 underline">Limpar</button></div>
+        <ul className="mt-1 divide-y divide-background-200">{salvos.map((it) => (
+          <li key={it[1]} className="flex items-center gap-2 py-1">
+            <span className="min-w-0 flex-1 truncate text-xs font-medium text-foreground-900">{it[0]}</span>
+            <a href={linkAmazon(it[1])} target="_blank" rel="noreferrer sponsored" className="shrink-0 rounded-md bg-[#ff9900] px-2 py-1 text-[10px] font-bold text-black">Amazon</a>
+            <a href={linkMercadoLivre(it[1])} target="_blank" rel="noreferrer sponsored" className="shrink-0 rounded-md bg-[#ffe600] px-2 py-1 text-[10px] font-bold text-[#2d3277]">M. Livre</a>
+            <button type="button" onClick={() => tirarSalvo(it[1])} aria-label={`Tirar ${it[0]}`} className="shrink-0 text-foreground-400"><i className="ri-close-line"></i></button>
+          </li>))}</ul>
+      </section>
+    )}
+  </>);
 }
 
 const semAcento = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -122,16 +170,20 @@ export default function Loja() {
         ))}
       </div>
 
+      <Paginas chave={parte + cat}>
       {parte === 'ofertas' && <OfertasDoDia />}
 
       {parte === 'kits' && <Kits />}
 
+      {parte === 'voce' && <SalvosECoach />}
+
       {parte === 'voce' && (recs.length > 0
-        ? <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{recs.map((p) => <Produto key={p.id} p={p} />)}</div>
+        ? <div role="group" aria-label="Indicados para você" className="grid grid-cols-2 gap-2 sm:grid-cols-3">{recs.map((p) => <Produto key={p.id} p={p} />)}</div>
         : <EstadoVazio icone="ri-user-heart-line" texto="Responda o questionário e registre seus exames para ver indicações para você." testId="loja-voce-vazio" />)}
 
       {parte === 'catalogo' && (
-        <section>
+        // role="group": a Paginas não separa os filtros dos produtos; o que passa da tela fica em "Ver tudo".
+        <section role="group" aria-label="Catálogo">
           <div className="-mx-1 mb-2 flex gap-1.5 overflow-x-auto px-1 pb-1">
             {cats.map((c) => <button key={c} type="button" onClick={() => setCat(c)} className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${cat === c ? 'bg-primary-500 text-background-50 dark:text-foreground-950' : 'border border-background-200 bg-background-50 text-foreground-600'}`}>{c}</button>)}
           </div>
@@ -139,6 +191,7 @@ export default function Loja() {
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{PRODUTOS.filter((p) => p.categoria === cat).map((p) => <Produto key={p.id} p={p} />)}</div>
         </section>
       )}
+      </Paginas>
       </>)}
 
       {/* Aviso de parceria: exigido pela Amazon Associados e pelo Mercado Livre Afiliados (sem ele a conta é encerrada). Fica curto, no rodapé. */}
