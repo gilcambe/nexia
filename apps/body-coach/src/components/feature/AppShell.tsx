@@ -240,7 +240,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const ehCoach = papel === 'coach';
   const itens = ehCoach
     ? coachItems
-    : papel === 'aluno' ? [...navItems.slice(0, 5), { to: '/equipe', label: 'Minha equipe', icon: 'ri-user-heart-line' }, ...navItems.slice(5)]
+    : papel === 'aluno' ? [...navItems.slice(0, 5), { to: '/equipe', label: 'Minha equipe', icon: 'ri-user-heart-line' }, ...navItems.slice(5).filter((i) => i.to !== '/feed')]
     // Sem coach (treina sozinho): sem Conversa e Feed da equipe; quem tiver um personal entra pelo link de convite dele.
     : [...navItems.filter((i) => i.to !== '/chat' && i.to !== '/feed'), { to: '/acesso', label: 'Minha assinatura', icon: 'ri-vip-crown-line' }]
   const ehAdmin = useEhDono(!!user);
@@ -343,7 +343,7 @@ export function MenuDoPerfil() {
   const naBarra = ehCoach ? ['/coach/alunos', '/coach/evolucao', '/chat', '/coach/financeiro', '/profile'] : ['/', '/nutrition', '/evolution', '/profile'];
   const base = ehCoach
     ? coachItems
-    : papel === 'aluno' ? [...navItems.slice(0, 5), { to: '/equipe', label: 'Minha equipe', icon: 'ri-user-heart-line' }, ...navItems.slice(5)]
+    : papel === 'aluno' ? [...navItems.slice(0, 5), { to: '/equipe', label: 'Minha equipe', icon: 'ri-user-heart-line' }, ...navItems.slice(5).filter((i) => i.to !== '/feed')]
     : [...navItems.filter((i) => i.to !== '/chat' && i.to !== '/feed'), { to: '/acesso', label: 'Minha assinatura', icon: 'ri-vip-crown-line' }];
   const itens = [
     ...base.filter((i) => !naBarra.includes(i.to)),

@@ -65,6 +65,8 @@ export default function PreTreino({ respostas, divisaoInicial, diaInicial, onSta
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [today?.check_in_date, today?.readiness_score]);
   const [tempoMin, setTempoMin] = useState<number>(tempoDoPerfil(respostas));
+  // Perguntas já vêm preenchidas (check-in, perfil, dor de hoje): ficam num resumo de 1 linha; "Mudar" abre tudo.
+  const [ajustando, setAjustando] = useState(false);
   // "Doeu? Fala comigo" guarda a dor de hoje: o pré-treino já começa com ela preenchida.
   const [dores, setDores] = useState<string>(() => { try { const d = JSON.parse(localStorage.getItem('bc_dor_hoje') || 'null'); return d && d.dia === new Date().toISOString().slice(0, 10) ? String(d.texto || '') : ''; } catch { return ''; } });
 
@@ -127,6 +129,7 @@ export default function PreTreino({ respostas, divisaoInicial, diaInicial, onSta
             </p>
           )}
 
+          {ajustando ? (<>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-4">
             {/* Sono */}
             <div className="grid grid-cols-[4.5rem_1fr] items-center gap-2 sm:block">
@@ -246,6 +249,12 @@ export default function PreTreino({ respostas, divisaoInicial, diaInicial, onSta
               className="w-full bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 placeholder:text-slate-400"
             />
           </div>
+          </>) : (
+            <button type="button" onClick={() => setAjustando(true)} className="flex w-full items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 text-left text-xs text-slate-600 dark:bg-slate-800/60 dark:text-slate-300" data-testid="pre-resumo">
+              <span className="min-w-0 truncate">{{ bom: 'Dormi bem', regular: 'Sono regular', ruim: 'Dormi mal' }[sono]} · {{ comi_bem: 'Comi bem', comi_pouco: 'Comi pouco', jejum: 'Em jejum' }[alimentacao]} · Energia {energia} · {tempoMin} min{dores ? ' · com dor' : ''}</span>
+              <span className="shrink-0 font-semibold text-emerald-700 dark:text-emerald-300">Mudar</span>
+            </button>
+          )}
         </div>
 
         {mudando && (

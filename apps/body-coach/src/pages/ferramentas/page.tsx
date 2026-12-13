@@ -2,6 +2,8 @@ import { Link, useParams } from 'react-router-dom';
 import { carregar } from '@/router/carregar';
 import Abas, { useAba } from '@/components/base/Abas';
 import { useState } from 'react';
+import { useAuth } from '@/components/feature/AuthContext';
+import { sexoDe } from '@/lib/dayPlan';
 import RecuperacaoCard from '@/pages/home/components/RecuperacaoCard';
 import NuncaFalhe from '@/pages/home/components/NuncaFalhe';
 import LigarAvisos from '@/pages/home/components/LigarAvisos';
@@ -129,6 +131,10 @@ export default function Ferramentas() {
   const [aba, setAba] = useAba(ABAS_FERRAMENTAS.map((a) => a.id), 'treino');
   const atual = FERRAMENTAS.find((f) => f.id === id);
   const [convidando, setConvidando] = useState(false);
+  // Só mostra o que serve para a pessoa (simplificação 13/12/2026): ciclo menstrual só para mulher.
+  const { profile } = useAuth();
+  const ob = (profile?.onboarding ?? {}) as Record<string, unknown>;
+  const serve = (id: string) => id !== 'ciclo' || sexoDe({ ...ob, gender: profile?.gender }) === 'F';
   if (atual) {
     const El = atual.el;
     return (
@@ -149,7 +155,7 @@ export default function Ferramentas() {
   }
   // Lista em abas: ícone pequeno e nome em linhas, como uma lista de ajustes do celular.
   const lista = [
-    ...FERRAMENTAS.filter((f) => (GRUPOS_DA_ABA[aba] as readonly string[]).includes(f.grupo)).map((f) => ({ chave: f.id, to: `/ferramentas/${f.id}`, nome: f.nome, desc: f.desc, icone: f.icone })),
+    ...FERRAMENTAS.filter((f) => serve(f.id) && (GRUPOS_DA_ABA[aba] as readonly string[]).includes(f.grupo)).map((f) => ({ chave: f.id, to: `/ferramentas/${f.id}`, nome: f.nome, desc: f.desc, icone: f.icone })),
     ...(aba === 'mais' ? MAIS_TELAS.map((f) => ({ chave: f.to, to: f.to, nome: f.nome, desc: f.desc, icone: f.icone })) : []),
   ];
   return (
