@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { DIVISOES, type Divisao } from '@/lib/dayPlan';
 import { type Equip, type Grupo } from '@/lib/exerciseDb';
 import { BIBLIOTECA, buscarExercicios, contarPorGrupo, lerPedido } from '@/lib/bibliotecaExercicios';
@@ -6,6 +6,7 @@ import { ouvirUmaFrase, temMicrofone } from '@/lib/ouvir';
 import { idDoNome, minutosDoDia, novoExercicio, rascunhoDaFicha, type ExercicioCoach, type FichaCoach } from '@/lib/coach/fichaCoach';
 import { confirmar } from '../../../lib/dialogo';
 import VideoDoCoach from '@/components/feature/VideoDoCoach';
+import { buscarMeus, listarMeus, salvarMeu, type MeuExercicio } from '@/lib/meusExercicios';
 import { TECNICAS_AVANCADAS, type TecnicaAvancada } from '@/lib/tecnicas';
 
 const GRUPOS: { id: Grupo; nome: string }[] = [
@@ -236,6 +237,19 @@ function EscolherExercicio({ jaNoTreino, onEscolher, onFechar, onVideo }: { jaNo
   const [ouvindo, setOuvindo] = useState(false);
   const pedido = useMemo(() => lerPedido(busca), [busca]);
   const lista = useMemo(() => buscarExercicios(pedido.busca, grupo), [pedido.busca, grupo]);
+  // Exercícios que o coach criou aparecem primeiro, marcados como "seu".
+  const [meus, setMeus] = useState<MeuExercicio[]>([]);
+  useEffect(() => { void listarMeus().then(setMeus); }, []);
+  const meusAchados = useMemo(() => buscarMeus(meus, pedido.busca, grupo), [meus, pedido.busca, grupo]);
+  const [criando, setCriando] = useState(false);
+  const usarProprio = async (nome: string) => {
+    setCriando(true);
+    // Guarda em "Meus exercícios" para reaparecer nas próximas fichas (se já existe, usa o mesmo).
+    let item: MeuExercicio | null = meus.find((e) => e.id === idDoNome(nome)) ?? null;
+    if (!item) { try { item = await salvarMeu({ nome, grupo: grupo || 'outro' }); } catch { item = null; } }
+    setCriando(false);
+    onEscolher({ ...novoExercicio(item?.id ?? idDoNome(nome), item?.nome ?? nome), grupo: grupo || item?.grupo || '', ...detalhes });
+  };
   // Séries, repetições e descanso ditos junto com o nome ("4 séries de 10, descanso 60") já entram no exercício.
   const detalhes = { ...(pedido.series ? { series: pedido.series } : {}), ...(pedido.reps ? { reps: pedido.reps } : {}), ...(pedido.descanso ? { descanso: pedido.descanso } : {}) };
   const temDetalhes = Object.keys(detalhes).length > 0;
@@ -272,6 +286,15 @@ function EscolherExercicio({ jaNoTreino, onEscolher, onFechar, onVideo }: { jaNo
           </p>
         )}
         <ul className="mt-2 flex-1 space-y-1.5 overflow-y-auto" data-testid="escolher-lista">
+          {meusAchados.map((x) => (
+            <li key={x.id} className="flex items-stretch gap-1.5" data-testid="escolher-meu">
+              <button type="button" onClick={() => onVideo({ id: x.id, nome: x.nome })} aria-label={`Vídeo de ${x.nome}`} className="shrink-0 rounded-xl border border-background-200 px-2.5 text-primary-600 hover:border-primary-300"><i className="ri-play-circle-line text-xl"></i></button>
+              <button type="button" onClick={() => onEscolher({ ...novoExercicio(x.id, x.nome), grupo: x.grupo === 'outro' ? '' : x.grupo, ...(x.dica ? { obs: x.dica } : {}), ...detalhes })} className="flex min-w-0 flex-1 items-center justify-between rounded-xl border border-primary-200 bg-primary-50 px-3 py-2.5 text-left text-sm hover:border-primary-300">
+                <span><span className="font-medium text-foreground-900">{x.nome}</span><span className="block text-xs text-primary-700"><i className="ri-user-star-line mr-0.5"></i>Seu exercício{jaNoTreino.includes(x.id) ? ' · já está no treino' : ''}</span></span>
+                <i className="ri-add-circle-line text-lg text-primary-500"></i>
+              </button>
+            </li>
+          ))}
           {lista.map((x) => (
             <li key={x.id} className="flex items-stretch gap-1.5">
               <button type="button" onClick={() => onVideo({ id: x.id, nome: x.nome })} aria-label={`Vídeo de ${x.nome}`} className="shrink-0 rounded-xl border border-background-200 px-2.5 text-primary-600 hover:border-primary-300" data-testid="escolher-assistir"><i className="ri-play-circle-line text-xl"></i></button>
@@ -281,13 +304,13 @@ function EscolherExercicio({ jaNoTreino, onEscolher, onFechar, onVideo }: { jaNo
               </button>
             </li>
           ))}
-          {!lista.length && <li className="rounded-xl bg-background-100 px-3 py-2 text-sm text-foreground-600">Nenhum exercício com esse nome na biblioteca.</li>}
-          {proprio.length >= 3 && (
+          {!lista.length && !meusAchados.length && <li className="rounded-xl bg-background-100 px-3 py-2 text-sm text-foreground-600">Nenhum exercício com esse nome na biblioteca.</li>}
+          {proprio.length >= 3 && !meusAchados.some((m) => m.id === idDoNome(proprio)) && (
             <li>
-              <button type="button" onClick={() => onEscolher({ ...novoExercicio(idDoNome(proprio), proprio), grupo: grupo || '', ...detalhes })} className="w-full rounded-xl border border-dashed border-primary-300 px-3 py-2.5 text-left text-sm font-semibold text-primary-700" data-testid="escolher-proprio">
-                <i className="ri-add-line mr-1"></i>Usar “{proprio}” (exercício próprio{grupo ? `, ${GRUPOS.find((g) => g.id === grupo)?.nome}` : ''})
+              <button type="button" disabled={criando} onClick={() => void usarProprio(proprio)} className="w-full rounded-xl border border-dashed border-primary-300 px-3 py-2.5 text-left text-sm font-semibold text-primary-700" data-testid="escolher-proprio">
+                <i className="ri-add-line mr-1"></i>Criar “{proprio}” (seu exercício{grupo ? `, ${GRUPOS.find((g) => g.id === grupo)?.nome}` : ''})
               </button>
-              <p className="mt-1 text-xs text-foreground-500">Depois toque em “Vídeo do exercício” para gravar, mandar da galeria ou colar um link do YouTube.</p>
+              <p className="mt-1 text-xs text-foreground-500">Fica em “Meus exercícios”. Depois toque em “Vídeo do exercício” para gravar, mandar vídeo ou foto, ou colar um link do YouTube. Seus alunos veem.</p>
             </li>
           )}
         </ul>

@@ -17,6 +17,7 @@ const { verifyBearerToken, checkRateLimit, makeHeaders } = require('./middleware
 const { equipe, textoDoTreino, situacaoAnamnese } = require('./body-coach/equipe');
 const { acoesPush, avisarConversa } = require('./body-coach/push');
 const { negocio, lojaVer } = require('./body-coach/negocio');
+const { meusExercicios } = require('./body-coach/meusExercicios');
 const videoBusca = require('./body-coach/videoBusca');
 const { leva3 } = require('./body-coach/leva3');
 const { horarios } = require('./body-coach/horarios');
@@ -45,6 +46,12 @@ const videoLimpo = (v) => {
   return `data:video/${m[1] === 'webm' ? 'webm' : 'mp4'};base64,${m[3]}`;
 };
 const videoOk = (v) => videoLimpo(v) != null;
+// Foto do exercício (o coach pode mandar foto em vez de vídeo): jpeg/webp/png já reduzida no celular.
+const fotoLimpa = (v) => {
+  if (typeof v !== 'string' || v.length >= VIDEO_MAX) return null;
+  const m = /^data:image\/(jpeg|webp|png);base64,([A-Za-z0-9+/=]+)$/.exec(v);
+  return m ? `data:image/${m[1]};base64,${m[2]}` : null;
+};
 // Link do YouTube (o coach achou o vídeo na web): guarda só o endereço de incorporação, sem cookies.
 const linkYoutube = (v) => {
   if (typeof v !== 'string' || v.length > 300) return null;
@@ -634,12 +641,13 @@ async function executar(body, uid, db, ctx = {}) {
   }
 
   // Vídeo de demonstração do coach para um exercício (o aluno vê o do coach vinculado a ele)
+  { const r = await meusExercicios(acao, body, uid, eu, db); if (r) return r; }
   if (acao === 'demo_salvar') {
     if (eu.papel !== 'coach') return [403, { error: 'Só o coach grava demonstrações.' }];
     const ex = limpa(body.exercicio, 80).replace(/[^a-zA-Z0-9_-]/g, '');
     if (!ex) return [400, { error: 'Exercício inválido.' }];
-    const demo = videoLimpo(body.video) || linkYoutube(body.video);
-    if (!demo) return [400, { error: 'Vídeo inválido ou grande demais (máximo ~10 segundos). Se for da internet, cole o link do YouTube.' }];
+    const demo = videoLimpo(body.video) || fotoLimpa(body.video) || linkYoutube(body.video);
+    if (!demo) return [400, { error: 'Vídeo ou foto inválido ou grande demais (vídeo de até ~10 segundos). Se for da internet, cole o link do YouTube.' }];
     await db.collection('bc_demos').doc(`${uid}__${ex}`).set({ coachUid: uid, exercicio: ex, video: demo, em: Date.now() });
     // Índice leve (sem os vídeos) para a tela "Minhas demonstrações" do coach.
     const idx = db.collection('bc_demos_idx').doc(uid);
@@ -903,7 +911,7 @@ exports.handler = async (event) => {
   const auth = await verifyBearerToken(event);
   if (!auth.ok) return resposta(event, 401, { error: 'Entre na sua conta para conversar.' });
   // leituras (a tela confere a cada poucos segundos) não gastam o limite nem a cota do banco grátis
-  if (['enviar', 'perfil', 'vincular', 'video_enviar', 'demo_salvar', 'demo_apagar', 'video_sugerir', 'video_preencher', 'feedback_enviar', 'desafio_criar', 'desafio_checkin', 'comentar', 'agendar_avaliacao', 'compartilhar_criar', 'dupla_criar', 'dupla_entrar', 'pix_config', 'pagamento_avisar', 'ranking_config', 'treino_feito', 'ficha_salvar', 'dieta_salvar', 'anamnese_salvar', 'anamnese_responder', 'modelo_salvar', 'modelo_apagar', 'modelo_aplicar', 'push_assinar', 'push_prefs', 'push_testar', 'pagamento_lembrar', 'programa_salvar', 'compra_criar', 'compra_avisar', 'compra_confirmar', 'feed_postar', 'feed_curtir', 'parceiro_entrar', 'marca_salvar', 'convites_importar'].includes(body.acao)) {
+  if (['enviar', 'perfil', 'vincular', 'video_enviar', 'demo_salvar', 'demo_apagar', 'meus_ex_salvar', 'meus_ex_apagar', 'video_sugerir', 'video_preencher', 'feedback_enviar', 'desafio_criar', 'desafio_checkin', 'comentar', 'agendar_avaliacao', 'compartilhar_criar', 'dupla_criar', 'dupla_entrar', 'pix_config', 'pagamento_avisar', 'ranking_config', 'treino_feito', 'ficha_salvar', 'dieta_salvar', 'anamnese_salvar', 'anamnese_responder', 'modelo_salvar', 'modelo_apagar', 'modelo_aplicar', 'push_assinar', 'push_prefs', 'push_testar', 'pagamento_lembrar', 'programa_salvar', 'compra_criar', 'compra_avisar', 'compra_confirmar', 'feed_postar', 'feed_curtir', 'parceiro_entrar', 'marca_salvar', 'convites_importar'].includes(body.acao)) {
     const rl = await checkRateLimit(auth.uid, 'body-coach-chat');
     if (!rl.ok) return resposta(event, 429, { error: 'Muitos pedidos seguidos. Aguarde um instante.' });
   }

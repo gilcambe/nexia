@@ -7,6 +7,7 @@ import DemoExecucao from './DemoExecucao';
 import GravadorVideo from './GravadorVideo';
 import BaixarVideo from './BaixarVideo';
 import { videoLivre, CREDITO_VIDEOS_LIVRES } from '@/lib/videosLivres';
+import { ehFoto, fotoReduzida, listarMeus } from '@/lib/meusExercicios';
 
 type Padrao = { video: string; titulo?: string; canal?: string } | null;
 type Sugestao = { id: string; titulo: string; canal: string; video: string; thumb: string };
@@ -51,6 +52,25 @@ export default function VideoDoCoach({ id, nome, className = '', gravar = true }
   const [sugestoes, setSugestoes] = useState<Sugestao[] | null>(null);
   const [buscando, setBuscando] = useState(false);
   const [erroRobo, setErroRobo] = useState('');
+  const [enviandoFoto, setEnviandoFoto] = useState(false);
+  // Exercício criado pelo coach: a dica de execução dele aparece para o aluno junto do vídeo/foto.
+  const [dica, setDica] = useState('');
+  useEffect(() => {
+    let vivo = true;
+    setDica('');
+    if (id.startsWith('livre-')) void listarMeus().then((l) => { if (vivo) setDica(l.find((e) => e.id === id)?.dica ?? ''); });
+    return () => { vivo = false; };
+  }, [id]);
+  // Foto em vez de vídeo: reduz no aparelho e já vira a demonstração do exercício para os alunos.
+  const mandarFoto = async (f: File) => {
+    setEnviandoFoto(true); setErroLink('');
+    try {
+      const foto = await fotoReduzida(f);
+      await chatApi({ acao: 'demo_salvar', exercicio: id, video: foto });
+      cache.set(id, foto); setVideo(foto); setPadrao(false);
+    } catch (e) { setErroLink(e instanceof Error ? e.message : 'Não consegui enviar a foto.'); }
+    finally { setEnviandoFoto(false); }
+  };
   const apagarMeu = async () => {
     if (!window.confirm(`Apagar o seu vídeo de "${nome}"? Seus alunos voltam a ver a demonstração padrão.`)) return;
     try { await chatApi({ acao: 'demo_apagar', exercicio: id }); cache.set(id, null); setVideo(null); setPadrao(false); }
@@ -106,7 +126,9 @@ export default function VideoDoCoach({ id, nome, className = '', gravar = true }
     <div className="mt-4">
       {doCoach ? (
         <div className={`relative overflow-hidden bg-black ${className}`}>
-          {ehLinkYoutube(video)
+          {ehFoto(video)
+            ? <img src={video} alt={`Execução: ${nome}`} className="h-full w-full object-contain" data-testid="demo-coach-foto" />
+            : ehLinkYoutube(video)
             ? <iframe src={`${video}?rel=0&modestbranding=1&playsinline=1`} title={`Vídeo: ${nome}`} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen className="h-full w-full" data-testid="demo-coach-youtube" />
             : <video src={video as string} autoPlay muted loop playsInline controls controlsList="nodownload" className="h-full w-full object-contain" aria-label={`Execução do coach: ${nome}`} data-testid="demo-coach-video" />}
           <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-primary-500 px-2 py-1 text-xs font-semibold text-white">
@@ -116,14 +138,15 @@ export default function VideoDoCoach({ id, nome, className = '', gravar = true }
       ) : (
         <DemoPadrao id={id} nome={nome} className={className} yt={yt} />
       )}
+      {dica && <p className="mt-1.5 rounded-lg bg-background-100 px-3 py-2 text-xs text-foreground-700" data-testid="demo-dica"><i className="ri-lightbulb-line mr-1 text-primary-500"></i>{dica}</p>}
       {video && (
         <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
         <button type="button" onClick={() => setPadrao((v) => !v)} className="text-xs font-medium text-foreground-500 underline">
           {padrao ? (papel === 'coach' ? 'Ver a minha execução' : 'Ver a execução do meu coach') : 'Ver demonstração padrão'}
         </button>
-        {!ehLinkYoutube(video) && <BaixarVideo video={video} nome={nome} />}
+        {!ehLinkYoutube(video) && !ehFoto(video) && <BaixarVideo video={video} nome={nome} />}
         {papel === 'coach' && gravar && (
-          <button type="button" onClick={() => void apagarMeu()} className="text-xs font-semibold text-red-600" data-testid="demo-coach-apagar"><i className="ri-delete-bin-line mr-1"></i>Apagar meu vídeo</button>
+          <button type="button" onClick={() => void apagarMeu()} className="text-xs font-semibold text-red-600" data-testid="demo-coach-apagar"><i className="ri-delete-bin-line mr-1"></i>{ehFoto(video) ? 'Apagar minha foto' : 'Apagar meu vídeo'}</button>
         )}
         </div>
       )}
@@ -132,7 +155,7 @@ export default function VideoDoCoach({ id, nome, className = '', gravar = true }
           <i className="ri-video-add-line text-2xl text-primary-600"></i>
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold text-foreground-900">{video ? 'Seus alunos veem a sua execução' : 'Mostre aos alunos como você faz'}</p>
-            <p className="text-xs text-foreground-500">Grave agora ou escolha um vídeo seu do celular/PC (usamos até 10 s). Vira a demonstração deste exercício para todos os seus alunos. <Link to="/coach/demonstracoes" className="font-semibold text-primary-600 underline">Todas</Link></p>
+            <p className="text-xs text-foreground-500">Grave agora ou escolha um vídeo (usamos até 10 s) ou uma foto do celular/PC. Vira a demonstração deste exercício para todos os seus alunos. <Link to="/coach/demonstracoes" className="font-semibold text-primary-600 underline">Todas</Link></p>
           </div>
         </div>
       )}
@@ -140,8 +163,8 @@ export default function VideoDoCoach({ id, nome, className = '', gravar = true }
         <div className="mt-2 grid grid-cols-2 gap-2">
           <button type="button" onClick={() => { setArquivo(undefined); setGravando(true); }} className="rounded-lg bg-primary-500 px-3 py-2.5 text-xs font-semibold text-white" data-testid="demo-coach-gravar"><i className="ri-camera-line mr-1"></i>{video ? 'Gravar de novo' : 'Gravar agora'}</button>
           <label className="cursor-pointer rounded-lg border border-primary-300 px-3 py-2.5 text-center text-xs font-semibold text-primary-700" data-testid="demo-coach-arquivo">
-            <i className="ri-folder-video-line mr-1"></i>Do celular / PC
-            <input type="file" accept="video/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) { setArquivo(f); setGravando(true); } }} data-testid="demo-coach-arquivo-entrada" />
+            <i className="ri-folder-video-line mr-1"></i>{enviandoFoto ? 'Enviando foto…' : 'Vídeo ou foto do celular / PC'}
+            <input type="file" accept="video/*,image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; if (/^image\//.test(f.type)) void mandarFoto(f); else { setArquivo(f); setGravando(true); } }} data-testid="demo-coach-arquivo-entrada" />
           </label>
         </div>
       )}
