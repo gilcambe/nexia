@@ -54,3 +54,13 @@ test('fotos: erro 10000 da Shopee (pedido rápido demais) tenta de novo', async 
   assert.equal(r.falhas, 0);
   assert.equal(r.ok, 150);
 });
+
+test('fotos: para no prazo e guarda o que já achou', async () => {
+  const dados = fs.mkdtempSync(path.join(os.tmpdir(), 'fotos-'));
+  let t = 0;
+  const shopee = { buscar: async () => [{ imagem: 'https://cf.shopee.com.br/file/x', link: 'https://s.shopee.com.br/a', preco: 1, titulo: 't' }] };
+  const r = await rodar({ dados, shopee, pausa: 0, log: () => {}, prazo: 5, relogio: () => t++ });
+  const j = JSON.parse(fs.readFileSync(path.join(dados, 'fotos-loja.json'), 'utf8'));
+  assert.ok(r.ok >= 3 && r.ok <= 6, String(r.ok));
+  assert.equal(Object.keys(j.itens).length, r.ok);
+});

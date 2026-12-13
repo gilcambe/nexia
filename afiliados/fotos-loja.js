@@ -43,7 +43,9 @@ async function comNovaTentativa(fn, pausa) {
 
 const https = (u) => (typeof u === 'string' && /^https:\/\//.test(u) ? u : '');
 
-async function rodar({ dados, shopee, agora = Date.now(), pausa = 1000, log = console.log }) {
+// prazo: para sozinho antes do limite do Actions (a API da Shopee às vezes demora); grava a cada foto achada.
+async function rodar({ dados, shopee, agora = Date.now(), pausa = 1000, log = console.log, prazo = 12 * 60 * 1000, relogio = Date.now }) {
+  const inicio = relogio();
   const arq = path.join(dados, 'fotos-loja.json');
   let atual = { itens: {} };
   try { atual = JSON.parse(fs.readFileSync(arq, 'utf8')); } catch { /* primeira vez */ }
@@ -53,12 +55,15 @@ async function rodar({ dados, shopee, agora = Date.now(), pausa = 1000, log = co
   for (const t of Object.keys(itens)) if (!termos.includes(t)) delete itens[t];
   const fila = escolherTermos(termos, itens, agora);
   let ok = 0, falhas = 0;
+  fs.mkdirSync(dados, { recursive: true });
+  const gravar = () => fs.writeFileSync(arq, JSON.stringify({ atualizado: new Date(agora).toISOString(), itens }, null, 1) + '\n');
   for (const t of fila) {
+    if (relogio() - inicio > prazo) { log('Prazo da rodada acabou; o resto fica para a próxima.'); break; }
     try {
       const [p] = await comNovaTentativa(() => shopee.buscar({ palavra: t, ordem: 2, limite: 1 }), pausa);
       const imagem = p && https(p.imagem);
       const link = p && https(p.link);
-      if (imagem && link) { itens[t] = { imagem, link, preco: p.preco || null, titulo: String(p.titulo).slice(0, 120), em: new Date(agora).toISOString() }; ok++; }
+      if (imagem && link) { itens[t] = { imagem, link, preco: p.preco || null, titulo: String(p.titulo).slice(0, 120), em: new Date(agora).toISOString() }; ok++; gravar(); }
       else falhas++;
     } catch (e) {
       falhas++;
@@ -67,8 +72,7 @@ async function rodar({ dados, shopee, agora = Date.now(), pausa = 1000, log = co
     }
     if (pausa) await new Promise((r) => setTimeout(r, pausa));
   }
-  fs.mkdirSync(dados, { recursive: true });
-  fs.writeFileSync(arq, JSON.stringify({ atualizado: new Date(agora).toISOString(), itens }, null, 1) + '\n');
+  gravar();
   log(`Fotos da loja: ${termos.length} termos, ${Object.keys(itens).length} com foto; nesta rodada ${ok} ok, ${falhas} sem resultado.`);
   return { termos: termos.length, comFoto: Object.keys(itens).length, ok, falhas };
 }
