@@ -1,0 +1,50 @@
+# Fotos e link Shopee dos produtos da Loja do Body Coach (afiliados/fotos-loja.js).
+# Só lê a API oficial de afiliados da Shopee e grava fotos-loja.json na branch "afiliados-dados".
+# Não posta em rede nenhuma. Logs públicos: o script nunca escreve segredo.
+name: Fotos da loja
+
+on:
+  schedule:
+    - cron: '41 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: afiliados
+  cancel-in-progress: false
+
+jobs:
+  fotos:
+    name: Fotos da loja
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '20'
+      - name: Abrir os dados
+        run: |
+          git config user.name "NEXIA Ofertas"
+          git config user.email "ofertas@nexia.invalid"
+          if git fetch -q --depth 1 origin afiliados-dados; then
+            git worktree add -q -B afiliados-dados dados FETCH_HEAD
+          else
+            git worktree add -q --orphan -b afiliados-dados dados
+          fi
+      - name: Buscar fotos
+        env:
+          SHOPEE_APP_ID: ${{ secrets.SHOPEE_APP_ID }}
+          SHOPEE_SECRET: ${{ secrets.SHOPEE_SECRET }}
+        run: node afiliados/fotos-loja.js --dados dados
+      - name: Guardar
+        if: always()
+        run: |
+          cd dados
+          git add fotos-loja.json 2>/dev/null || exit 0
+          git diff --cached --quiet && exit 0
+          git commit -qm "fotos da loja"
+          git push -q origin afiliados-dados
