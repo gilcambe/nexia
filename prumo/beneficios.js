@@ -78,7 +78,7 @@
       { nome: 'saldo', rotulo: 'Saldo de hoje (R$)', tipo: 'number', valor: v ? v.saldo : '' },
       { nome: 'recarga', rotulo: 'Quanto cai por mês (R$)', tipo: 'number', valor: v ? v.recarga : '' },
       { nome: 'dia_recarga', rotulo: 'Dia que cai (1 a 31)', tipo: 'number', valor: v ? v.dia_recarga : '' },
-    ], (d) => MB.api('vale_salvar', { ...d, id: v ? v.id : undefined }), v ? () => MB.api('vale_apagar', { id: v.id }) : null);
+    ], (d) => MB.api('vale_salvar', { ...d, id: v ? v.id : undefined }));
     el.querySelector('#kb-vale-novo').onclick = () => formVale(null);
     // Handlers de Vales
     el.querySelectorAll('[data-ve]').forEach((b) => { b.onclick = () => formVale(vl.vales.find((x) => x.id === b.dataset.ve)); });
