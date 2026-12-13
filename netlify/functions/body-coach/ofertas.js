@@ -58,4 +58,39 @@ async function lojaOfertas({ agora = Date.now(), buscar = globalThis.fetch } = {
 
 const _limparCache = () => { cache = null; };
 
-module.exports = { lojaOfertas, limparOfertas, CATEGORIAS, URL_OFERTAS, _limparCache };
+// Fotos e link Shopee de cada produto do catálogo (afiliados/fotos-loja.js grava na branch afiliados-dados).
+const URL_FOTOS = 'https://raw.githubusercontent.com/gilcambe/nexia/afiliados-dados/fotos-loja.json';
+let cacheFotos = null;
+
+function limparFotos(json) {
+  const itens = json && json.itens && typeof json.itens === 'object' ? json.itens : {};
+  const fotos = {};
+  for (const [busca, v] of Object.entries(itens)) {
+    if (!v || typeof busca !== 'string' || busca.length > 80) continue;
+    const imagem = https(v.imagem);
+    const link = https(v.link);
+    // Só imagem da Shopee e link curto de afiliado da Shopee.
+    if (!/^https:\/\/([a-z0-9-]+\.)*(shopee\.com\.br|susercontent\.com)\//i.test(imagem)) continue;
+    if (!/^https:\/\/(s\.shopee\.com\.br|shope\.ee)\//i.test(link)) continue;
+    fotos[busca] = { imagem, link, preco: numero(v.preco) };
+  }
+  return { fotos };
+}
+
+async function lojaFotos({ agora = Date.now(), buscar = globalThis.fetch } = {}) {
+  if (cacheFotos && agora - cacheFotos.em < UMA_HORA) return cacheFotos.valor;
+  let valor;
+  try {
+    const r = await buscar(URL_FOTOS, { signal: AbortSignal.timeout(8000) });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    valor = limparFotos(await r.json());
+  } catch {
+    return { fotos: {} };
+  }
+  cacheFotos = { em: agora, valor };
+  return valor;
+}
+
+const _limparCacheFotos = () => { cacheFotos = null; };
+
+module.exports = { lojaOfertas, limparOfertas, CATEGORIAS, URL_OFERTAS, _limparCache, lojaFotos, limparFotos, URL_FOTOS, _limparCacheFotos };
