@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 // bloco que sozinho é maior que a tela (ex.: tabela de medidas) mostra o começo com um botão "Ver tudo".
 // Mede depois de desenhar e de novo quando o conteúdo muda (dados chegando, gráfico trocado).
 
-const ALTURA_MENU = 96; // barra de baixo + folga
+const ALTURA_MENU = 130; // barra de baixo + folga
 const ALTURA_ABAS = 44;
 const ALTURA_BOTAO = 48;
 
@@ -13,13 +13,20 @@ export type Pagina = { blocos: HTMLElement[]; altos: HTMLElement[]; rotulo: stri
 
 const NAO_QUEBRA = 'svg, canvas, img, ul, ol, table, form, button, a, [role="radiogroup"], [role="group"]';
 
+function semCaixa(el: HTMLElement) {
+  const st = window.getComputedStyle(el);
+  const fundo = st.backgroundColor;
+  return parseFloat(st.borderTopWidth) === 0 && (fundo === 'transparent' || fundo === 'rgba(0, 0, 0, 0)') && !el.classList.contains('grid');
+}
+
 // Quebra um bloco alto nos filhos dele (até 3 níveis), para caber uma parte por página.
 export function blocosDe(raiz: HTMLElement, max: number, nivel = 0): HTMLElement[] {
   const out: HTMLElement[] = [];
   for (const c of Array.from(raiz.children)) {
     const el = c as HTMLElement;
     if (el.dataset && el.dataset.paginasAbas !== undefined) continue;
-    const quebravel = nivel < 3 && el.offsetHeight > max && el.children.length > 1 && !el.matches(NAO_QUEBRA);
+    // Só abre caixas "invisíveis" (agrupadores); um cartão nunca é partido ao meio.
+    const quebravel = nivel < 3 && el.offsetHeight > max && el.children.length > 1 && !el.matches(NAO_QUEBRA) && semCaixa(el);
     if (quebravel) out.push(...blocosDe(el, max, nivel + 1));
     else out.push(el);
   }
@@ -28,13 +35,12 @@ export function blocosDe(raiz: HTMLElement, max: number, nivel = 0): HTMLElement
 
 // Nome da aba: o primeiro título do bloco; se não tiver, a primeira linha com palavra.
 export function rotuloDe(blocos: HTMLElement[], n: number) {
+  const curto = (t: string) => (t.length > 22 ? t.slice(0, 21) + '…' : t);
   for (const b of blocos) {
     const t = b.querySelector('h2, h3, h4')?.textContent?.trim();
-    if (t && /[a-zà-ú]{3}/i.test(t)) return t.length > 22 ? t.slice(0, 21) + '…' : t;
-  }
-  for (const b of blocos) {
-    const linha = (b.innerText || b.textContent || '').split('\n').map((x) => x.trim()).find((x) => /[a-zà-ú]{3}/i.test(x));
-    if (linha) return linha.length > 22 ? linha.slice(0, 21) + '…' : linha;
+    if (t && /[a-zà-ú]{3}/i.test(t)) return curto(t);
+    const linha = (b.innerText || b.textContent || '').split(/[\n\t]/).map((x) => x.trim()).find((x) => /[a-zà-ú]{3}/i.test(x));
+    if (linha) return curto(linha);
   }
   return `Parte ${n + 1}`;
 }
