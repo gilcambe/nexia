@@ -20,6 +20,25 @@ const LETRAS = 'ABCDEFG';
 const campo = 'w-full rounded-lg border border-background-200 bg-background-50 px-2.5 py-2 text-sm text-foreground-900 outline-none focus:border-primary-300';
 
 // Coach monta a ficha do aluno: rascunho automático pelo questionário do aluno, depois ajusta tudo à mão.
+// Séries livres (1 a ${MAX_SERIES}): digita à vontade (pode apagar e escrever outro número) ou usa − e +.
+// Antes o campo virava 1 ao apagar e travava em 10: o coach não conseguia trocar o 3.
+const MAX_SERIES = 20;
+export function CampoSeries({ valor, nome, classe, mudar }: { valor: number; nome: string; classe: string; mudar: (n: number) => void }) {
+  const [texto, setTexto] = useState(String(valor));
+  useEffect(() => { setTexto(String(valor)); }, [valor]);
+  const fixar = (n: number) => mudar(Math.min(MAX_SERIES, Math.max(1, Math.round(n) || 1)));
+  return (
+    <span className="mt-0.5 flex items-stretch gap-1">
+      <button type="button" onClick={() => fixar(valor - 1)} disabled={valor <= 1} aria-label={`Menos uma série em ${nome}`} className="rounded-lg border border-background-200 px-2 text-base font-bold text-foreground-700 disabled:opacity-30">−</button>
+      <input type="text" inputMode="numeric" pattern="[0-9]*" value={texto}
+        onChange={(e) => { const t = e.target.value.replace(/\D/g, '').slice(0, 2); setTexto(t); const n = Number(t); if (t && n >= 1 && n <= MAX_SERIES) mudar(n); }}
+        onBlur={() => { const n = Number(texto); if (!texto || n < 1 || n > MAX_SERIES) fixar(n || valor); setTexto(String(Math.min(MAX_SERIES, Math.max(1, n || valor)))); }}
+        className={`${classe} min-w-0 flex-1 text-center`} aria-label={`Séries de ${nome}`} data-testid="campo-series" />
+      <button type="button" onClick={() => fixar(valor + 1)} disabled={valor >= MAX_SERIES} aria-label={`Mais uma série em ${nome}`} className="rounded-lg border border-background-200 px-2 text-base font-bold text-foreground-700 disabled:opacity-30">+</button>
+    </span>
+  );
+}
+
 export default function FichaEditor({ nomeAluno, respostas, inicial, salvando, onSalvar, onRemover, rotuloEnviar, podeRemover = !!inicial, extraVazio, extraRodape }: {
   nomeAluno: string;
   respostas: Record<string, unknown>;
@@ -138,7 +157,7 @@ export default function FichaEditor({ nomeAluno, respostas, inicial, salvando, o
               {aberto === j && (<>
               <div className="mt-2 grid grid-cols-3 gap-2">
                 <label className="text-xs font-semibold text-foreground-500">Séries
-                  <input type="number" inputMode="numeric" min={1} max={10} value={x.series} onChange={(e) => mudarEx(j, { series: Math.min(10, Math.max(1, Number(e.target.value) || 1)) })} className={`${campo} mt-0.5`} aria-label={`Séries de ${x.nome}`} />
+                  <CampoSeries valor={x.series} nome={x.nome} classe={campo} mudar={(n) => mudarEx(j, { series: n })} />
                 </label>
                 <label className="text-xs font-semibold text-foreground-500">Repetições
                   <input value={x.reps} onChange={(e) => mudarEx(j, { reps: e.target.value })} maxLength={12} placeholder="8–12" className={`${campo} mt-0.5`} aria-label={`Repetições de ${x.nome}`} />

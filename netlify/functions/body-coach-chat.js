@@ -175,7 +175,7 @@ function fichaLimpa(f) {
       id: limpa(x && x.id, 60).replace(/[^a-zA-Z0-9_-]/g, ''),
       nome: limpa(x && x.nome, 80),
       grupo: limpa(x && x.grupo, 30),
-      series: numEntre(x && x.series, 1, 10, 3),
+      series: numEntre(x && x.series, 1, 20, 3),
       reps: limpa(x && x.reps, 12) || '8–12',
       descanso: numEntre(x && x.descanso, 0, 600, 90),
       carga: limpa(x && x.carga, 16),

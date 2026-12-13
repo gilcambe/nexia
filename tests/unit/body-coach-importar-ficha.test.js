@@ -34,7 +34,7 @@ test('JSON com cerca e texto em volta vira ficha no formato do app (titulo, reps
   assert.equal(f.dias[0].exercicios[1].descanso, 60);
 });
 
-test('limites: 7 dias, 15 exercícios, séries 1-10, descanso 15-600; título padrão por posição', async () => {
+test('limites: 7 dias, 15 exercícios, séries 1-20, descanso 15-600; título padrão por posição', async () => {
   const { fichaDoJson } = await carregar();
   const ex = Array.from({ length: 20 }, (_, i) => ({ nome: `Ex ${i}`, series: 50, descanso: 2 }));
   const dias = Array.from({ length: 9 }, () => ({ exercicios: ex }));
@@ -44,7 +44,7 @@ test('limites: 7 dias, 15 exercícios, séries 1-10, descanso 15-600; título pa
   assert.equal(f.dias[0].exercicios.length, 15);
   assert.equal(f.dias[0].titulo, 'Treino A');
   assert.equal(f.dias[1].titulo, 'Treino B');
-  assert.equal(f.dias[0].exercicios[0].series, 10);
+  assert.equal(f.dias[0].exercicios[0].series, 20);
   assert.equal(f.dias[0].exercicios[0].descanso, 15);
   assert.equal(fichaDoJson(JSON.stringify({ dias: [{ exercicios: [{ nome: 'X', series: 0, descanso: 9999 }] }] })).dias[0].exercicios[0].descanso, 600);
 });
