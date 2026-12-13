@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import HistoricoTreinos from './HistoricoTreinos';
+import Paginas from '@/components/feature/Paginas';
 import MapaCorpo from './components/MapaCorpo';
 import AvisoPlato from './components/AvisoPlato';
 import Card from '@/components/base/Card';
@@ -96,6 +97,8 @@ export default function Evolution() {
         <p className="text-center text-sm text-foreground-500"><i className="ri-loader-4-line mr-2 animate-spin"></i>Carregando...</p>
       )}
 
+      {/* Dono 13/12: no celular, o que passa da tela vira páginas com abas (sem barra de rolagem). */}
+      <Paginas chave={aba === 'graficos' ? aba + grafico : aba}>
       {aba === 'resumo' && (
         <>
           <ResumoEvolucao parte="resumo" uid={user?.id} altura={height} serie={serie} perfil={perfil} volume={volumeSemana} metaGordura={goalBodyFat || null} metaPeso={goalWeight} irPara={irPara} onMudou={reload} />
@@ -164,6 +167,7 @@ export default function Evolution() {
           {grafico === 'periodo' && <PeriodoEAnalise entries={entries} />}
         </div>
       )}
+      </Paginas>
     </div>
   );
 }
