@@ -8,7 +8,7 @@ export const AFILIADOS = {
   mercadolivreNome: 'gildivanbezerra', // Mercado Livre Afiliados: parâmetro "matt_word"
 };
 
-export type CategoriaLoja = 'Suplementos' | 'Vitaminas e saúde' | 'Acessórios de treino' | 'Corrida e bike' | 'Natação e luta' | 'Yoga e recuperação' | 'Treino em casa' | 'Relógios e cintas' | 'Roupas e tênis' | 'Cozinha fit';
+export type CategoriaLoja = 'Suplementos' | 'Vitaminas e saúde' | 'Acessórios de treino' | 'Corrida e bike' | 'Natação e luta' | 'Yoga e recuperação' | 'Treino em casa' | 'Relógios e cintas' | 'Roupas e tênis' | 'Cozinha fit' | 'Crossfit e Hyrox' | 'Pilates e mobilidade' | 'Bem-estar e sono' | 'Presentes' | 'Livros' | 'Treino em família';
 export interface ProdutoLoja { id: string; nome: string; categoria: CategoriaLoja; busca: string; porque: string; icone: string; tags: string[] }
 
 const BASE: ProdutoLoja[] = [

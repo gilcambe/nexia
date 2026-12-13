@@ -364,7 +364,8 @@ export function MenuDoPerfil() {
         {visiveis.map((i) => (
           <li key={i.to}>
             <Link to={i.to} className="flex h-full flex-col items-center gap-1 rounded-xl px-1 py-2 text-center active:bg-background-100">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-background-100 text-lg text-foreground-700"><i className={i.icon}></i></span>
+              {/* Dono 13/12: a Loja fica em destaque (cor de destaque e selo). */}
+              <span className={`relative flex h-9 w-9 items-center justify-center rounded-xl text-lg ${i.to === '/ferramentas/loja' ? 'bg-primary-500 text-white' : 'bg-background-100 text-foreground-700'}`}><i className={i.icon}></i>{i.to === '/ferramentas/loja' && <span className="absolute -right-1.5 -top-1.5 rounded-full bg-red-500 px-1 text-[9px] font-bold leading-4 text-white">Ofertas</span>}</span>
               <span className="line-clamp-2 text-[11px] font-medium leading-tight text-foreground-900">{i.label}</span>
             </Link>
           </li>
