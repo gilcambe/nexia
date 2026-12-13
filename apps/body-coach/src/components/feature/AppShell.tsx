@@ -345,29 +345,29 @@ export function MenuDoPerfil() {
     ...(ehAdmin ? [{ to: '/admin/painel', label: 'Painel do dono', icon: 'ri-dashboard-line' }, { to: '/admin/acessos', label: 'Acessos (admin)', icon: 'ri-shield-user-line' }] : []),
   ];
   return (
-    <div className="space-y-3">
-    <div className="flex items-center gap-3 rounded-[20px] border border-background-200/70 bg-background-50 p-3" data-testid="cartao-conta">
-      <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary-100 font-heading text-xl font-bold text-primary-700">{profile?.photo_data ? <img src={profile.photo_data} alt="" className="h-full w-full object-cover" /> : nome.charAt(0).toUpperCase()}</span>
+    <div className="space-y-2">
+    <div className="flex items-center gap-3 rounded-[20px] border border-background-200/70 bg-background-50 p-2.5" data-testid="cartao-conta">
+      <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary-100 font-heading text-xl font-bold text-primary-700">{profile?.photo_data ? <img src={profile.photo_data} alt="" className="h-full w-full object-cover" /> : nome.charAt(0).toUpperCase()}</span>
       <span className="min-w-0 flex-1">
         <span className="block truncate font-heading text-lg font-bold text-foreground-950">{nome}</span>
         <span className="block truncate text-xs text-foreground-500">{user?.email}</span>
         <span className="mt-0.5 flex items-center gap-1 text-xs font-semibold text-emerald-700"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>{ehCoach ? 'Coach' : papel === 'aluno' ? 'Aluno' : 'Conectado'}</span>
       </span>
     </div>
-    <div className="rounded-[20px] border border-background-200/70 bg-background-50" data-testid="menu-perfil">
-      <ul className="divide-y divide-background-200">
+    {/* Grade de atalhos (13/12/2026: telas sem barra de rolagem): ícone em cima, nome embaixo, 4 por linha. */}
+    <div className="rounded-[20px] border border-background-200/70 bg-background-50 p-1.5" data-testid="menu-perfil">
+      <ul className="grid grid-cols-4 gap-1">
         {itens.map((i) => (
           <li key={i.to}>
-            <Link to={i.to} className="flex items-center gap-3 px-3 py-3 active:opacity-70">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-background-100 text-lg text-foreground-700"><i className={i.icon}></i></span>
-              <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground-900">{i.label}</span>
-              <i className="ri-arrow-right-s-line text-lg text-foreground-400"></i>
+            <Link to={i.to} className="flex h-full flex-col items-center gap-1 rounded-xl px-1 py-2 text-center active:bg-background-100">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-background-100 text-lg text-foreground-700"><i className={i.icon}></i></span>
+              <span className="line-clamp-2 text-[11px] font-medium leading-tight text-foreground-900">{i.label}</span>
             </Link>
           </li>
         ))}
         <li>
-          <button type="button" onClick={() => { void signOut().then(() => navigate('/auth')); }} className="flex w-full items-center justify-center gap-2 px-3 py-3 text-sm font-semibold text-foreground-700">
-            <i className="ri-logout-box-r-line"></i>Sair
+          <button type="button" onClick={() => { void signOut().then(() => navigate('/auth')); }} className="flex h-full w-full flex-col items-center gap-1 rounded-xl px-1 py-2 text-center text-[11px] font-semibold text-foreground-700 active:bg-background-100">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-background-100 text-lg"><i className="ri-logout-box-r-line"></i></span>Sair
           </button>
         </li>
       </ul>

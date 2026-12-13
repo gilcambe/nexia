@@ -56,7 +56,7 @@ export default function Home() {
   const tile = 'flex min-w-0 flex-col gap-2 rounded-[20px] border border-background-200/70 bg-background-50 p-3';
 
   return (
-    <div className="flex flex-1 flex-col gap-3" data-testid="hoje">
+    <div className="flex flex-1 flex-col gap-2" data-testid="hoje">
       <header className="flex items-center gap-3 pt-1">
         <Link to="/profile" aria-label="Abrir perfil" data-testid="avatar" className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary-100 font-heading text-lg font-bold text-primary-700">
           {profile?.photo_data ? <img src={profile.photo_data} alt="" className="h-full w-full object-cover" /> : firstName.slice(0, 1).toUpperCase()}
@@ -71,16 +71,16 @@ export default function Home() {
       </header>
 
       {/* Faixa da semana: dias treinados (blueprint A1). */}
-      <section className="rounded-[20px] border border-background-200/70 bg-background-50 px-3 py-2.5" data-testid="semana">
-        <div className="mb-2 flex items-center justify-between">
+      <section className="rounded-[20px] border border-background-200/70 bg-background-50 px-3 py-2" data-testid="semana">
+        <div className="mb-1 flex items-center justify-between">
           <span className="text-xs font-semibold text-foreground-700">Sua semana</span>
           <span className="text-xs text-foreground-500">{feitosSemana} {feitosSemana === 1 ? 'treino' : 'treinos'}</span>
         </div>
         <ol className="grid grid-cols-7 gap-1">
           {semana.map((d) => (
-            <li key={d.num} className="flex flex-col items-center gap-1">
+            <li key={d.num} className="flex flex-col items-center gap-0.5">
               <span className="text-[10px] font-semibold text-foreground-400">{d.letra}</span>
-              <span className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold ${d.feito ? 'bg-emerald-500 text-white' : d.hoje ? 'border-2 border-primary-500 text-primary-700' : d.futuro ? 'text-foreground-400' : 'bg-background-100 text-foreground-500'}`} aria-label={`${d.num}${d.feito ? ', treinou' : ''}${d.hoje ? ', hoje' : ''}`}>
+              <span className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${d.feito ? 'bg-emerald-500 text-white' : d.hoje ? 'border-2 border-primary-500 text-primary-700' : d.futuro ? 'text-foreground-400' : 'bg-background-100 text-foreground-500'}`} aria-label={`${d.num}${d.feito ? ', treinou' : ''}${d.hoje ? ', hoje' : ''}`}>
                 {d.feito ? <i className="ri-check-line text-sm"></i> : d.num}
               </span>
             </li>

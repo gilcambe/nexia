@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Card from '@/components/base/Card';
 import { useAuth } from '@/components/feature/AuthContext';
+import { useMostraSoMulher } from '@/lib/soMulher';
 import CompartilharCartao from '@/components/feature/CompartilharCartao';
 import MonitorCardiaco from '@/components/feature/MonitorCardiaco';
 import { setUserDoc } from '@/lib/userData';
@@ -158,6 +159,7 @@ export function Player({ treino, onSair }: { treino: TreinoPronto; onSair: () =>
 
 export default function TreinosProntos() {
   const [cat, setCat] = useState<string>(() => new URLSearchParams(window.location.search).get('cat') || 'Todos');
+  const mulher = useMostraSoMulher();
   const [ativo, setAtivo] = useState<TreinoPronto | null>(null);
   const [plano, setPlano] = useState<string | null>(null);
   useEffect(() => { window.scrollTo({ top: 0 }); }, [ativo, plano]);
@@ -182,11 +184,11 @@ export default function TreinosProntos() {
     );
   }
 
-  const lista = TREINOS_PRONTOS.filter((t) => cat === 'Todos' || t.categoria === cat);
+  const lista = TREINOS_PRONTOS.filter((t) => (mulher || t.categoria !== 'Gestante') && (cat === 'Todos' || t.categoria === cat));
   return (
     <div className="space-y-3">
       <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
-        {['Todos', ...CATEGORIAS_PRONTOS, 'Corrida'].map((c) => (
+        {['Todos', ...CATEGORIAS_PRONTOS.filter((c) => mulher || c !== 'Gestante'), 'Corrida'].map((c) => (
           <button key={c} type="button" onClick={() => setCat(c)} className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ${cat === c ? 'bg-primary-500 text-background-50 dark:text-foreground-950' : 'border border-background-200 bg-background-50 text-foreground-600'}`}>{c}</button>
         ))}
       </div>

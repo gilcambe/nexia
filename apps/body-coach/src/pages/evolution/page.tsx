@@ -16,7 +16,7 @@ import GraficosEvolucao from './avaliacao/GraficosEvolucao';
 import AbaFotos from './fotos/AbaFotos';
 import TreinoDietaCorpo from './avaliacao/TreinoDietaCorpo';
 
-type Aba = 'resumo' | 'corpo' | 'avaliacoes' | 'fotos' | 'graficos';
+type Aba = 'resumo' | 'corpo' | 'avaliacoes' | 'fotos' | 'treinos' | 'graficos';
 const GRAFICOS = [
   { id: 'medidas', label: 'Peso e medidas', icone: 'ri-line-chart-line' },
   { id: 'treino', label: 'Treino e dieta', icone: 'ri-scales-3-line' },
@@ -28,6 +28,8 @@ const ABAS: { id: Aba; label: string; icone: string }[] = [
   { id: 'resumo', label: 'Resumo', icone: 'ri-dashboard-line' },
   { id: 'corpo', label: 'Corpo', icone: 'ri-user-heart-line' },
   { id: 'fotos', label: 'Fotos', icone: 'ri-camera-line' },
+  // 13/12/2026 (telas sem barra de rolagem): o histórico de treinos saiu do Resumo para a própria aba.
+  { id: 'treinos', label: 'Treinos', icone: 'ri-calendar-check-line' },
   { id: 'graficos', label: 'Gráficos', icone: 'ri-line-chart-line' },
 ];
 
@@ -68,14 +70,14 @@ export default function Evolution() {
     <div className="tela">
       <h1 className="font-heading text-xl font-bold text-foreground-950">Progresso</h1>
 
-      <nav className="sticky top-0 z-20 -mx-1 grid grid-cols-4 gap-1 rounded-xl bg-background-100 p-1" aria-label="Seções da evolução">
+      <nav className="sticky top-0 z-20 -mx-1 grid grid-cols-5 gap-1 rounded-xl bg-background-100 p-1" aria-label="Seções da evolução">
         {ABAS.map((a) => (
           <button
             key={a.id}
             type="button"
             onClick={() => irPara(a.id)}
             aria-current={aba === a.id ? 'page' : undefined}
-            className={`rounded-lg py-2 text-sm font-semibold transition ${aba === a.id ? 'bg-background-50 text-foreground-950 shadow-sm' : 'text-foreground-500'}`}
+            className={`rounded-lg py-2 text-xs font-semibold transition ${aba === a.id ? 'bg-background-50 text-foreground-950 shadow-sm' : 'text-foreground-500'}`}
           >
             {a.label}
           </button>
@@ -108,13 +110,13 @@ export default function Evolution() {
           </Card>
 
           <AvisoPlato uid={user?.id} />
-          <HistoricoTreinos uid={user?.id} />
 
         </>
       )}
 
       {aba === 'corpo' && <ResumoEvolucao parte="corpo" uid={user?.id} altura={height} serie={serie} perfil={perfil} volume={volumeSemana} metaGordura={goalBodyFat || null} metaPeso={goalWeight} irPara={irPara} onMudou={reload} />}
       {aba === 'corpo' && <AbaAvaliacoes uid={user?.id} perfil={perfil} entries={entries} serie={serie} onMudou={reload} />}
+      {aba === 'treinos' && <HistoricoTreinos uid={user?.id} />}
       {aba === 'fotos' && <AbaFotos uid={user?.id} entries={entries} serie={serie} onMudou={reload} />}
       {aba === 'graficos' && (
         <div className="tela tela-fim">

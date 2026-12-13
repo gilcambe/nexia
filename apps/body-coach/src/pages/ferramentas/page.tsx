@@ -2,6 +2,7 @@ import { Link, useParams } from 'react-router-dom';
 import { carregar } from '@/router/carregar';
 import Abas, { useAba } from '@/components/base/Abas';
 import { useState } from 'react';
+import { useMostraSoMulher } from '@/lib/soMulher';
 import RecuperacaoCard from '@/pages/home/components/RecuperacaoCard';
 import NuncaFalhe from '@/pages/home/components/NuncaFalhe';
 import LigarAvisos from '@/pages/home/components/LigarAvisos';
@@ -129,6 +130,7 @@ export default function Ferramentas() {
   const [aba, setAba] = useAba(ABAS_FERRAMENTAS.map((a) => a.id), 'treino');
   const atual = FERRAMENTAS.find((f) => f.id === id);
   const [convidando, setConvidando] = useState(false);
+  const mulher = useMostraSoMulher();
   if (atual) {
     const El = atual.el;
     return (
@@ -149,7 +151,7 @@ export default function Ferramentas() {
   }
   // Lista em abas: ícone pequeno e nome em linhas, como uma lista de ajustes do celular.
   const lista = [
-    ...FERRAMENTAS.filter((f) => (GRUPOS_DA_ABA[aba] as readonly string[]).includes(f.grupo)).map((f) => ({ chave: f.id, to: `/ferramentas/${f.id}`, nome: f.nome, desc: f.desc, icone: f.icone })),
+    ...FERRAMENTAS.filter((f) => (f.id !== 'ciclo' || mulher) && (GRUPOS_DA_ABA[aba] as readonly string[]).includes(f.grupo)).map((f) => ({ chave: f.id, to: `/ferramentas/${f.id}`, nome: f.nome, desc: f.desc, icone: f.icone })),
     ...(aba === 'mais' ? MAIS_TELAS.map((f) => ({ chave: f.to, to: f.to, nome: f.nome, desc: f.desc, icone: f.icone })) : []),
   ];
   return (
@@ -161,14 +163,13 @@ export default function Ferramentas() {
       <Abas abas={ABAS_FERRAMENTAS} atual={aba} onMudar={setAba} rotulo="Grupos de ferramentas" />
       {/* Vieram da tela Hoje no redesign (blueprint A1): nada some, só muda de endereço. */}
       {aba === 'treino' && <div className="space-y-2"><RecuperacaoCard /><NuncaFalhe /></div>}
-      {/* Lista simples (pedido do dono em 24/11/2026: "poluída"): ícone pequeno e nome, sem cartões */}
-      <ul className="grid grid-cols-1 sm:grid-cols-2 sm:gap-x-6" data-testid="grade-ferramentas">
+      {/* 2 colunas (13/12/2026: telas sem barra de rolagem), ainda lista simples: ícone pequeno e nome, sem cartões. */}
+      <ul className="grid grid-cols-2 gap-x-3 sm:gap-x-6" data-testid="grade-ferramentas">
         {lista.map((f) => (
           <li key={f.chave} className="border-b border-background-200">
-            <Link to={f.to} title={f.desc} className="flex items-center gap-3 py-2.5 active:opacity-70">
-              <i className={`${f.icone} w-6 text-center text-lg text-primary-600`}></i>
-              <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground-900">{f.nome}</span>
-              <i className="ri-arrow-right-s-line text-lg text-foreground-400"></i>
+            <Link to={f.to} title={f.desc} className="flex items-center gap-2 py-2 active:opacity-70">
+              <i className={`${f.icone} w-5 shrink-0 text-center text-base text-primary-600`}></i>
+              <span className="min-w-0 flex-1 text-[13px] font-medium leading-tight text-foreground-900">{f.nome}</span>
             </Link>
           </li>
         ))}
