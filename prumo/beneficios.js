@@ -85,6 +85,7 @@
     el.querySelectorAll('[data-vd]').forEach((b) => { b.onclick = () => { if (confirm('Tem certeza que deseja apagar este vale?')) MB.api('vale_apagar', { id: b.dataset.vd }).then(render); }; });
     el.querySelectorAll('[data-vg]').forEach((b) => { b.onclick = () => { 
         const v = vl.vales.find((x) => x.id === b.dataset.vg);
+        if(!v) return;
         U.formulario('Gasto no ' + v.nome, [{ nome: 'valor', rotulo: 'Valor (R$)', tipo: 'number', valor: '' }, { nome: 'descricao', rotulo: 'O que foi', valor: 'Almoço' }, { nome: 'data', rotulo: 'Data', tipo: 'date', valor: U.hoje() }],
           (d) => MB.api('vale_gasto', { vale_id: v.id, valor: Number(d.valor), descricao: d.descricao, data: d.data }).then(render)); 
       }; 
