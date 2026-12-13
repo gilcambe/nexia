@@ -97,4 +97,38 @@ export const CATALOGO: ProdutoLoja[] = [
     ['Tatame EVA', 'tatame eva 1m', 'Piso protegido.'], ['Espelho de parede', 'espelho parede grande', 'Conferir a execução.'], ['Ventilador de coluna', 'ventilador de coluna', 'Treino sem calor.'],
     ['Mini stepper', 'mini stepper', 'Cardio no espaço de um tapete.'], ['Plataforma vibratória', 'plataforma vibratoria', 'Ativação e circulação.'], ['Cama elástica fitness', 'mini trampolim fitness', 'Cardio divertido e de baixo impacto.'],
   ]),
+  // Dono 13/12/2026: mais produtos (crossfit/Hyrox, pilates, bem-estar, presentes, livros, gestante, infantil e pets ativos).
+  ...grupo('Crossfit e Hyrox', 'ri-fire-line', ['forca', 'hiit', 'resistencia'], [
+    ['Caixa de salto (box)', 'caixa salto pliometria box jump', 'Box jump e step-up.'],
+    ['Sandbag', 'sandbag treino funcional', 'Força funcional que imita a vida real.'], ['Corda de pular speed', 'corda pular speed crossfit rolamento', 'Double unders mais rápidos.'],
+    ['Joelheira de levantamento', 'joelheira neoprene 7mm crossfit', 'Aquece e protege o joelho no agachamento.'], ['Grip para barra', 'hand grip crossfit protetor palma', 'Protege a mão no kipping.'], ['Tênis de crossfit', 'tenis crossfit treino funcional', 'Estável para levantar e ágil para correr.'],
+    ['Paralelas (parallettes)', 'paralelas calistenia parallettes', 'Calistenia e L-sit.'], 
+  ]),
+  ...grupo('Pilates e mobilidade', 'ri-body-scan-line', ['yoga', 'recuperacao'], [
+    ['Bola de pilates', 'bola pilates 25cm overball', 'Core e postura com pouco espaço.'], ['Anel de pilates', 'anel arco pilates magic circle', 'Fortalece adutores e peitoral.'], ['Faixa elástica longa', 'faixa elastica theraband', 'Alongamento e reabilitação.'],
+    ['Cinto de alongamento', 'cinto alongamento yoga', 'Alonga mais sem forçar.'], ['Disco de equilíbrio', 'disco equilibrio inflavel', 'Tornozelo e core mais firmes.'],
+    ['Rolo de yoga', 'rolo pilates meia lua', 'Mobilidade de coluna.'], ['Meia antiderrapante', 'meia antiderrapante pilates', 'Firmeza no pilates e na yoga.'], ['Prancha de equilíbrio', 'prancha equilibrio proprioceptiva', 'Propriocepção e prevenção de lesão.'],
+  ]),
+  ...grupo('Bem-estar e sono', 'ri-moon-clear-line', ['sono', 'recuperacao'], [
+    ['Protetor auricular', 'protetor auricular silicone dormir', 'Dormir sem barulho.'], 
+    ['Bolsa de gelo', 'bolsa de gelo gel reutilizavel', 'Alivia pancadas e dor muscular.'], ['Bolsa térmica de calor', 'bolsa termica agua quente', 'Relaxa a musculatura tensa.'],
+    ['Luminária despertador', 'despertador simulador amanhecer', 'Acordar com luz, sem susto.'], ['Chá relaxante', 'cha camomila melissa sache', 'Ajuda a desacelerar à noite.'], ['Escalda-pés', 'escalda pes massageador', 'Pés descansados depois da corrida.'],
+    ['Tapete de acupressão', 'tapete acupressao', 'Relaxamento das costas.'], ['Massageador de pescoço', 'massageador pescoco shiatsu', 'Alivia a tensão do dia.'], ['Bota de compressão', 'meia de compressao esportiva', 'Pernas leves depois do treino.'],
+  ]),
+  ...grupo('Presentes', 'ri-gift-line', [], [
+    ['Vale-presente Amazon', 'vale presente amazon', 'Quem ganha escolhe o que quiser.'], ['Kit presente fitness', 'kit presente fitness academia', 'Presente pronto para quem treina.'], ['Caneca térmica personalizada', 'caneca termica personalizada', 'Café quente até o fim do treino.'],
+    ['Smartwatch infantil', 'smartwatch infantil', 'A família toda se mexendo.'], ['Bicicleta adulto', 'bicicleta aro 29', 'Pedal no fim de semana.'], ['Patinete elétrico', 'patinete eletrico', 'Mobilidade e diversão.'],
+    ['Mochila de hidratação', 'mochila hidratacao trilha', 'Trilha e corrida longa.'], ['Kit skincare masculino', 'kit skincare masculino', 'Cuidado depois do treino.'],
+    ['Kit skincare feminino', 'kit skincare feminino', 'Cuidado depois do treino.'], ['Necessaire de academia', 'necessaire academia', 'Organiza a bolsa do treino.'], ['Cesta fit', 'cesta fit presente', 'Lanches saudáveis para presentear.'],
+  ]),
+  ...grupo('Livros', 'ri-book-open-line', [], [
+    ['Livro de musculação', 'livro guia musculacao', 'Entenda o que está fazendo no treino.'], ['Livro de nutrição esportiva', 'livro nutricao esportiva', 'Comer melhor para render mais.'], ['Livro de corrida', 'livro corrida treinamento', 'Planilhas e técnica de corrida.'],
+    ['Livro de hábitos', 'livro habitos atomicos', 'Constância vence motivação.'], ['Livro de receitas fit', 'livro receitas fit', 'Dieta gostosa e prática.'], ['Livro de sono', 'livro por que nos dormimos', 'Por que o sono muda tudo.'],
+    ['Livro de mentalidade', 'livro mentalidade esporte', 'Cabeça forte nos treinos.'], ['Livro de yoga', 'livro yoga iniciantes', 'Posturas passo a passo.'], ['Kindle', 'kindle', 'Leve todos os livros na bolsa.'],
+  ]),
+  ...grupo('Treino em família', 'ri-parent-line', ['casa'], [
+    ['Bola de futebol', 'bola futebol campo', 'Diversão e cardio com os filhos.'], ['Raquete de beach tennis', 'raquete beach tennis', 'O esporte que mais cresce.'], ['Kit frescobol', 'kit frescobol', 'Praia em movimento.'],
+    ['Bambolê fitness', 'bambole fitness', 'Cintura ativa brincando.'], ['Coleira de corrida para cães', 'coleira corrida canicross', 'Correr com o cachorro.'], ['Patins', 'patins inline', 'Cardio divertido.'],
+    ['Skate', 'skate completo', 'Equilíbrio e diversão.'], ['Rede de vôlei', 'rede volei praia', 'Jogo de fim de semana.'], ['Cama elástica infantil', 'cama elastica infantil', 'Criança gastando energia.'],
+  ]),
 ];

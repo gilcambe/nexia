@@ -4,6 +4,56 @@ import { interpretMarker } from '@/pages/exams/components/markerRules';
 import OfertasDoDia from './OfertasDoDia';
 import EstadoVazio from '@/components/base/EstadoVazio';
 import { PRODUTOS, linkAmazon, linkMercadoLivre, recomendados, type ProdutoLoja } from '@/lib/ferramentas/loja';
+import { KITS, destaqueDaEpoca, type ItemKit } from '@/lib/ferramentas/lojaDestaques';
+
+// Linha de item com os dois botões de compra (kits e destaque).
+function LinhaItem({ it }: { it: ItemKit }) {
+  const [nome, busca] = it;
+  return (
+    <li className="flex items-center gap-2 py-1">
+      <span className="min-w-0 flex-1 truncate text-xs font-medium text-foreground-900">{nome}</span>
+      <a href={linkAmazon(busca)} target="_blank" rel="noreferrer sponsored" className="shrink-0 rounded-md bg-[#ff9900] px-2 py-1 text-[10px] font-bold text-black" aria-label={`Ver ${nome} na Amazon`}>Amazon</a>
+      <a href={linkMercadoLivre(busca)} target="_blank" rel="noreferrer sponsored" className="shrink-0 rounded-md bg-[#ffe600] px-2 py-1 text-[10px] font-bold text-[#2d3277]" aria-label={`Ver ${nome} no Mercado Livre`}>M. Livre</a>
+    </li>
+  );
+}
+
+// Destaque da época no topo da loja (Natal, ano novo, verão, Dia das Mães, Black Friday…).
+function DestaqueEpoca() {
+  const d = destaqueDaEpoca();
+  const [aberto, setAberto] = useState(false);
+  return (
+    <section className="rounded-2xl bg-gradient-to-br from-primary-500 to-primary-700 p-3 text-white" data-testid="loja-destaque">
+      <button type="button" onClick={() => setAberto((v) => !v)} aria-expanded={aberto} className="flex w-full items-center gap-2 text-left">
+        <span className="text-3xl" aria-hidden>{d.emoji}</span>
+        <span className="min-w-0 flex-1"><span className="block font-heading text-base font-bold leading-tight">{d.titulo}</span><span className="block text-[11px] opacity-90">{d.sub}</span></span>
+        <span className="shrink-0 rounded-full bg-white px-3 py-1 text-xs font-bold text-primary-700">{aberto ? 'Fechar' : 'Ver ofertas'}</span>
+      </button>
+      {aberto && <ul className="mt-2 divide-y divide-white/20 rounded-xl bg-white p-2 dark:bg-background-50">{d.itens.map((it) => <LinhaItem key={it[0]} it={it} />)}</ul>}
+    </section>
+  );
+}
+
+function Kits() {
+  const [kit, setKit] = useState(KITS[0].id);
+  const k = KITS.find((x) => x.id === kit) ?? KITS[0];
+  return (
+    <section data-testid="loja-kits">
+      <div className="grid grid-cols-4 gap-1.5">
+        {KITS.map((x) => (
+          <button key={x.id} type="button" onClick={() => setKit(x.id)} aria-pressed={kit === x.id} className={`flex flex-col items-center rounded-xl border px-1 py-1.5 text-[10px] font-semibold leading-tight ${kit === x.id ? 'border-primary-500 bg-primary-50 text-primary-700' : 'border-background-200 bg-background-50 text-foreground-600'}`}>
+            <span className="text-xl" aria-hidden>{x.emoji}</span>{x.titulo.replace(/^Kit /, '')}
+          </button>
+        ))}
+      </div>
+      <div className="mt-2 rounded-2xl border border-background-200 bg-background-50 p-3">
+        <h2 className="font-heading text-sm font-bold text-foreground-950">{k.emoji} {k.titulo}</h2>
+        <p className="text-[11px] text-foreground-500">{k.desc}</p>
+        <ul className="mt-1 divide-y divide-background-200">{k.itens.map((it) => <LinhaItem key={it[0]} it={it} />)}</ul>
+      </div>
+    </section>
+  );
+}
 
 function Produto({ p }: { p: ProdutoLoja }) {
   return (
@@ -38,7 +88,7 @@ export default function Loja() {
   const cats = [...new Set(PRODUTOS.map((p) => p.categoria))];
   const [cat, setCat] = useState<string>(cats[0]);
   const [busca, setBusca] = useState('');
-  const [parte, setParte] = useState<'ofertas' | 'voce' | 'catalogo'>('ofertas');
+  const [parte, setParte] = useState<'ofertas' | 'kits' | 'voce' | 'catalogo'>('ofertas');
   const b = busca.trim();
   const achados = b ? PRODUTOS.filter((p) => semAcento(`${p.nome} ${p.busca} ${p.porque}`).includes(semAcento(b))) : [];
 
@@ -65,13 +115,16 @@ export default function Loja() {
           </div>
         </section>
       ) : (<>
-      <div className="grid grid-cols-3 gap-1 rounded-xl bg-background-100 p-1" role="tablist" aria-label="Partes da loja">
-        {([['ofertas', 'Ofertas'], ['voce', 'Para você'], ['catalogo', 'Catálogo']] as const).map(([id, nome]) => (
+      <DestaqueEpoca />
+      <div className="grid grid-cols-4 gap-1 rounded-xl bg-background-100 p-1" role="tablist" aria-label="Partes da loja">
+        {([['ofertas', 'Ofertas'], ['kits', 'Kits'], ['voce', 'Para você'], ['catalogo', 'Catálogo']] as const).map(([id, nome]) => (
           <button key={id} type="button" role="tab" aria-selected={parte === id} onClick={() => setParte(id)} className={`rounded-lg py-1.5 text-xs font-semibold ${parte === id ? 'bg-background-50 text-foreground-950 shadow-sm' : 'text-foreground-500'}`}>{nome}</button>
         ))}
       </div>
 
       {parte === 'ofertas' && <OfertasDoDia />}
+
+      {parte === 'kits' && <Kits />}
 
       {parte === 'voce' && (recs.length > 0
         ? <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{recs.map((p) => <Produto key={p.id} p={p} />)}</div>
@@ -88,7 +141,8 @@ export default function Loja() {
       )}
       </>)}
 
-      <p className="mt-auto text-[11px] leading-snug text-foreground-400"><i className="ri-information-line mr-1"></i>Compra direto na Amazon ou no Mercado Livre. O Body Coach pode receber uma pequena comissão, sem custo extra. Suplementos: confira com seu nutricionista e, se for atleta federado, no Anti-Doping.</p>
+      {/* Aviso de parceria: exigido pela Amazon Associados e pelo Mercado Livre Afiliados (sem ele a conta é encerrada). Fica curto, no rodapé. */}
+      <p className="mt-auto text-[10px] leading-snug text-foreground-400">Como associado da Amazon e do Mercado Livre, recebemos por compras qualificadas. Suplementos: confira com seu nutricionista.</p>
     </div>
   );
 }

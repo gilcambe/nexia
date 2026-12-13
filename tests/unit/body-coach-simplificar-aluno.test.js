@@ -71,3 +71,16 @@ test('telas sem rolagem: Progresso e Perfil viram páginas com abas no celular (
   assert.match(perfil, /<Paginas chave=\{aba\}>/);
   assert.match(perfil, /grid grid-cols-2 gap-x-3" data-testid="dados-treino"/);
 });
+
+test('loja: destaque da época, kits prontos, mais produtos e aviso de parceria curto (exigido)', () => {
+  const loja = fs.readFileSync(path.join(__dirname, '../../apps/body-coach/src/pages/ferramentas/Loja.tsx'), 'utf8');
+  const dest = fs.readFileSync(path.join(__dirname, '../../apps/body-coach/src/lib/ferramentas/lojaDestaques.ts'), 'utf8');
+  const cat = fs.readFileSync(path.join(__dirname, '../../apps/body-coach/src/lib/ferramentas/lojaCatalogo.ts'), 'utf8');
+  assert.match(loja, /<DestaqueEpoca \/>/);
+  assert.match(loja, /\['kits', 'Kits'\]/);
+  assert.match(dest, /if \(m === 12 && dia <= 25\) return \{ id: 'natal'/);
+  assert.ok((dest.match(/\{ id: '[a-z]+', emoji:/g) || []).length >= 8, 'pelo menos 8 kits');
+  for (const c of ['Crossfit e Hyrox', 'Pilates e mobilidade', 'Bem-estar e sono', 'Presentes', 'Livros', 'Treino em família']) assert.ok(cat.includes(`grupo('${c}'`), c);
+  assert.match(loja, /Como associado da Amazon e do Mercado Livre, recebemos por compras qualificadas\./, 'aviso exigido pelos programas fica, curto');
+  assert.doesNotMatch(loja, /pequena comissão/);
+});
