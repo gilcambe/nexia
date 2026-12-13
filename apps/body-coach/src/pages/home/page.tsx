@@ -125,11 +125,12 @@ export default function Home() {
         <AvisoAnamnese />
         <CheckinSemana />
         <ChegouAcademia treinouHoje={semana.some((d) => d.hoje && d.feito)} />
-        <HabitosHoje />
-        <MeuPersonal />
-        <AgenteDia />
         <AvisoFotos />
       </div>
+      {/* Funções do dia ficam sempre visíveis (regra do dono: nenhuma função some). */}
+      <HabitosHoje />
+      <MeuPersonal />
+      <AgenteDia />
 
       {/* Atalhos discretos para o que saiu da tela (nada some). */}
       <nav className="mt-auto flex flex-wrap justify-center gap-2 pt-1" aria-label="Mais atalhos" data-testid="ir-ferramentas">
