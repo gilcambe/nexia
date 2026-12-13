@@ -91,8 +91,8 @@
       const lista = (r && r.itens) || []; if (!lista.length) return;
       const box = document.createElement('section'); box.className = 'card kh-larga'; box.style.border = '1px solid #2F6BFF';
       box.innerHTML = `<b>🧾 Fatura sem detalhe</b><div class="sub" style="margin-top:2px">Hoje ela é um valor só. Detalhe nas compras para ver por categoria — o total do mês não muda.</div>`
-        + lista.map((x, i) => `<div class="kh-ag"><span>${dm(x.data)} · ${H.esc(x.descricao)}</span><b>${H.brl(x.valor)}</b></div>`
-          + `<button class="btn sec" type="button" data-itemizar="${i}">Detalhar em compras</button><div data-editor="${i}"></div>`).join('');
+        // Dono 13/12: uma linha por fatura, com "Detalhar" pequeno na própria linha (sem um botão grande por fatura).
+        + lista.map((x, i) => `<div class="kh-ag" style="align-items:center"><span style="flex:1;min-width:0">${dm(x.data)} · ${H.esc(x.descricao)}</span><b>${H.brl(x.valor)}</b><button class="btn sec mini" type="button" style="margin-top:0" data-itemizar="${i}">Detalhar</button></div><div data-editor="${i}"></div>`).join('');
       const alvo = el.querySelector('.kh'); if (alvo && alvo.children[1]) alvo.insertBefore(box, alvo.children[1]); else if (alvo) alvo.appendChild(box);
       const opcoesCat = Object.entries(CAT).map(([v, n]) => `<option value="${v}">${n}</option>`).join('');
       const linhaItem = (d) => `<div class="kl-dois" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px" data-linha>

@@ -46,3 +46,32 @@ test('paginador: roda de verdade num DOM simples e cada cartão fica em uma pág
   const nav = raiz.children.find((c) => c.className.includes('kpag'));
   assert.deepEqual(nav.children.map((b) => b.textContent), ['Fatura', 'Salário', 'Próximos']);
 });
+
+test('cartão maior que a tela mostra o começo e um botão "Ver tudo" que abre e fecha', () => {
+  const corpo = app.slice(app.indexOf('  const PAGINADAS'), app.indexOf('  if (window.MB) window.MB.paginar = paginar;'));
+  const mkEl = (tag, cls, h, texto) => ({ tagName: tag, className: cls, offsetHeight: h, innerText: texto, textContent: texto, dataset: {}, children: [], style: {},
+    classList: { set: new Set(), add(c) { this.set.add(c); }, toggle(c, on) { const v = on === undefined ? !this.set.has(c) : on; if (v) this.set.add(c); else this.set.delete(c); return v; } },
+    matches: (sel) => sel.split(',').some((s) => { s = s.trim(); return s === tag.toLowerCase() || (s.startsWith('.') && cls.split(' ').includes(s.slice(1))); }),
+    setAttribute() {}, appendChild(c) { this.children.push(c); }, querySelectorAll() { return this.children; } });
+  const raiz = mkEl('DIV', 'kh', 3000, '');
+  const grande = mkEl('SECTION', 'card', 1500, 'Fatura');
+  const cards = [mkEl('DIV', 'topo', 40, 'Mês'), grande, mkEl('SECTION', 'card', 300, 'Salário')];
+  raiz.children = cards.slice();
+  for (const c of cards) c.after = (n) => { raiz.children.splice(raiz.children.indexOf(c) + 1, 0, n); };
+  raiz.scrollHeight = 3000;
+  raiz.getBoundingClientRect = () => ({ top: 60 });
+  raiz.insertBefore = (nav, antes) => { raiz.children.splice(raiz.children.indexOf(antes), 0, nav); };
+  const doc = { getElementById: () => ({ offsetHeight: 70 }), createElement: (t) => mkEl(t.toUpperCase(), '', 0, ''), head: { appendChild() {} } };
+  const paginar = new Function('window', 'document', 'sessionStorage', '$', `${corpo}; return paginar;`)(
+    { innerHeight: 812, matchMedia: () => ({ matches: false }), scrollTo() {} }, doc, { getItem: () => null, setItem() {} }, () => ({ offsetHeight: 70 }));
+  paginar({ querySelector: () => raiz }, 'mes');
+  assert.ok(grande.classList.set.has('kpag-alto'), 'cartão grande fica curto');
+  assert.ok(parseInt(grande.style.maxHeight, 10) < 812, 'cabe na tela');
+  const botao = raiz.children[raiz.children.indexOf(grande) + 1];
+  assert.equal(botao.textContent, 'Ver tudo ▾');
+  assert.equal(botao.dataset.pag, grande.dataset.pag, 'botão fica na mesma página do cartão');
+  botao.onclick();
+  assert.ok(!grande.classList.set.has('kpag-alto')); assert.equal(grande.style.maxHeight, ''); assert.equal(botao.textContent, 'Ver menos ▴');
+  botao.onclick();
+  assert.ok(grande.classList.set.has('kpag-alto'));
+});

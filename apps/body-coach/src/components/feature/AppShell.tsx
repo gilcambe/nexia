@@ -344,6 +344,10 @@ export function MenuDoPerfil() {
     { to: '/feedback', label: 'Enviar feedback', icon: 'ri-feedback-line' },
     ...(ehAdmin ? [{ to: '/admin/painel', label: 'Painel do dono', icon: 'ri-dashboard-line' }, { to: '/admin/acessos', label: 'Acessos (admin)', icon: 'ri-shield-user-line' }] : []),
   ];
+  // Dono 13/12: no máximo 2 linhas de atalhos; o resto fica agrupado em "Mais" (nada some, só agrupa).
+  const [todos, setTodos] = useState(false);
+  const agrupa = itens.length > 7 && !todos;
+  const visiveis = agrupa ? itens.slice(0, 6) : itens;
   return (
     <div className="space-y-2">
     <div className="flex items-center gap-3 rounded-[20px] border border-background-200/70 bg-background-50 p-2.5" data-testid="cartao-conta">
@@ -357,7 +361,7 @@ export function MenuDoPerfil() {
     {/* Grade de atalhos (13/12/2026: telas sem barra de rolagem): ícone em cima, nome embaixo, 4 por linha. */}
     <div className="rounded-[20px] border border-background-200/70 bg-background-50 p-1.5" data-testid="menu-perfil">
       <ul className="grid grid-cols-4 gap-1">
-        {itens.map((i) => (
+        {visiveis.map((i) => (
           <li key={i.to}>
             <Link to={i.to} className="flex h-full flex-col items-center gap-1 rounded-xl px-1 py-2 text-center active:bg-background-100">
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-background-100 text-lg text-foreground-700"><i className={i.icon}></i></span>
@@ -365,6 +369,13 @@ export function MenuDoPerfil() {
             </Link>
           </li>
         ))}
+        {agrupa && (
+          <li>
+            <button type="button" onClick={() => setTodos(true)} data-testid="perfil-mais" className="flex h-full w-full flex-col items-center gap-1 rounded-xl px-1 py-2 text-center text-[11px] font-semibold text-foreground-700 active:bg-background-100">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-background-100 text-lg"><i className="ri-more-line"></i></span>Mais ({itens.length - 6})
+            </button>
+          </li>
+        )}
         <li>
           <button type="button" onClick={() => { void signOut().then(() => navigate('/auth')); }} className="flex h-full w-full flex-col items-center gap-1 rounded-xl px-1 py-2 text-center text-[11px] font-semibold text-foreground-700 active:bg-background-100">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-background-100 text-lg"><i className="ri-logout-box-r-line"></i></span>Sair

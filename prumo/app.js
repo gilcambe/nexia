@@ -357,7 +357,9 @@
       st.textContent = '.kpag{display:flex;gap:6px;overflow-x:auto;margin:0 0 10px;padding-bottom:2px;scrollbar-width:none}.kpag::-webkit-scrollbar{display:none}'
         + '.kpag button{flex:none;border:1px solid var(--borda);background:none;color:var(--fraco);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer}'
         + '.kpag button[aria-selected="true"]{background:#3D6BFF;border-color:#3D6BFF;color:#fff}'
-        + '[data-pag-atual] > [data-pag]:not(.kpag-on){display:none!important}';
+        + '[data-pag-atual] > [data-pag]:not(.kpag-on){display:none!important}'
+        + '.kpag-alto{overflow:hidden;-webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)}'
+        + '.kpag-mais{display:block;margin:-4px auto 12px;border:1px solid var(--borda);background:none;color:var(--texto);border-radius:999px;padding:8px 16px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}';
       document.head.appendChild(st);
     }
     // O cabeçalho (o que vem antes do primeiro cartão) fica fixo; do primeiro cartão em diante, tudo vira página.
@@ -399,6 +401,17 @@
       try { sessionStorage.setItem(chave, String(i)); } catch { /* sem armazenamento */ }
       window.scrollTo(0, 0);
     };
+    // Dono 13/12: cartão maior que a tela sozinho mostra só o começo e um botão "Ver tudo" (sem barra de rolagem).
+    const limite = Math.max(disponivel - 52, 280);
+    paginas.forEach((pg) => {
+      pg.slice().forEach((c) => {
+        if (!c.matches('section, .card') || c.offsetHeight <= limite + 80) return;
+        c.classList.add('kpag-alto'); c.style.maxHeight = limite + 'px';
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'kpag-mais'; b.textContent = 'Ver tudo ▾';
+        b.onclick = () => { const aberto = c.classList.toggle('kpag-alto'); c.style.maxHeight = aberto ? limite + 'px' : ''; b.textContent = aberto ? 'Ver tudo ▾' : 'Ver menos ▴'; };
+        c.after(b); pg.splice(pg.indexOf(c) + 1, 0, b);
+      });
+    });
     paginas.forEach((pg, n) => {
       pg.forEach((c) => { c.dataset.pag = String(n); });
       const b = document.createElement('button'); b.type = 'button'; b.textContent = rotulo(pg); b.onclick = () => mostrar(n);

@@ -51,3 +51,10 @@ test('telas sem barra de rolagem: Perfil em grade, Ferramentas em 2 colunas, Tre
   assert.match(ev, /aba === 'treinos' && <HistoricoTreinos/);
   assert.match(ev, /grid grid-cols-5/);
 });
+
+test('perfil: atalhos em no máximo 2 linhas, o resto agrupado em "Mais" (nada some)', () => {
+  const shell = fs.readFileSync(path.join(__dirname, '../../apps/body-coach/src/components/feature/AppShell.tsx'), 'utf8');
+  assert.match(shell, /const agrupa = itens\.length > 7 && !todos;/);
+  assert.match(shell, /visiveis = agrupa \? itens\.slice\(0, 6\) : itens;/);
+  assert.match(shell, /onClick=\{\(\) => setTodos\(true\)\} data-testid="perfil-mais"/);
+});
