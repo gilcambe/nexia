@@ -402,7 +402,7 @@
       window.scrollTo(0, 0);
     };
     // Dono 13/12: cartão maior que a tela sozinho mostra só o começo e um botão "Ver tudo" (sem barra de rolagem).
-    const limite = Math.max(disponivel - 52, 280);
+    const limite = Math.max(disponivel - 140, 260); // sobra lugar para o botão acima da barra de baixo
     paginas.forEach((pg) => {
       pg.slice().forEach((c) => {
         if (!c.matches('section, .card') || c.offsetHeight <= limite + 80) return;

@@ -75,3 +75,10 @@ test('cartão maior que a tela mostra o começo e um botão "Ver tudo" que abre 
   botao.onclick();
   assert.ok(grande.classList.set.has('kpag-alto'));
 });
+
+test('celular: listas de atalhos em 2 colunas (ícone e nome), descrição só no PC', () => {
+  const hubs = fs.readFileSync(path.join(__dirname, '../../prumo/hubs.js'), 'utf8');
+  assert.match(hubs, /@media\(max-width:899px\)\{\.kh-lista\{grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\)/);
+  assert.match(hubs, /\.kh-it span,\.kh-it::after\{display:none\}/);
+  assert.match(hubs, /data-ir="\$\{esc\(x\[0\]\)\}" title="\$\{esc\(x\[3\]\)\}"/);
+});
