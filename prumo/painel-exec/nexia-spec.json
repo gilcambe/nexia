@@ -2,27 +2,27 @@
   "spec": {
     "kind": "system",
     "name": "Painel Financeiro Prumo",
-    "tagline": "Gestão financeira inteligente e automática",
-    "photo_theme": "",
-    "description": "Gestão financeira inteligente e automática",
+    "tagline": "Análise avançada de suas finanças em um clique",
+    "photo_theme": "finance dashboard",
+    "description": "Análise avançada de suas finanças em um clique",
     "folder": "prumo/painel-exec",
     "fonts": {
-      "heading": "Montserrat",
+      "heading": "Playfair Display",
       "body": "Inter"
     },
     "palette": {
-      "primary": "#2563eb",
+      "primary": "#1e3a8a",
       "accent": "#10b981",
       "bg": "#fbfaf7",
       "surface": "#ffffff",
       "text": "#1d2426",
       "muted": "#5d6b6e",
-      "dark": "#1f2937"
+      "dark": "#111827"
     },
     "style": "modern",
     "contact": {
       "whatsapp": "",
-      "phone": "(11) 98765-4321",
+      "phone": "(11) 90000-0000",
       "email": "suporte@prumo.com.br",
       "address": "",
       "city": "",
@@ -45,7 +45,7 @@
     "entities": [
       {
         "key": "transacoes",
-        "label": "Transações Financeiras",
+        "label": "Transações",
         "singular": "Transação",
         "fields": [
           {
@@ -67,7 +67,7 @@
           },
           {
             "key": "valor",
-            "label": "Valor",
+            "label": "Valor (R$)",
             "type": "money",
             "options": [],
             "required": true
@@ -96,7 +96,7 @@
         ],
         "sample": [
           {
-            "data": "2023-01-15",
+            "data": "2024-01-15",
             "tipo": "entrada",
             "valor": "1500",
             "categoria": "Salário",
@@ -104,50 +104,40 @@
             "conta": "Corrente"
           },
           {
-            "data": "2023-01-20",
+            "data": "2024-01-20",
             "tipo": "saida",
             "valor": "200",
-            "categoria": "Alimentação",
-            "cartao": "Visa 1234",
+            "categoria": "Supermercado",
+            "cartao": "Visa Gold",
             "conta": "Corrente"
           },
           {
-            "data": "2023-02-05",
+            "data": "2024-02-05",
             "tipo": "saida",
-            "valor": "150",
+            "valor": "120",
             "categoria": "Transporte",
-            "cartao": "Master 5678",
+            "cartao": "Mastercard",
             "conta": "Corrente"
           },
           {
-            "data": "2023-02-10",
+            "data": "2024-02-12",
             "tipo": "entrada",
-            "valor": "200",
+            "valor": "300",
             "categoria": "Freelance",
             "cartao": "N/A",
             "conta": "Poupança"
-          },
-          {
-            "data": "2023-03-02",
-            "tipo": "saida",
-            "valor": "300",
-            "categoria": "Lazer",
-            "cartao": "Visa 1234",
-            "conta": "Corrente"
-          },
-          {
-            "data": "2023-03-12",
-            "tipo": "saida",
-            "valor": "120",
-            "categoria": "Saúde",
-            "cartao": "Master 5678",
-            "conta": "Corrente"
           }
         ]
       }
     ],
     "modules": [
-      "Financeiro"
+      "Filtros",
+      "Totais",
+      "Evolução 12 Meses",
+      "Ranking de Categorias",
+      "Comparativo",
+      "Semáforos",
+      "Insights"
     ]
   },
   "media": {}
