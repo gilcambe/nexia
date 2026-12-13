@@ -62,7 +62,7 @@ export default function Demonstracoes() {
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-3">
-      <h1 className="font-heading text-2xl font-bold text-foreground-950">Minhas demonstrações</h1>
+      <h1 className="font-heading text-2xl font-bold text-foreground-950">Meus exercícios e vídeos</h1>
       <div className="rounded-2xl bg-gradient-to-br from-[#1f2226] to-black p-4 text-white">
         <p className="font-heading text-base font-bold"><i className="ri-user-star-fill mr-1 text-primary-400"></i>Seus alunos aprendem com você</p>
         <p className="mt-1 text-xs text-white/70">Grave você fazendo cada exercício (até 10 s), use um vídeo da galeria ou uma foto. No treino, o aluno vê o seu vídeo ou foto como a demonstração principal. Exercício que não está na lista? Crie em "Meus exercícios".</p>
