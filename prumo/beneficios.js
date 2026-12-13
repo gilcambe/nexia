@@ -65,15 +65,6 @@
         };
       });
       listaGastos.querySelectorAll('[data-vgd]').forEach((b) => {
-        b.onclick = async () => {
-          if (confirm('Apagar este gasto?')) {
-            await MB.api('vale_gasto_apagar', { id: b.dataset.vgd });
-            render();
-          }
-        };
-      });
-      });
-      listaGastos.querySelectorAll('[data-vgd]').forEach((b) => {
         b.onclick = () => {
           if (confirm('Tem certeza que deseja apagar este gasto?')) {
             MB.api('vale_gasto_apagar', { id: b.dataset.vgd }).then(render);
@@ -91,28 +82,12 @@
     el.querySelector('#kb-vale-novo').onclick = () => formVale(null);
     // Handlers de Vales
     el.querySelectorAll('[data-ve]').forEach((b) => { b.onclick = () => formVale(vl.vales.find((x) => x.id === b.dataset.ve)); });
-  el.querySelectorAll('[data-vd]').forEach((b) => { b.onclick = async () => {
-    el.querySelectorAll('[data-vd]').forEach((b) => { b.onclick = () => { if (confirm('Tem certeza que deseja apagar este vale?')) MB.api('vale_apagar', { id: b.dataset.vd }).then(() => MB.telas.beneficios(el)); }; });
+    el.querySelectorAll('[data-vd]').forEach((b) => { b.onclick = () => { if (confirm('Tem certeza que deseja apagar este vale?')) MB.api('vale_apagar', { id: b.dataset.vd }).then(render); }; });
     el.querySelectorAll('[data-vg]').forEach((b) => { b.onclick = () => { const v = vl.vales.find((x) => x.id === b.dataset.vg);
       U.formulario('Gasto no ' + v.nome, [{ nome: 'valor', rotulo: 'Valor (R$)', tipo: 'number', valor: '' }, { nome: 'descricao', rotulo: 'O que foi', valor: 'Almoço' }, { nome: 'data', rotulo: 'Data', tipo: 'date', valor: U.hoje() }],
-        (d) => MB.api('vale_gasto', { id: v.id, valor: Number(d.valor), descricao: d.descricao, data: d.data })); }; });
-    el.querySelectorAll('[data-vge]').forEach((b) => { b.onclick = () => {
-      const g = (vl.gastos || []).find((x) => x.id === b.dataset.vge);
-      if (!g) return;
-      U.formulario('Editar gasto do ' + g.vale_nome, [
-        { nome: 'valor', rotulo: 'Valor (R$)', tipo: 'number', valor: g.valor },
-        { nome: 'descricao', rotulo: 'O que foi', valor: g.descricao || '' },
-        { nome: 'data', rotulo: 'Data', tipo: 'date', valor: g.data || U.hoje() },
-      ], (d) => MB.api('vale_gasto', { vale_id: g.vale_id || g.id_vale || '', id: g.id, valor: Number(d.valor), descricao: d.descricao, data: d.data }));
-    }; });
-    el.querySelectorAll('[data-vgd]').forEach((b) => { b.onclick = () => {
-      if (confirm('Tem certeza que deseja apagar este gasto?')) {
-        MB.api('vale_gasto_apagar', { id: b.dataset.vgd }).then(() => MB.telas.beneficios(el));
-      }
-    }; });
+        (d) => MB.api('vale_gasto', { vale_id: v.id, valor: Number(d.valor), descricao: d.descricao, data: d.data }).then(render)); }; });
     el.querySelectorAll('[data-mil]').forEach((b) => { b.onclick = () => {
       const p = r.programas.find((x) => x.id === b.dataset.mil);
       U.formulario('Editar ' + p.programa, [{ nome: 'saldo', rotulo: 'Saldo de pontos', tipo: 'number', valor: p.saldo }, { nome: 'valor_milheiro', rotulo: 'Valor do milheiro (R$ por 1.000 pontos)', tipo: 'number', valor: p.valor_milheiro }, { nome: 'validade', rotulo: 'Vencimento', tipo: 'date', valor: p.validade || '' }],
-        (d) => MB.api('pontos_salvar', { id: p.id, programa: p.programa, saldo: Number(d.saldo), valor_milheiro: Number(d.valor_milheiro), validade: d.validade || '' }));
+        (d) => MB.api('pontos_salvar', { id: p.id, programa: p.programa, saldo: Number(d.saldo), valor_milheiro: Number(d.valor_milheiro), validade: d.validade || '' }).then(render));
     }; });
-  };
