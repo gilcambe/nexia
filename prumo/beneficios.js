@@ -64,7 +64,7 @@
           ], (d) => MB.api('vale_gasto', { vale_id: g.vale_id || g.id_vale || '', id: g.id, valor: Number(d.valor), descricao: d.descricao, data: d.data }).then(render));
         };
       });
-      listaGastos.querySelectorAll('[data-vgd]').forEach((b) => {
+                listaGastos.querySelectorAll('[data-vgd]').forEach((b) => {
         b.onclick = () => {
           if (confirm('Tem certeza que deseja apagar este gasto?')) {
             MB.api('vale_gasto_apagar', { id: b.dataset.vgd }).then(render);
