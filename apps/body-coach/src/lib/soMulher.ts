@@ -2,9 +2,9 @@ import { useAuth } from '@/components/feature/AuthContext';
 import { sexoDe } from '@/lib/dayPlan';
 
 // Regra do dono (13/12/2026): o que é só para mulher (ciclo menstrual, gestante, pós-parto) aparece só para mulher.
-// Sem o sexo no perfil, mostra (para não esconder de uma mulher que ainda não preencheu).
+// Igual ao resto do app (CicloCard, MenopausaCard): só quando o perfil diz mulher.
 export function mostraSoMulher(sexo: 'F' | 'M' | null): boolean {
-  return sexo !== 'M';
+  return sexo === 'F';
 }
 
 export function useMostraSoMulher(): boolean {
