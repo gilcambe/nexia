@@ -149,3 +149,27 @@ test('loja: buscar filtra dentro do app (ofertas + catálogo) e não abre a Amaz
   const of = fs.readFileSync(path.join(__dirname, '../../apps/body-coach/src/pages/ferramentas/OfertasDoDia.tsx'), 'utf8');
   assert.match(of, /data-testid="ofertas-busca"/);
 });
+
+test('coach apaga o próprio vídeo (servidor e as duas telas)', async () => {
+  const { executar } = require('../../netlify/functions/body-coach-chat.js');
+  assert.equal(typeof executar, 'function');
+  const dados = new Map();
+  const ref = (k) => ({
+    get: async () => ({ exists: dados.has(k), data: () => dados.get(k) }),
+    set: async (v) => { dados.set(k, v); },
+    delete: async () => { dados.delete(k); },
+    collection: (c) => ({ doc: (d) => ref(`${k}/${c}/${d}`) }),
+  });
+  const db = { collection: (c) => ({ doc: (d) => ref(`${c}/${d}`) }) };
+  dados.set('bc_diretorio/c1', { papel: 'coach' });
+  dados.set('bc_demos/c1__supino', { video: 'x' });
+  dados.set('bc_demos_idx/c1', { lista: ['supino', 'remada'] });
+  const r = await executar({ acao: 'demo_apagar', exercicio: 'supino' }, 'c1', db).catch((e) => [500, { error: e.message }]);
+  assert.equal(r[0], 200, JSON.stringify(r));
+  assert.equal(dados.has('bc_demos/c1__supino'), false);
+  assert.deepEqual(dados.get('bc_demos_idx/c1').lista, ['remada']);
+  const srv = fs.readFileSync(path.join(__dirname, '../../netlify/functions/body-coach-chat.js'), 'utf8');
+  assert.match(srv, /acao === 'demo_apagar'/);
+  assert.match(fs.readFileSync(path.join(__dirname, '../../apps/body-coach/src/pages/coach/Demonstracoes.tsx'), 'utf8'), /data-testid="demo-apagar"/);
+  assert.match(fs.readFileSync(path.join(__dirname, '../../apps/body-coach/src/components/feature/VideoDoCoach.tsx'), 'utf8'), /data-testid="demo-coach-apagar"/);
+});

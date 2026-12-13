@@ -647,6 +647,17 @@ async function executar(body, uid, db, ctx = {}) {
     await idx.set({ lista: [...lista.filter((e) => e !== ex), ex].slice(-300), em: Date.now() });
     return [200, { ok: true }];
   }
+  // O coach apaga o vídeo dele: o exercício volta a mostrar a demonstração padrão.
+  if (acao === 'demo_apagar') {
+    if (eu.papel !== 'coach') return [403, { error: 'Só o coach apaga as demonstrações dele.' }];
+    const ex = limpa(body.exercicio, 80).replace(/[^a-zA-Z0-9_-]/g, '');
+    if (!ex) return [400, { error: 'Exercício inválido.' }];
+    await db.collection('bc_demos').doc(`${uid}__${ex}`).delete();
+    const idx = db.collection('bc_demos_idx').doc(uid);
+    const lista = ((await idx.get()).data?.() || {}).lista || [];
+    await idx.set({ lista: lista.filter((e) => e !== ex), em: Date.now() });
+    return [200, { ok: true }];
+  }
   if (acao === 'demo_listar') {
     if (eu.papel !== 'coach') return [200, { lista: [] }];
     const d = (await db.collection('bc_demos_idx').doc(uid).get()).data?.();
@@ -892,7 +903,7 @@ exports.handler = async (event) => {
   const auth = await verifyBearerToken(event);
   if (!auth.ok) return resposta(event, 401, { error: 'Entre na sua conta para conversar.' });
   // leituras (a tela confere a cada poucos segundos) não gastam o limite nem a cota do banco grátis
-  if (['enviar', 'perfil', 'vincular', 'video_enviar', 'demo_salvar', 'video_sugerir', 'video_preencher', 'feedback_enviar', 'desafio_criar', 'desafio_checkin', 'comentar', 'agendar_avaliacao', 'compartilhar_criar', 'dupla_criar', 'dupla_entrar', 'pix_config', 'pagamento_avisar', 'ranking_config', 'treino_feito', 'ficha_salvar', 'dieta_salvar', 'anamnese_salvar', 'anamnese_responder', 'modelo_salvar', 'modelo_apagar', 'modelo_aplicar', 'push_assinar', 'push_prefs', 'push_testar', 'pagamento_lembrar', 'programa_salvar', 'compra_criar', 'compra_avisar', 'compra_confirmar', 'feed_postar', 'feed_curtir', 'parceiro_entrar', 'marca_salvar', 'convites_importar'].includes(body.acao)) {
+  if (['enviar', 'perfil', 'vincular', 'video_enviar', 'demo_salvar', 'demo_apagar', 'video_sugerir', 'video_preencher', 'feedback_enviar', 'desafio_criar', 'desafio_checkin', 'comentar', 'agendar_avaliacao', 'compartilhar_criar', 'dupla_criar', 'dupla_entrar', 'pix_config', 'pagamento_avisar', 'ranking_config', 'treino_feito', 'ficha_salvar', 'dieta_salvar', 'anamnese_salvar', 'anamnese_responder', 'modelo_salvar', 'modelo_apagar', 'modelo_aplicar', 'push_assinar', 'push_prefs', 'push_testar', 'pagamento_lembrar', 'programa_salvar', 'compra_criar', 'compra_avisar', 'compra_confirmar', 'feed_postar', 'feed_curtir', 'parceiro_entrar', 'marca_salvar', 'convites_importar'].includes(body.acao)) {
     const rl = await checkRateLimit(auth.uid, 'body-coach-chat');
     if (!rl.ok) return resposta(event, 429, { error: 'Muitos pedidos seguidos. Aguarde um instante.' });
   }
