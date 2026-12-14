@@ -6,6 +6,7 @@ import { chatApi, type Contato, type Mensagem } from '@/lib/chat';
 import DesafioCard from './Desafio';
 import GravadorVideo from '@/components/feature/GravadorVideo';
 import BaixarVideo from '@/components/feature/BaixarVideo';
+import GravarAudio, { BolhaAudio } from '@/components/feature/GravarAudio';
 import EstadoVazio from '@/components/base/EstadoVazio';
 import { perguntar } from '@/lib/coachAI';
 import { registrarRota } from '@/lib/dicasApp';
@@ -233,6 +234,7 @@ export default function Chat() {
               <div key={m.id} className={`flex ${m.de === user?.id ? 'justify-end' : 'justify-start'}`}>
                 <div className={`max-w-[80%] whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-sm ${m.de === user?.id ? 'bg-primary-500 text-background-50' : 'bg-background-50 text-foreground-800 border border-background-200'}`}>
                   {m.video && <BolhaVideo id={m.video} />}
+                  {m.audio && <BolhaAudio id={m.audio} buscar={async (id) => (await chatApi<{ audio: string }>({ acao: 'video_ver', id })).audio} />}
                   {m.ref && (
                     <Link to={papel === 'coach' ? `/coach/evolucao/${aberto.uid}/relatorio/${m.ref.entrada}` : `/evolution/relatorio/${m.ref.entrada}`} className="mb-1 block text-xs font-semibold underline opacity-80">
                       💬 Comentário na avaliação{m.ref.data ? ` de ${m.ref.data.split('-').reverse().join('/')}` : ''}
@@ -247,6 +249,7 @@ export default function Chat() {
           </div>
           <form onSubmit={(e) => { e.preventDefault(); void enviar(); }} className="flex gap-2 border-t border-background-200 bg-background-50 p-2">
             <button type="button" onClick={() => setGravando(true)} aria-label="Gravar e enviar vídeo" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-background-200 text-foreground-600"><i className="ri-video-add-line"></i></button>
+            <GravarAudio onEnviar={async (a) => { const r = await chatApi<{ mensagem: Mensagem }>({ acao: 'audio_enviar', com: aberto.uid, audio: a }); setMsgs((m) => [...m, r.mensagem]); }} />
             {papel === 'coach' && <button type="button" onClick={() => void clonar()} disabled={clonando || !msgs.length} aria-label="Escrever no meu estilo com IA" title="Clone do coach: a IA escreve como você" data-testid="clone-coach" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-violet-400/50 text-violet-400 disabled:opacity-40"><i className={clonando ? 'ri-loader-4-line animate-spin' : 'ri-magic-line'}></i></button>}
             <input value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={1500} placeholder={clonando ? 'Escrevendo no seu estilo…' : 'Escreva uma mensagem'} aria-label="Mensagem" className="min-w-0 flex-1 rounded-full border border-background-200 bg-background-50 px-4 py-2 text-sm outline-none focus:border-primary-300" />
             <button type="submit" disabled={!texto.trim() || enviando} aria-label="Enviar mensagem" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-500 text-background-50 disabled:opacity-40"><i className="ri-send-plane-fill"></i></button>

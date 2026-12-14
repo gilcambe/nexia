@@ -46,6 +46,12 @@ const videoLimpo = (v) => {
   return `data:video/${m[1] === 'webm' ? 'webm' : 'mp4'};base64,${m[3]}`;
 };
 const videoOk = (v) => videoLimpo(v) != null;
+// Recado em áudio no chat (14/12/2026): até ~60 s comprimido no celular (opus/aac), cabe no documento.
+const audioLimpo = (v) => {
+  if (typeof v !== 'string' || v.length >= VIDEO_MAX) return null;
+  const m = /^data:audio\/(webm|mp4|ogg|mpeg|aac)([^]{0,80}?);base64,([A-Za-z0-9+/=]+)$/.exec(v);
+  return m ? `data:audio/${m[1]};base64,${m[3]}` : null;
+};
 // Foto do exercício (o coach pode mandar foto em vez de vídeo): jpeg/webp/png já reduzida no celular.
 const fotoLimpa = (v) => {
   if (typeof v !== 'string' || v.length >= VIDEO_MAX) return null;
@@ -707,7 +713,7 @@ async function executar(body, uid, db, ctx = {}) {
   if (acao === 'video_ver') {
     const v = (await db.collection('bc_videos').doc(limpa(body.id, 60)).get()).data?.();
     if (!v || (v.de !== uid && v.para !== uid)) return [404, { error: 'Vídeo não encontrado.' }];
-    return [200, { video: v.video }];
+    return [200, v.audio ? { audio: v.audio } : { video: v.video }];
   }
 
   // enviar / ler: só entre coach e aluno vinculados
@@ -847,6 +853,15 @@ async function executar(body, uid, db, ctx = {}) {
     const m = { de: uid, texto: limpa(body.texto, 300), video: ref.id, em: Date.now() };
     const r = await msgs.add(m);
     await avisarConversa(db, outro, eu.nome, `🎥 ${m.texto || 'Mandou um vídeo'}`);
+    return [200, { mensagem: { id: r.id, ...m } }];
+  }
+  if (acao === 'audio_enviar') {
+    const audio = audioLimpo(body.audio);
+    if (!audio) return [400, { error: 'Áudio inválido ou longo demais (máximo ~1 minuto).' }];
+    const ref = await db.collection('bc_videos').add({ de: uid, para: outro, audio, em: Date.now() });
+    const m = { de: uid, texto: '', audio: ref.id, em: Date.now() };
+    const r = await msgs.add(m);
+    await avisarConversa(db, outro, eu.nome, '🎙️ Mandou um áudio');
     return [200, { mensagem: { id: r.id, ...m } }];
   }
   if (acao === 'ler') {

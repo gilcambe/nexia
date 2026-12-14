@@ -32,6 +32,6 @@ test('cada desafio tem 7 tarefas; marcar hoje conta uma vez; termina no dia 8 ou
 test('aparece em Ferramentas > Treinos e tem botão de postar', () => {
   const f = fs.readFileSync(path.join(SRC, 'pages/ferramentas/page.tsx'), 'utf8');
   assert.match(f, /id: 'desafio7'/);
-  assert.match(f, /TREINOS_EXTRAS = \['hyrox', 'desafio7'/);
+  assert.match(f, /TREINOS_EXTRAS = \[[^\]]*'desafio7'/);
   assert.match(fs.readFileSync(path.join(SRC, 'pages/ferramentas/Desafio7.tsx'), 'utf8'), /data-testid="desafio7-postar"/);
 });

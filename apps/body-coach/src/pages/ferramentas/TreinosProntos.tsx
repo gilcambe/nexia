@@ -11,6 +11,7 @@ import { useWakeLock } from '@/lib/useWakeLock';
 import { estadoFC, zerarSessaoFC } from '@/lib/ferramentas/frequencia';
 import { CATEGORIAS_PRONTOS, PLANOS_CORRIDA, TREINOS_PRONTOS, duracaoMin, kcalTreinoPronto, type TreinoPronto } from '@/lib/ferramentas/treinosProntos';
 import { confirmar } from '../../lib/dialogo';
+import MeusGuiados from './MeusGuiados';
 
 const ICONE: Record<string, string> = {
   HIIT: 'ri-flashlight-line', Abdômen: 'ri-focus-3-line', Alongamento: 'ri-body-scan-line', Yoga: 'ri-mental-health-line',
@@ -190,11 +191,12 @@ export default function TreinosProntos() {
   return (
     <div className="space-y-3">
       <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
-        {['Todos', ...CATEGORIAS_PRONTOS.filter((c) => mulher || c !== 'Gestante'), 'Corrida'].map((c) => (
+        {['Todos', 'Meus', ...CATEGORIAS_PRONTOS.filter((c) => mulher || c !== 'Gestante'), 'Corrida'].map((c) => (
           <button key={c} type="button" onClick={() => setCat(c)} className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ${cat === c ? 'bg-primary-500 text-background-50 dark:text-foreground-950' : 'border border-background-200 bg-background-50 text-foreground-600'}`}>{c}</button>
         ))}
       </div>
-      {cat !== 'Corrida' && (
+      {cat === 'Meus' && <MeusGuiados onTocar={setAtivo} />}
+      {cat !== 'Corrida' && cat !== 'Meus' && (
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {lista.map((t) => (
             <button key={t.id} type="button" onClick={() => setAtivo(t)} className="flex items-center gap-3 rounded-2xl border border-background-200 bg-background-50 p-3 text-left active:scale-[0.99]">
