@@ -30,6 +30,7 @@ import ExercicioExtra, { type ModoExtra } from './components/ExercicioExtra';
 import { adicionarDepois, notaDoExtra, novoExtra, textoExtra, trocarPorLivre, type Extra } from '@/lib/exercicioLivre';
 import DescansoTimer from './components/DescansoTimer';
 import { CardioEntry } from './components/CardioEntry';
+import PremiumFimTreino from './components/PremiumFimTreino';
 import type { CardioAtividade } from '@/lib/cardioDoTexto';
 import { useCoach } from '@/components/feature/CoachContext';
 import { anotarDoTexto, resumoSeries, setTreinoAtivo } from '@/lib/treinoAtivo';
@@ -1171,6 +1172,7 @@ function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSes
             )}
             {cartao && <div className="mx-auto mt-3 max-w-xs"><CompartilharCartao dados={cartao} rotulo="Cartão com os números" /></div>}
             {cartao && <PostarNoFeed cartao={cartao} />}
+            <PremiumFimTreino />
             <ProdutosFimTreino />
             <button
               onClick={() => navigate('/')}

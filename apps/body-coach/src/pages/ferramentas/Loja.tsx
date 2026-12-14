@@ -8,7 +8,7 @@ import { KITS, destaqueDaEpoca, diasAte, type ItemKit } from '@/lib/ferramentas/
 import { alternarSalvo, tirarSalvo, limparSalvos, useSalvos } from '@/lib/ferramentas/lojaSalvos';
 import { verProdutos, type ProdutoCoach } from '@/lib/coach/leva3';
 import Paginas from '@/components/feature/Paginas';
-import { useFotosLoja } from '@/lib/ferramentas/lojaFotos';
+import { quantoCaiu, reais, useFotosLoja, type FotoLoja } from '@/lib/ferramentas/lojaFotos';
 
 // Botão Shopee sempre: link de afiliado quando o robô achou o produto, senão a busca da Shopee.
 function BotaoShopee({ link, nome, busca, grande }: { link?: string; nome: string; busca: string; grande?: boolean }) {
@@ -20,6 +20,19 @@ function Miniatura({ src }: { src?: string }) {
     ? <img src={src} alt="" loading="lazy" className="h-9 w-9 shrink-0 rounded-md bg-white object-contain" />
     : <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-gradient-to-br from-primary-100 to-primary-200 text-base text-primary-700" aria-hidden="true"><i className="ri-shopping-bag-3-line"></i></span>;
 }
+// Preço real lido da Shopee pelo robô (com a data da leitura no robô); selo quando caiu ou tem desconto.
+function PrecoShopee({ f }: { f?: FotoLoja }) {
+  if (!f?.preco) return null;
+  const caiu = quantoCaiu(f);
+  return (
+    <p className="mt-0.5 flex flex-wrap items-center gap-1 text-[11px] text-foreground-600" data-testid="loja-preco">
+      <span>Shopee <b className="text-foreground-900">{reais(f.preco)}</b></span>
+      {caiu > 0 ? <span className="rounded bg-emerald-100 px-1 text-[10px] font-bold text-emerald-700" data-testid="loja-caiu">▼ caiu {caiu}%</span>
+        : f.desconto ? <span className="rounded bg-[#ee4d2d]/10 px-1 text-[10px] font-bold text-[#ee4d2d]">-{f.desconto}%</span> : null}
+    </p>
+  );
+}
+
 function ImagemProduto({ p, foto }: { p: ProdutoLoja; foto?: string }) {
   const [quebrou, setQuebrou] = useState(false);
   if (foto && !quebrou) return <img src={foto} alt={p.nome} loading="lazy" onError={() => setQuebrou(true)} className="mb-1.5 aspect-[4/3] w-full rounded-lg bg-white object-contain" data-testid="loja-foto" />;
@@ -121,6 +134,7 @@ function Produto({ p }: { p: ProdutoLoja }) {
         <p className="line-clamp-2 min-w-0 flex-1 text-xs font-semibold leading-tight text-foreground-950">{p.nome}</p>
         <Coracao it={[p.nome, p.busca]} />
       </div>
+      <PrecoShopee f={foto} />
       <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-foreground-500" title={p.porque}>{p.porque}</p>
       <div className="mt-auto grid grid-cols-3 gap-1 pt-1.5">
         <a href={linkAmazon(p.busca)} target="_blank" rel="noreferrer sponsored" className="rounded-md bg-[#ff9900] py-1.5 text-center text-[11px] font-bold text-black" aria-label={`Ver ${p.nome} na Amazon`}>Amazon</a>
@@ -149,6 +163,11 @@ function SalvosECoach() {
           </li>))}</ul>
       </section>
     )}
+    {salvos.some((it) => quantoCaiu(fotos[it[1]]) > 0) && (
+      <p className="rounded-xl bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800" data-testid="loja-aviso-caiu">
+        <i className="ri-arrow-down-circle-line mr-1"></i>{salvos.filter((it) => quantoCaiu(fotos[it[1]]) > 0).length} item(ns) salvo(s) ficaram mais baratos na Shopee.
+      </p>
+    )}
     {salvos.length > 0 && (
       <section className="rounded-2xl border border-background-200 bg-background-50 p-3" data-testid="loja-salvos">
         <div className="flex items-center justify-between"><h2 className="font-heading text-sm font-bold text-foreground-950">♥ Salvos ({salvos.length})</h2>
@@ -156,7 +175,7 @@ function SalvosECoach() {
         <ul className="mt-1 divide-y divide-background-200">{salvos.map((it) => (
           <li key={it[1]} className="flex items-center gap-2 py-1">
             <Miniatura src={fotos[it[1]]?.imagem} />
-            <span className="min-w-0 flex-1 truncate text-xs font-medium text-foreground-900">{it[0]}</span>
+            <span className="min-w-0 flex-1 truncate text-xs font-medium text-foreground-900">{it[0]}{quantoCaiu(fotos[it[1]]) > 0 && <span className="block text-[10px] font-bold text-emerald-700">▼ caiu {quantoCaiu(fotos[it[1]])}% · {reais(fotos[it[1]]!.preco!)}</span>}</span>
             <a href={linkAmazon(it[1])} target="_blank" rel="noreferrer sponsored" className="shrink-0 rounded-md bg-[#ff9900] px-2 py-1 text-[10px] font-bold text-black">Amazon</a>
             <a href={linkMercadoLivre(it[1])} target="_blank" rel="noreferrer sponsored" className="shrink-0 rounded-md bg-[#ffe600] px-2 py-1 text-[10px] font-bold text-[#2d3277]">M. Livre</a>
             <BotaoShopee link={fotos[it[1]]?.link} nome={it[0]} busca={it[1]} />

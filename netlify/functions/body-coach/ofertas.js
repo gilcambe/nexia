@@ -72,7 +72,10 @@ function limparFotos(json) {
     // Só imagem da Shopee e link curto de afiliado da Shopee.
     if (!/^https:\/\/([a-z0-9-]+\.)*(shopee\.com\.br|susercontent\.com)\//i.test(imagem)) continue;
     if (!/^https:\/\/(s\.shopee\.com\.br|shope\.ee)\//i.test(link)) continue;
-    fotos[busca] = { imagem, link, preco: numero(v.preco) };
+    const preco = numero(v.preco);
+    const antes = numero(v.precoAntes);
+    const desconto = numero(v.desconto);
+    fotos[busca] = { imagem, link, preco, ...(antes && preco && antes > preco ? { precoAntes: antes } : {}), ...(desconto && desconto > 0 && desconto < 100 ? { desconto } : {}) };
   }
   return { fotos };
 }
