@@ -3,17 +3,16 @@ import { useAuth } from '@/components/feature/AuthContext';
 import { interpretMarker } from '@/pages/exams/components/markerRules';
 import OfertasDoDia from './OfertasDoDia';
 import EstadoVazio from '@/components/base/EstadoVazio';
-import { PRODUTOS, linkAmazon, linkMercadoLivre, recomendados, type ProdutoLoja } from '@/lib/ferramentas/loja';
+import { OUTRAS_LOJAS, PRODUTOS, linkAmazon, linkMercadoLivre, linkShopee, recomendados, type ProdutoLoja } from '@/lib/ferramentas/loja';
 import { KITS, destaqueDaEpoca, diasAte, type ItemKit } from '@/lib/ferramentas/lojaDestaques';
 import { alternarSalvo, tirarSalvo, limparSalvos, useSalvos } from '@/lib/ferramentas/lojaSalvos';
 import { verProdutos, type ProdutoCoach } from '@/lib/coach/leva3';
 import Paginas from '@/components/feature/Paginas';
 import { useFotosLoja } from '@/lib/ferramentas/lojaFotos';
 
-// Botão Shopee: só aparece quando o robô achou o produto (link de afiliado da Shopee).
-function BotaoShopee({ link, nome, grande }: { link?: string; nome: string; grande?: boolean }) {
-  if (!link) return null;
-  return <a href={link} target="_blank" rel="noreferrer sponsored" className={grande ? 'rounded-md bg-[#ee4d2d] py-1.5 text-center text-[11px] font-bold text-white' : 'shrink-0 rounded-md bg-[#ee4d2d] px-2 py-1 text-[10px] font-bold text-white'} aria-label={`Ver ${nome} na Shopee`}>Shopee</a>;
+// Botão Shopee sempre: link de afiliado quando o robô achou o produto, senão a busca da Shopee.
+function BotaoShopee({ link, nome, busca, grande }: { link?: string; nome: string; busca: string; grande?: boolean }) {
+  return <a href={linkShopee(busca, link)} target="_blank" rel="noreferrer sponsored" className={grande ? 'rounded-md bg-[#ee4d2d] py-1.5 text-center text-[11px] font-bold text-white' : 'shrink-0 rounded-md bg-[#ee4d2d] px-2 py-1 text-[10px] font-bold text-white'} aria-label={`Ver ${nome} na Shopee`}>Shopee</a>;
 }
 function Miniatura({ src }: { src?: string }) {
   return src ? <img src={src} alt="" loading="lazy" className="h-9 w-9 shrink-0 rounded-md bg-white object-contain" /> : null;
@@ -40,7 +39,7 @@ function LinhaItem({ it }: { it: ItemKit }) {
       <span className="min-w-0 flex-1 truncate text-xs font-medium text-foreground-900">{nome}</span>
       <a href={linkAmazon(busca)} target="_blank" rel="noreferrer sponsored" className="shrink-0 rounded-md bg-[#ff9900] px-2 py-1 text-[10px] font-bold text-black" aria-label={`Ver ${nome} na Amazon`}>Amazon</a>
       <a href={linkMercadoLivre(busca)} target="_blank" rel="noreferrer sponsored" className="shrink-0 rounded-md bg-[#ffe600] px-2 py-1 text-[10px] font-bold text-[#2d3277]" aria-label={`Ver ${nome} no Mercado Livre`}>M. Livre</a>
-      <BotaoShopee link={foto?.link} nome={nome} />
+      <BotaoShopee link={foto?.link} nome={nome} busca={busca} />
     </li>
   );
 }
@@ -83,6 +82,23 @@ function Kits() {
   );
 }
 
+// Mais lojas: fechado por padrão (cartão continua pequeno); abre Americanas, AliExpress, Decathlon e comparar preços.
+function MaisLojas({ busca, nome }: { busca: string; nome: string }) {
+  const [aberto, setAberto] = useState(false);
+  return (
+    <div className="pt-1">
+      <button type="button" onClick={() => setAberto((v) => !v)} aria-expanded={aberto} className="w-full text-center text-[10px] font-semibold text-primary-700" data-testid="loja-mais-lojas">
+        {aberto ? 'Menos lojas' : `+${OUTRAS_LOJAS.length} lojas`}
+      </button>
+      {aberto && (
+        <div className="mt-1 grid grid-cols-2 gap-1">
+          {OUTRAS_LOJAS.map((l) => <a key={l.nome} href={l.link(busca)} target="_blank" rel="noreferrer" className="rounded-md border border-background-200 py-1 text-center text-[10px] font-semibold text-foreground-700" aria-label={`Ver ${nome}: ${l.nome}`}>{l.nome}</a>)}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Produto({ p }: { p: ProdutoLoja }) {
   const foto = useFotosLoja()[p.busca];
   return (
@@ -94,11 +110,12 @@ function Produto({ p }: { p: ProdutoLoja }) {
         <Coracao it={[p.nome, p.busca]} />
       </div>
       <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-foreground-500" title={p.porque}>{p.porque}</p>
-      <div className={`mt-auto grid ${foto ? 'grid-cols-3' : 'grid-cols-2'} gap-1 pt-1.5`}>
+      <div className="mt-auto grid grid-cols-3 gap-1 pt-1.5">
         <a href={linkAmazon(p.busca)} target="_blank" rel="noreferrer sponsored" className="rounded-md bg-[#ff9900] py-1.5 text-center text-[11px] font-bold text-black" aria-label={`Ver ${p.nome} na Amazon`}>Amazon</a>
         <a href={linkMercadoLivre(p.busca)} target="_blank" rel="noreferrer sponsored" className="rounded-md bg-[#ffe600] py-1.5 text-center text-[11px] font-bold text-[#2d3277]" aria-label={`Ver ${p.nome} no Mercado Livre`}>M. Livre</a>
-        <BotaoShopee link={foto?.link} nome={p.nome} grande />
+        <BotaoShopee link={foto?.link} nome={p.nome} busca={p.busca} grande />
       </div>
+      <MaisLojas busca={p.busca} nome={p.nome} />
     </div>
   );
 }
@@ -130,7 +147,7 @@ function SalvosECoach() {
             <span className="min-w-0 flex-1 truncate text-xs font-medium text-foreground-900">{it[0]}</span>
             <a href={linkAmazon(it[1])} target="_blank" rel="noreferrer sponsored" className="shrink-0 rounded-md bg-[#ff9900] px-2 py-1 text-[10px] font-bold text-black">Amazon</a>
             <a href={linkMercadoLivre(it[1])} target="_blank" rel="noreferrer sponsored" className="shrink-0 rounded-md bg-[#ffe600] px-2 py-1 text-[10px] font-bold text-[#2d3277]">M. Livre</a>
-            <BotaoShopee link={fotos[it[1]]?.link} nome={it[0]} />
+            <BotaoShopee link={fotos[it[1]]?.link} nome={it[0]} busca={it[1]} />
             <button type="button" onClick={() => tirarSalvo(it[1])} aria-label={`Tirar ${it[0]}`} className="shrink-0 text-foreground-400"><i className="ri-close-line"></i></button>
           </li>))}</ul>
       </section>
@@ -175,10 +192,12 @@ export default function Loja() {
           {achados.length > 0 && <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{achados.map((p) => <Produto key={p.id} p={p} />)}</div>}
           <div className="mt-3 rounded-xl border border-background-200 p-3 text-xs text-foreground-600" data-testid="loja-busca-fora">
             {achados.length ? 'Quer mais opções?' : `Não achei "${b}" aqui.`} Procurar direto na loja:
-            <div className="mt-2 grid grid-cols-2 gap-2">
+            <div className="mt-2 grid grid-cols-3 gap-2">
               <a href={linkAmazon(b)} target="_blank" rel="noreferrer sponsored" className="rounded-md bg-[#ff9900] py-1.5 text-center text-[11px] font-bold text-black">Amazon</a>
               <a href={linkMercadoLivre(b)} target="_blank" rel="noreferrer sponsored" className="rounded-md bg-[#ffe600] py-1.5 text-center text-[11px] font-bold text-[#2d3277]">M. Livre</a>
+              <BotaoShopee nome={b} busca={b} grande />
             </div>
+            <MaisLojas busca={b} nome={b} />
           </div>
         </section>
       ) : (<>

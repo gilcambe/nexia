@@ -116,7 +116,8 @@ export default function Workout() {
   }
   if (estado !== 'ready') return <WorkoutEmpty estado={estado} />;
   if (!treino && fichaCoach && (!usarApp || !respostas)) {
-    return (
+    return (<>
+      <AtalhoCardio />
       <PreTreinoCoach
         ficha={fichaCoach.ficha}
         diaInicial={fichaCoach.dia}
@@ -126,11 +127,12 @@ export default function Workout() {
           setTreino({ sessao: sessaoDaFichaCoach(fichaCoach.ficha, dia), avisos: [], lesoes: respostas ? [...lesoesDoTexto(respostas.injuries, respostas.symptoms, respostas.history)] : [] });
         }}
       />
-    );
+    </>);
   }
   if (!respostas) return <WorkoutEmpty estado="no-plan" />;
   if (!treino) {
-    return (
+    return (<>
+      <AtalhoCardio />
       <PreTreino
         respostas={respostas}
         divisaoInicial={ficha?.divisao}
@@ -141,7 +143,7 @@ export default function Workout() {
           setTreino(treinoDaFicha(respostas, cfg.divisao, cfg.diaDaDivisao, cfg.estado, cfg.enfase));
         }}
       />
-    );
+    </>);
   }
   return <WorkoutFlow session={treino.sessao} lesoes={treino.lesoes} avisos={treino.avisos} origem={origem} inicial={retomado} onSessionChange={(sessao) => setTreino({ ...treino, sessao })} onSaved={() => treinoSalvo(origem)} />;
 }
@@ -167,15 +169,27 @@ function ContinuarTreino({ t, onContinuar, onDescartar }: { t: TreinoAndamento; 
   );
 }
 
+// Cardio por foto a um toque em qualquer momento da parte de treino (dono, 14/12/2026).
+function AtalhoCardio() {
+  return (
+    <div className="mb-1.5 flex justify-end">
+      <Link to="/ferramentas/cardio" data-testid="treino-cardio-foto" className="inline-flex items-center gap-1 rounded-full border border-accent-300 bg-accent-50 px-2.5 py-1 text-xs font-semibold text-accent-800">
+        <i className="ri-camera-line"></i>Cardio por foto
+      </Link>
+    </div>
+  );
+}
+
 function WorkoutEmpty({ estado }: { estado: string }) {
   if (estado === 'loading') return <p className="text-sm text-foreground-500">Carregando...</p>;
-  return (
+  return (<>
+    <AtalhoCardio />
     <div className="rounded-2xl border border-background-200 bg-background-50 p-4 sm:p-6">
       <h1 className="font-heading text-xl font-bold text-foreground-950">{estado === 'rest' ? 'Hoje é dia de descanso' : 'Responda o questionário para montar seu treino'}</h1>
       <p className="mt-2 text-sm text-foreground-600">{estado === 'rest' ? 'Recupere bem: sono, água e alimentação. Veja a sua ficha de treino.' : 'Com seus dias livres e seu nível, o treino do dia aparece aqui.'}</p>
       <Link to={estado === 'rest' ? '/plan' : '/onboarding'} className="mt-4 inline-flex rounded-xl bg-primary-500 px-5 py-2.5 text-sm font-semibold text-background-50">{estado === 'rest' ? 'Ver ficha' : 'Responder agora'}</Link>
     </div>
-  );
+  </>);
 }
 
 // "Alvo RIR 2." vira "deixe 2 sobrando" no subtítulo (sem caixa extra ocupando a tela).
@@ -487,6 +501,11 @@ function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSes
           <span className="min-w-0 truncate font-heading font-semibold text-foreground-950">{session.title}</span>
           <span className="flex shrink-0 items-center gap-2 text-foreground-500">
             {exIndex + 1}/{session.exercises.length}
+            {/* Cardio por foto sempre à mão no treino (dono, 14/12/2026). O treino em andamento fica guardado e volta de onde parou. */}
+            <Link to="/ferramentas/cardio" data-testid="treino-cardio-foto" aria-label="Cardio por foto: foto do painel da esteira, bike ou escada"
+              className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-accent-300 bg-accent-50 px-2.5 py-1 text-xs font-semibold text-accent-800">
+              <i className="ri-camera-line"></i>Cardio
+            </Link>
             {phase !== 'PRE_SESSION' && phase !== 'SESSION_COMPLETE' && (
               <button type="button" onClick={() => setFerramentas((v) => !v)} aria-expanded={ferramentas} data-testid="abrir-ferramentas-treino"
                 className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${ferramentas ? 'bg-primary-100 text-primary-800' : 'border border-background-200 text-foreground-700'}`}>

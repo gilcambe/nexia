@@ -11,7 +11,7 @@ const path = require('node:path');
 const { criarShopee } = require('./lib/shopee');
 
 const RAIZ = path.join(__dirname, '..', 'apps', 'body-coach', 'src', 'lib', 'ferramentas');
-const ARQUIVOS = ['loja.ts', 'lojaCatalogo.ts', 'lojaDestaques.ts'];
+const ARQUIVOS = ['loja.ts', 'lojaCatalogo.ts', 'lojaCatalogo2.ts', 'lojaDestaques.ts'];
 const POR_RODADA = 150;
 const VALIDADE = 7 * 24 * 3600 * 1000; // foto/preço com mais de 7 dias é buscada de novo
 

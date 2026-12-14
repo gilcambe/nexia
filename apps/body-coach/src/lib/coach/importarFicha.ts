@@ -59,7 +59,7 @@ export function fichaDoJson(resposta: string): FichaCoach | null {
           grupo: texto(ee.grupo),
           series: inteiro(ee.series, 1, 20, 3),
           reps: texto(ee.reps, '10-12') || '10-12',
-          descanso: inteiro(ee.descanso, 15, 600, 60),
+          descanso: inteiro(ee.descanso, 0, 600, 60),
           carga: texto(ee.carga),
           obs: texto(ee.obs),
         });

@@ -176,7 +176,7 @@ function fichaLimpa(f) {
       nome: limpa(x && x.nome, 80),
       grupo: limpa(x && x.grupo, 30),
       series: numEntre(x && x.series, 1, 20, 3),
-      reps: limpa(x && x.reps, 12) || '8–12',
+      reps: limpa(x && x.reps, 20) || '8–12',
       descanso: numEntre(x && x.descanso, 0, 600, 90),
       carga: limpa(x && x.carga, 16),
       obs: limpa(x && x.obs, 200),

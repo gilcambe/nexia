@@ -15,7 +15,15 @@ const GRUPOS: { id: Grupo; nome: string }[] = [
   { id: 'gluteos', nome: 'Glúteos' }, { id: 'panturrilha', nome: 'Panturrilha' }, { id: 'abdomen', nome: 'Abdômen' },
 ];
 const EQUIP: Record<Equip, string> = { barra: 'Barra', halter: 'Halteres', maquina: 'Máquina', cabo: 'Polia/cabo', corpo: 'Peso do corpo', smith: 'Smith' };
-const DESCANSOS = [30, 45, 60, 75, 90, 120, 150, 180, 240, 300];
+// Repetições e descanso livres (14/12/2026): o coach escreve o que quiser; estas são só sugestões rápidas.
+const SUGESTOES_REPS = ['6–8', '8–10', '8–12', '10', '10–12', '12', '12–15', '15', '15–20', '20', '12-10-8-6', 'até a falha', '30s', '45s', '1 min', '20 min'];
+const MAX_DESCANSO = 600;
+// Cardio na ficha: entra como 1 bloco de tempo, sem descanso (o coach muda à vontade).
+export const CARDIO_FICHA = [
+  'Esteira caminhada', 'Esteira inclinada', 'Esteira corrida', 'Esteira intervalada (HIIT)', 'Bike ergométrica', 'Bike intervalada (HIIT)', 'Spinning',
+  'Elíptico', 'Escada (simulador)', 'Remo ergômetro', 'Corda de pular', 'Air bike', 'Caminhada ao ar livre', 'Corrida ao ar livre', 'Natação', 'Polichinelo',
+].map((nome) => ({ id: `cardio-${idDoNome(nome)}`, nome, grupo: 'cardio' as const }));
+const semAcento = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const LETRAS = 'ABCDEFG';
 const campo = 'w-full rounded-lg border border-background-200 bg-background-50 px-2.5 py-2 text-sm text-foreground-900 outline-none focus:border-primary-300';
 
@@ -39,6 +47,33 @@ export function CampoSeries({ valor, nome, classe, mudar }: { valor: number; nom
   );
 }
 
+// Descanso livre: digite segundos (90), minutos (2min) ou 1:30; − e + andam de 15 em 15 segundos.
+export function lerDescanso(t: string): number | null {
+  const s = t.trim().toLowerCase().replace(',', '.');
+  if (!s) return null;
+  let m = s.match(/^(\d{1,2}):(\d{1,2})$/);
+  if (m) return Number(m[1]) * 60 + Number(m[2]);
+  m = s.match(/^(\d+(?:\.\d+)?)\s*(?:min|m)\s*(?:(\d{1,2})\s*s?)?$/);
+  if (m) return Math.round(Number(m[1]) * 60) + Number(m[2] || 0);
+  m = s.match(/^(\d{1,3})\s*s?$/);
+  return m ? Number(m[1]) : null;
+}
+export function CampoDescanso({ valor, nome, classe, mudar }: { valor: number; nome: string; classe: string; mudar: (n: number) => void }) {
+  const [texto, setTexto] = useState(fmtDescanso(valor));
+  useEffect(() => { setTexto(fmtDescanso(valor)); }, [valor]);
+  const fixar = (n: number) => mudar(Math.min(MAX_DESCANSO, Math.max(0, Math.round(n))));
+  return (
+    <span className="mt-0.5 flex items-stretch gap-1">
+      <button type="button" onClick={() => fixar(valor - 15)} disabled={valor <= 0} aria-label={`Menos descanso em ${nome}`} className="rounded-lg border border-background-200 px-2 text-base font-bold text-foreground-700 disabled:opacity-30">−</button>
+      <input type="text" value={texto} maxLength={8}
+        onChange={(e) => { setTexto(e.target.value); const n = lerDescanso(e.target.value); if (n !== null && n <= MAX_DESCANSO) mudar(n); }}
+        onBlur={() => { const n = lerDescanso(texto); const f = Math.min(MAX_DESCANSO, Math.max(0, n ?? valor)); mudar(f); setTexto(fmtDescanso(f)); }}
+        className={`${classe} min-w-0 flex-1 text-center`} aria-label={`Descanso de ${nome}`} data-testid="campo-descanso" />
+      <button type="button" onClick={() => fixar(valor + 15)} disabled={valor >= MAX_DESCANSO} aria-label={`Mais descanso em ${nome}`} className="rounded-lg border border-background-200 px-2 text-base font-bold text-foreground-700 disabled:opacity-30">+</button>
+    </span>
+  );
+}
+
 export default function FichaEditor({ nomeAluno, respostas, inicial, salvando, onSalvar, onRemover, rotuloEnviar, podeRemover = !!inicial, extraVazio, extraRodape }: {
   nomeAluno: string;
   respostas: Record<string, unknown>;
@@ -53,7 +88,7 @@ export default function FichaEditor({ nomeAluno, respostas, inicial, salvando, o
 }) {
   const [ficha, setFicha] = useState<FichaCoach | null>(inicial);
   const [dia, setDia] = useState(0);
-  const [escolhendo, setEscolhendo] = useState(false);
+  const [escolhendo, setEscolhendo] = useState<false | Grupo | 'cardio' | ''>(false);
   const [aberto, setAberto] = useState<number | null>(null); // só um exercício aberto por vez: a ficha cabe na tela
   const [video, setVideo] = useState<{ id: string; nome: string } | null>(null); // assistir ou gravar o vídeo do exercício
   const temQuestionario = Object.keys(respostas).some((k) => k !== 'mobility');
@@ -146,7 +181,7 @@ export default function FichaEditor({ nomeAluno, respostas, inicial, salvando, o
               <div className="flex items-center justify-between gap-2">
                 <button type="button" onClick={() => setAberto(aberto === j ? null : j)} aria-expanded={aberto === j} className="min-w-0 flex-1 text-left leading-tight">
                   <span className="block truncate text-sm font-semibold text-foreground-950">{j + 1}. {x.nome}</span>
-                  <span className="block truncate text-xs text-foreground-500">{x.biset && j < d.exercicios.length - 1 ? '🔗 bi-set · ' : ''}{x.series} × {x.reps || '—'} · {fmtDescanso(x.descanso)}{x.carga ? ` · ${x.carga}` : ''}{x.tecnica ? ` · ${TECNICAS_AVANCADAS.find((t) => t.id === x.tecnica)?.nome}` : ''}{x.cadencia ? ` · ${x.cadencia}` : ''}{x.obs ? ` · ${x.obs}` : ''} <i className={`ri-pencil-line ml-0.5 ${aberto === j ? 'text-primary-600' : ''}`}></i></span>
+                  <span className="block truncate text-xs text-foreground-500">{x.biset && j < d.exercicios.length - 1 ? '🔗 bi-set · ' : ''}{x.series} × {x.reps || '—'} · {x.descanso ? fmtDescanso(x.descanso) : 'sem descanso'}{x.carga ? ` · ${x.carga}` : ''}{x.tecnica ? ` · ${TECNICAS_AVANCADAS.find((t) => t.id === x.tecnica)?.nome}` : ''}{x.cadencia ? ` · ${x.cadencia}` : ''}{x.obs ? ` · ${x.obs}` : ''} <i className={`ri-pencil-line ml-0.5 ${aberto === j ? 'text-primary-600' : ''}`}></i></span>
                 </button>
                 <div className="flex shrink-0 gap-1">
                   <button type="button" onClick={() => { moverEx(j, j - 1); setAberto(null); }} disabled={j === 0} aria-label={`Subir ${x.nome}`} className="rounded p-1 text-foreground-600 disabled:opacity-30"><i className="ri-arrow-up-line"></i></button>
@@ -155,17 +190,15 @@ export default function FichaEditor({ nomeAluno, respostas, inicial, salvando, o
                 </div>
               </div>
               {aberto === j && (<>
-              <div className="mt-2 grid grid-cols-3 gap-2">
+              <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
                 <label className="text-xs font-semibold text-foreground-500">Séries
                   <CampoSeries valor={x.series} nome={x.nome} classe={campo} mudar={(n) => mudarEx(j, { series: n })} />
                 </label>
                 <label className="text-xs font-semibold text-foreground-500">Repetições
-                  <input value={x.reps} onChange={(e) => mudarEx(j, { reps: e.target.value })} maxLength={12} placeholder="8–12" className={`${campo} mt-0.5`} aria-label={`Repetições de ${x.nome}`} />
+                  <input value={x.reps} onChange={(e) => mudarEx(j, { reps: e.target.value })} maxLength={20} placeholder="8–12" list="sugestoes-reps" className={`${campo} mt-0.5`} aria-label={`Repetições de ${x.nome}`} data-testid="campo-reps" />
                 </label>
                 <label className="text-xs font-semibold text-foreground-500">Descanso
-                  <select value={x.descanso} onChange={(e) => mudarEx(j, { descanso: Number(e.target.value) })} className={`${campo} mt-0.5`} aria-label={`Descanso de ${x.nome}`}>
-                    {[...new Set([...DESCANSOS, x.descanso])].sort((a, b) => a - b).map((s) => <option key={s} value={s}>{fmtDescanso(s)}</option>)}
-                  </select>
+                  <CampoDescanso valor={x.descanso} nome={x.nome} classe={campo} mudar={(n) => mudarEx(j, { descanso: n })} />
                 </label>
               </div>
               <Ajustes inicial={!!(x.carga || x.obs || x.tecnica || x.cadencia || x.biset)}>
@@ -203,14 +236,22 @@ export default function FichaEditor({ nomeAluno, respostas, inicial, salvando, o
           ))}
         </ol>
         {d.exercicios.length < 15 && (
-          <button type="button" onClick={() => setEscolhendo(true)} className="mt-3 w-full rounded-xl border border-dashed border-primary-300 px-4 py-2.5 text-sm font-semibold text-primary-700">
-            <i className="ri-add-line mr-1"></i>Adicionar exercício
-          </button>
+          <div className="mt-3 space-y-2">
+            <button type="button" onClick={() => setEscolhendo('')} className="w-full rounded-xl border border-dashed border-primary-300 px-4 py-2.5 text-sm font-semibold text-primary-700">
+              <i className="ri-add-line mr-1"></i>Adicionar exercício
+            </button>
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => setEscolhendo('abdomen')} className="rounded-xl border border-background-200 px-3 py-2 text-xs font-semibold text-foreground-700" data-testid="ficha-add-abdomen"><i className="ri-focus-3-line mr-1 text-primary-600"></i>+ Abdômen</button>
+              <button type="button" onClick={() => setEscolhendo('cardio')} className="rounded-xl border border-background-200 px-3 py-2 text-xs font-semibold text-foreground-700" data-testid="ficha-add-cardio"><i className="ri-riding-line mr-1 text-primary-600"></i>+ Cardio</button>
+            </div>
+          </div>
         )}
       </div>
 
-      {escolhendo && (
+      <datalist id="sugestoes-reps">{SUGESTOES_REPS.map((r) => <option key={r} value={r} />)}</datalist>
+      {escolhendo !== false && (
         <EscolherExercicio
+          grupoInicial={escolhendo}
           jaNoTreino={d.exercicios.map((x) => x.id)}
           onFechar={() => setEscolhendo(false)}
           onEscolher={(x) => { mudarDia((y) => ({ ...y, exercicios: [...y.exercicios, x] })); setAberto(d.exercicios.length); setEscolhendo(false); }}
@@ -265,12 +306,19 @@ function Ajustes({ inicial, children }: { inicial: boolean; children: ReactNode 
   );
 }
 
-function EscolherExercicio({ jaNoTreino, onEscolher, onFechar, onVideo }: { jaNoTreino: string[]; onEscolher: (x: ExercicioCoach) => void; onFechar: () => void; onVideo: (v: { id: string; nome: string }) => void }) {
+function EscolherExercicio({ grupoInicial = '', jaNoTreino, onEscolher, onFechar, onVideo }: { grupoInicial?: Grupo | 'cardio' | ''; jaNoTreino: string[]; onEscolher: (x: ExercicioCoach) => void; onFechar: () => void; onVideo: (v: { id: string; nome: string }) => void }) {
   const [busca, setBusca] = useState('');
-  const [grupo, setGrupo] = useState<Grupo | ''>('');
+  const [grupo, setGrupo] = useState<Grupo | 'cardio' | ''>(grupoInicial);
   const [ouvindo, setOuvindo] = useState(false);
   const pedido = useMemo(() => lerPedido(busca), [busca]);
-  const lista = useMemo(() => buscarExercicios(pedido.busca, grupo), [pedido.busca, grupo]);
+  const lista = useMemo(() => (grupo === 'cardio' ? [] : buscarExercicios(pedido.busca, grupo)), [pedido.busca, grupo]);
+  // Cardio: lista própria (esteira, bike, escada...), também achada pela busca sem grupo.
+  const cardios = useMemo(() => {
+    if (grupo && grupo !== 'cardio') return [];
+    const q = semAcento(pedido.busca.trim());
+    if (!q) return grupo === 'cardio' ? CARDIO_FICHA : [];
+    return CARDIO_FICHA.filter((c) => semAcento(c.nome).includes(q) || q.includes('cardio'));
+  }, [pedido.busca, grupo]);
   // Exercícios que o coach criou aparecem primeiro, marcados como "seu".
   const [meus, setMeus] = useState<MeuExercicio[]>([]);
   useEffect(() => { void listarMeus().then(setMeus); }, []);
@@ -313,6 +361,7 @@ function EscolherExercicio({ jaNoTreino, onEscolher, onFechar, onVideo }: { jaNo
         <div className="mt-2 flex gap-1.5 overflow-x-auto pb-1">
           <button type="button" onClick={() => setGrupo('')} className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${!grupo ? 'bg-primary-500 text-background-50' : 'bg-background-100 text-foreground-700'}`}>Todos</button>
           {GRUPOS.map((g) => <button key={g.id} type="button" onClick={() => setGrupo(g.id)} className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${grupo === g.id ? 'bg-primary-500 text-background-50' : 'bg-background-100 text-foreground-700'}`} data-testid="escolher-grupo">{g.nome} <span className="opacity-70">{contarPorGrupo(g.id)}</span></button>)}
+          <button type="button" onClick={() => setGrupo('cardio')} className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${grupo === 'cardio' ? 'bg-primary-500 text-background-50' : 'bg-background-100 text-foreground-700'}`} data-testid="escolher-grupo">Cardio <span className="opacity-70">{CARDIO_FICHA.length}</span></button>
         </div>
         {temDetalhes && (
           <p className="mt-1 rounded-lg bg-primary-50 px-3 py-1.5 text-xs font-semibold text-primary-700" data-testid="escolher-detalhes">
@@ -329,6 +378,14 @@ function EscolherExercicio({ jaNoTreino, onEscolher, onFechar, onVideo }: { jaNo
               </button>
             </li>
           ))}
+          {cardios.map((x) => (
+            <li key={x.id}>
+              <button type="button" onClick={() => onEscolher({ ...novoExercicio(x.id, x.nome), grupo: 'cardio', series: 1, reps: '20 min', descanso: 0, ...detalhes })} className="flex w-full items-center justify-between rounded-xl border border-background-200 px-3 py-2.5 text-left text-sm hover:border-primary-300" data-testid="escolher-cardio">
+                <span><span className="font-medium text-foreground-900">{x.nome}</span><span className="block text-xs text-foreground-500">Cardio · tempo livre{jaNoTreino.includes(x.id) ? ' · já está no treino' : ''}</span></span>
+                <i className="ri-add-circle-line text-lg text-primary-500"></i>
+              </button>
+            </li>
+          ))}
           {lista.map((x) => (
             <li key={x.id} className="flex items-stretch gap-1.5">
               <button type="button" onClick={() => onVideo({ id: x.id, nome: x.nome })} aria-label={`Vídeo de ${x.nome}`} className="shrink-0 rounded-xl border border-background-200 px-2.5 text-primary-600 hover:border-primary-300" data-testid="escolher-assistir"><i className="ri-play-circle-line text-xl"></i></button>
@@ -338,11 +395,11 @@ function EscolherExercicio({ jaNoTreino, onEscolher, onFechar, onVideo }: { jaNo
               </button>
             </li>
           ))}
-          {!lista.length && !meusAchados.length && <li className="rounded-xl bg-background-100 px-3 py-2 text-sm text-foreground-600">Nenhum exercício com esse nome na biblioteca.</li>}
+          {!lista.length && !meusAchados.length && !cardios.length && <li className="rounded-xl bg-background-100 px-3 py-2 text-sm text-foreground-600">Nenhum exercício com esse nome na biblioteca.</li>}
           {proprio.length >= 3 && !meusAchados.some((m) => m.id === idDoNome(proprio)) && (
             <li>
               <button type="button" disabled={criando} onClick={() => void usarProprio(proprio)} className="w-full rounded-xl border border-dashed border-primary-300 px-3 py-2.5 text-left text-sm font-semibold text-primary-700" data-testid="escolher-proprio">
-                <i className="ri-add-line mr-1"></i>Criar “{proprio}” (seu exercício{grupo ? `, ${GRUPOS.find((g) => g.id === grupo)?.nome}` : ''})
+                <i className="ri-add-line mr-1"></i>Criar “{proprio}” (seu exercício{grupo ? `, ${grupo === 'cardio' ? 'Cardio' : GRUPOS.find((g) => g.id === grupo)?.nome}` : ''})
               </button>
               <p className="mt-1 text-xs text-foreground-500">Fica em “Meus exercícios”. Depois toque em “Vídeo do exercício” para gravar, mandar vídeo ou foto, ou colar um link do YouTube. Seus alunos veem.</p>
             </li>

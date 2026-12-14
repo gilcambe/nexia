@@ -134,9 +134,13 @@ export default function Home() {
 
       {/* Atalhos discretos para o que saiu da tela (nada some). */}
       <nav className="mt-auto flex flex-wrap justify-center gap-2 pt-1" aria-label="Mais atalhos" data-testid="ir-ferramentas">
+        {/* Loja em destaque (dono, 14/12/2026: "ícone da loja mais chamativo"): cor forte, sombra e selo pulsando. */}
+        <Link to="/ferramentas/loja" data-testid="home-loja" className="relative inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#ff8a00] to-[#e5246b] px-3.5 py-1.5 text-xs font-bold text-white shadow-md shadow-[#e5246b]/30 active:scale-95">
+          <i className="ri-shopping-bag-3-fill text-base"></i>Loja
+          <span className="absolute -right-0.5 -top-0.5 flex h-2.5 w-2.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-yellow-300 opacity-75"></span><span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-yellow-300"></span></span>
+        </Link>
         <Link to="/ferramentas" className="rounded-full border border-background-200 bg-background-50 px-3 py-1.5 text-xs font-semibold text-foreground-700"><i className="ri-apps-2-line mr-1"></i>Ferramentas</Link>
         <Link to="/ferramentas?aba=mais" className="rounded-full border border-background-200 bg-background-50 px-3 py-1.5 text-xs font-semibold text-foreground-700"><i className="ri-user-add-line mr-1"></i>Convidar</Link>
-        <Link to="/ferramentas/loja" className="rounded-full border border-background-200 bg-background-50 px-3 py-1.5 text-xs font-semibold text-foreground-700"><i className="ri-store-2-line mr-1"></i>Loja</Link>
       </nav>
     </div>
   );
