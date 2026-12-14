@@ -3,7 +3,14 @@
 import { useEffect, useState } from 'react';
 import { chatApi } from '../chat';
 
-export interface FotoLoja { imagem: string; link: string; preco: number | null }
+export interface FotoLoja { imagem: string; link: string; preco: number | null; precoAntes?: number; desconto?: number }
+
+// Quanto o preço caiu desde a última leitura do robô (mesmo produto). 0 = não caiu.
+export function quantoCaiu(f?: FotoLoja): number {
+  if (!f || !f.preco || !f.precoAntes || f.precoAntes <= f.preco) return 0;
+  return Math.round((1 - f.preco / f.precoAntes) * 100);
+}
+export const reais = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 type Mapa = Record<string, FotoLoja>;
 
 let pedido: Promise<Mapa> | null = null;

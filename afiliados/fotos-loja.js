@@ -44,6 +44,16 @@ async function comNovaTentativa(fn, pausa) {
 const https = (u) => (typeof u === 'string' && /^https:\/\//.test(u) ? u : '');
 
 // prazo: para sozinho antes do limite do Actions (a API da Shopee às vezes demora); grava a cada foto achada.
+// Preço que caiu (aviso nos itens salvos): só compara o MESMO produto (mesmo título); outro produto não conta.
+function novoItem(velho, p, agora) {
+  const titulo = String(p.titulo).slice(0, 120);
+  const preco = Number(p.preco) > 0 ? Number(p.preco) : null;
+  const mesmo = velho && velho.titulo === titulo;
+  const precoAntes = mesmo && velho.preco && preco && velho.preco !== preco ? velho.preco : (mesmo ? velho.precoAntes || null : null);
+  const desconto = Number(p.desconto) > 0 && Number(p.desconto) < 100 ? Math.round(Number(p.desconto)) : null;
+  return { imagem: https(p.imagem), link: https(p.link), preco, precoAntes, desconto, titulo, em: new Date(agora).toISOString() };
+}
+
 // Busca mais curta para quando a busca completa não acha nada: sem números/medidas, no máximo 3 palavras.
 function buscaCurta(t) {
   const p = String(t).split(/\s+/).filter((w) => w && !/\d/.test(w) && !/^(de|da|do|com|para|e)$/i.test(w));
@@ -79,7 +89,7 @@ async function rodar({ dados, shopee, agora = Date.now(), pausa = 1000, log = co
         let p = await achar(t);
         const curta = buscaCurta(t);
         if (!p && curta) p = await achar(curta);
-        if (p) { itens[t] = { imagem: https(p.imagem), link: https(p.link), preco: p.preco || null, titulo: String(p.titulo).slice(0, 120), em: new Date(agora).toISOString() }; ok++; gravar(); }
+        if (p) { itens[t] = novoItem(itens[t], p, agora); ok++; gravar(); }
         else falhas++;
       } catch (e) {
         falhas++;
@@ -105,4 +115,4 @@ if (require.main === module) {
     .catch((e) => { console.log(`Falhou: ${e && e.codigo ? e.codigo : 'erro'}`); process.exit(1); });
 }
 
-module.exports = { termosDoCatalogo, escolherTermos, rodar, buscaCurta };
+module.exports = { termosDoCatalogo, escolherTermos, rodar, buscaCurta, novoItem };

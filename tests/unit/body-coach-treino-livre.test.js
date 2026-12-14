@@ -41,7 +41,7 @@ test('ficha do coach: repetições até 20 letras, descanso livre, + Abdômen e 
 test('cardio por foto sempre na parte do treino', () => {
   const pag = ler('apps/body-coach/src/pages/workout/page.tsx');
   assert.ok((pag.match(/data-testid="treino-cardio-foto"/g) || []).length >= 2);
-  assert.match(pag, /<AtalhoCardio \/>\s*<PreTreino\b/);
+  assert.match(pag, /<AtalhoCardio( onRepetir=\{[^\n]*\})? \/>\s*<PreTreino\b/);
   assert.match(pag, /<AtalhoCardio \/>\s*<PreTreinoCoach\b/);
 });
 

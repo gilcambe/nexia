@@ -30,6 +30,7 @@ import ExercicioExtra, { type ModoExtra } from './components/ExercicioExtra';
 import { adicionarDepois, notaDoExtra, novoExtra, textoExtra, trocarPorLivre, type Extra } from '@/lib/exercicioLivre';
 import DescansoTimer from './components/DescansoTimer';
 import { CardioEntry } from './components/CardioEntry';
+import PremiumFimTreino from './components/PremiumFimTreino';
 import type { CardioAtividade } from '@/lib/cardioDoTexto';
 import { useCoach } from '@/components/feature/CoachContext';
 import { anotarDoTexto, resumoSeries, setTreinoAtivo } from '@/lib/treinoAtivo';
@@ -132,7 +133,7 @@ export default function Workout() {
   if (!respostas) return <WorkoutEmpty estado="no-plan" />;
   if (!treino) {
     return (<>
-      <AtalhoCardio />
+      <AtalhoCardio onRepetir={(s) => { setOrigem({ tipo: 'livre' }); setTreino({ sessao: s, avisos: [], lesoes: [] }); }} />
       <PreTreino
         respostas={respostas}
         divisaoInicial={ficha?.divisao}
@@ -170,9 +171,27 @@ function ContinuarTreino({ t, onContinuar, onDescartar }: { t: TreinoAndamento; 
 }
 
 // Cardio por foto a um toque em qualquer momento da parte de treino (dono, 14/12/2026).
-function AtalhoCardio() {
+// Repetir o último treino com um toque (14/12/2026): guarda a sessão feita neste celular.
+const chaveUltimo = (uid: string) => `bc_ultimo_treino_${uid}`;
+function guardarUltimoTreino(uid: string, s: Session) {
+  try { localStorage.setItem(chaveUltimo(uid), JSON.stringify({ ...s, id: s.id, em: Date.now() })); } catch { /* sem armazenamento */ }
+}
+function lerUltimoTreino(uid?: string): (Session & { em?: number }) | null {
+  if (!uid) return null;
+  try { const s = JSON.parse(localStorage.getItem(chaveUltimo(uid)) || 'null'); return s && Array.isArray(s.exercises) && s.exercises.length ? s : null; } catch { return null; }
+}
+
+function AtalhoCardio({ onRepetir }: { onRepetir?: (s: Session) => void } = {}) {
+  const { user } = useAuth();
+  const ultimo = onRepetir ? lerUltimoTreino(user?.id) : null;
   return (
-    <div className="mb-1.5 flex justify-end">
+    <div className="mb-1.5 flex justify-end gap-1.5">
+      {ultimo && onRepetir && (
+        <button type="button" onClick={() => onRepetir({ ...ultimo, id: `${ultimo.id}-r${Date.now().toString(36)}` })} data-testid="repetir-treino"
+          className="inline-flex min-w-0 items-center gap-1 rounded-full border border-primary-300 bg-primary-50 px-2.5 py-1 text-xs font-semibold text-primary-800">
+          <i className="ri-repeat-line"></i><span className="truncate">Repetir: {ultimo.title}</span>
+        </button>
+      )}
       <Link to="/ferramentas/cardio" data-testid="treino-cardio-foto" className="inline-flex items-center gap-1 rounded-full border border-accent-300 bg-accent-50 px-2.5 py-1 text-xs font-semibold text-accent-800">
         <i className="ri-camera-line"></i>Cardio por foto
       </Link>
@@ -1049,6 +1068,7 @@ function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSes
                 const key = `bc_workouts_${user.id}`;
                 const list = JSON.parse(localStorage.getItem(key) || '[]');
                 localStorage.setItem(key, JSON.stringify([...(Array.isArray(list) ? list : []), w]));
+                guardarUltimoTreino(user.id, session);
               } catch {
                 // Sem armazenamento local: fica só no Firebase.
               }
@@ -1171,6 +1191,7 @@ function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSes
             )}
             {cartao && <div className="mx-auto mt-3 max-w-xs"><CompartilharCartao dados={cartao} rotulo="Cartão com os números" /></div>}
             {cartao && <PostarNoFeed cartao={cartao} />}
+            <PremiumFimTreino />
             <ProdutosFimTreino />
             <button
               onClick={() => navigate('/')}

@@ -14,7 +14,7 @@ import CicloCard from './components/CicloCard';
 import MenopausaCard from './components/MenopausaCard';
 import ConviteCoach from './components/ConviteCoach';
 import { definirLetra, letraGuardada, TAMANHOS } from '@/lib/letra';
-import { definirTema, temaGuardado, TEMAS } from '@/lib/tema';
+import { CORES, corGuardada, definirCor, definirTema, temaGuardado, TEMAS } from '@/lib/tema';
 import { confirmar } from '../../lib/dialogo';
 import Abas, { useAba } from '@/components/base/Abas';
 
@@ -50,6 +50,22 @@ function ModoEscuro() {
             className={`min-h-[36px] rounded-xl border-2 px-1 py-0.5 text-[11px] font-semibold leading-tight ${atual === t.id ? 'border-primary-500 bg-primary-50 text-primary-800' : 'border-background-200 text-foreground-700'}`}>
             <i className={`${t.icone} mr-0.5`}></i>{t.nome}
           </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// Cor de destaque do app (14/12/2026): cada pessoa escolhe a sua, neste celular.
+function CorDoApp() {
+  const [atual, setAtual] = useState(corGuardada);
+  return (
+    <div className="flex items-center gap-2">
+      <span className="w-14 shrink-0 text-xs font-semibold text-foreground-700">Destaque</span>
+      <div className="flex flex-1 justify-between gap-1" role="radiogroup" aria-label="Cor do app" data-testid="cor-app">
+        {CORES.map((c) => (
+          <button key={c.id} type="button" role="radio" aria-checked={atual === c.id} aria-label={c.nome} title={c.nome} onClick={() => { definirCor(c.id); setAtual(c.id); }}
+            className={`h-8 w-8 rounded-full border-2 ${atual === c.id ? 'border-foreground-900 ring-2 ring-offset-1 ring-foreground-400' : 'border-transparent'}`} style={{ backgroundColor: c.amostra }} />
         ))}
       </div>
     </div>
@@ -267,6 +283,7 @@ export default function Profile() {
         <h2 className="font-heading text-sm font-semibold text-foreground-950"><i className="ri-contrast-2-line mr-1 text-primary-500"></i>Tela</h2>
         <TamanhoDaLetra />
         <ModoEscuro />
+        <CorDoApp />
       </Card>
       <ConviteCoach />
       {/* privacy */}

@@ -57,6 +57,8 @@ const Hyrox = carregar(() => import('./Hyrox'));
 const IdadeCorpo = carregar(() => import('./IdadeCorpo'));
 const Personais = carregar(() => import('./Personais'));
 const AulaAoVivo = carregar(() => import('./AulaAoVivo'));
+const Desafio7 = carregar(() => import('./Desafio7'));
+const AudiosGuiados = carregar(() => import('./AudiosGuiados'));
 
 // Ferramentas extras do Body Coach, todas grátis e feitas no próprio aparelho.
 export const FERRAMENTAS = [
@@ -87,6 +89,8 @@ export const FERRAMENTAS = [
   { id: 'viagem', grupo: 'Treino', nome: 'Modo viagem', desc: 'Treino no hotel com o tempo e o que tiver, guiado por voz', icone: 'ri-suitcase-3-line', el: ModoViagem },
   { id: 'mapa', grupo: 'Treino', nome: 'Onde treinar perto', desc: 'Academias, parques, pistas e aparelhos ao ar livre', icone: 'ri-map-2-line', el: Mapa },
   { id: 'calculadoras', grupo: 'Treino', nome: 'Calculadoras', desc: '1RM, anilhas, zonas cardíacas, ritmo, gasto e água', icone: 'ri-calculator-line', el: Calculadoras },
+  { id: 'audios', grupo: 'Treino', nome: 'Áudios guiados', desc: 'Aquecimento, alongamento, respiração, dormir e motivação, com a voz do coach que você escolher', icone: 'ri-headphone-line', el: AudiosGuiados },
+  { id: 'desafio7', grupo: 'Treino', nome: 'Desafio 7 dias', desc: 'Abdômen, passos, água ou cardio: 1 tarefa por dia e cartão para os Stories (grátis)', icone: 'ri-calendar-check-line', el: Desafio7 },
   { id: 'desafio30', grupo: 'Treino', nome: 'Desafio 30 dias', desc: 'Uma tarefa por dia, sequência e certificado para postar (Premium)', icone: 'ri-fire-line', el: Desafio30 },
   { id: 'resumo', grupo: 'Evolução', nome: 'Resumo da semana', desc: 'Sequência, prontidão, último treino, peso e relatório semanal', icone: 'ri-dashboard-line', el: Resumo },
   { id: 'evolucao-carga', grupo: 'Evolução', nome: 'Evolução de carga', desc: 'Gráfico e recordes de cada exercício', icone: 'ri-line-chart-line', el: EvolucaoCarga },
@@ -121,11 +125,11 @@ export const MAIS_TELAS = [
 // Sessão Treinos (dono, 14/12/2026): treinos guiados por categoria, cada uma com um toque.
 const ICONE_CATEGORIA: Record<string, string> = {
   HIIT: 'ri-flashlight-line', Abdômen: 'ri-focus-3-line', Alongamento: 'ri-body-scan-line', Yoga: 'ri-mental-health-line',
-  Mobilidade: 'ri-refresh-line', 'Em casa': 'ri-home-heart-line', Cardio: 'ri-riding-line', Corrida: 'ri-run-line',
+  Mobilidade: 'ri-refresh-line', 'Em casa': 'ri-home-heart-line', Cardio: 'ri-riding-line', Corrida: 'ri-run-line', Meus: 'ri-edit-box-line',
   Hyrox: 'ri-fire-line', '60+': 'ri-walk-line', Gestante: 'ri-parent-line', Recomeço: 'ri-seedling-line', Sentado: 'ri-wheelchair-line', Luta: 'ri-boxing-line',
 };
 // Ferramentas que são treinos completos ficam na sessão Treinos, junto das categorias.
-const TREINOS_EXTRAS = ['hyrox', 'desafio30', 'viagem', 'periodizacao', 'dupla'];
+const TREINOS_EXTRAS = ['audios', 'hyrox', 'desafio7', 'desafio30', 'viagem', 'periodizacao', 'dupla'];
 
 const ABAS_FERRAMENTAS = [
   { id: 'treinos', label: 'Treinos' },
@@ -176,14 +180,14 @@ export default function Ferramentas() {
       {aba === 'treino' && <div className="space-y-2"><RecuperacaoCard /><NuncaFalhe /></div>}
       {aba === 'treinos' && (
         <ul className="grid grid-cols-3 gap-2" data-testid="categorias-treinos">
-          {[...CATEGORIAS_PRONTOS, 'Corrida'].filter((c) => c !== 'Gestante' || mulher).map((c) => {
-            const n = c === 'Corrida' ? 0 : TREINOS_PRONTOS.filter((t) => t.categoria === c).length;
+          {['Meus', ...CATEGORIAS_PRONTOS, 'Corrida'].filter((c) => c !== 'Gestante' || mulher).map((c) => {
+            const n = c === 'Corrida' || c === 'Meus' ? 0 : TREINOS_PRONTOS.filter((t) => t.categoria === c).length;
             return (
               <li key={c}>
                 <Link to={`/ferramentas/treinos-prontos?cat=${encodeURIComponent(c)}`} className="flex h-full flex-col items-center gap-0.5 rounded-xl border border-background-200 bg-background-50 px-1 py-2 text-center active:opacity-70">
                   <i className={`${ICONE_CATEGORIA[c] ?? 'ri-play-circle-line'} text-xl text-primary-600`}></i>
-                  <span className="text-[12px] font-semibold leading-tight text-foreground-900">{c}</span>
-                  <span className="text-[10px] text-foreground-500">{n ? `${n} treino${n > 1 ? 's' : ''}` : 'planos'}</span>
+                  <span className="text-[12px] font-semibold leading-tight text-foreground-900">{c === 'Meus' ? 'Meus treinos' : c}</span>
+                  <span className="text-[10px] text-foreground-500">{c === 'Meus' ? 'monte o seu' : n ? `${n} treino${n > 1 ? 's' : ''}` : 'planos'}</span>
                 </Link>
               </li>
             );
