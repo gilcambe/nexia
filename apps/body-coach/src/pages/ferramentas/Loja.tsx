@@ -1,3 +1,4 @@
+import { verAcesso, type Acesso } from '@/lib/acesso';
 import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/components/feature/AuthContext';
 import { interpretMarker } from '@/pages/exams/components/markerRules';
@@ -188,6 +189,20 @@ function SalvosECoach() {
 
 const semAcento = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
+// Patrocínio (só quando o dono liga no admin): sempre escrito "Patrocinado", link marcado como sponsored.
+function Patrocinado() {
+  const [p, setP] = useState<Acesso['patrocinio'] | null>(null);
+  useEffect(() => { let vivo = true; verAcesso().then((a) => { if (vivo) setP(a.patrocinio ?? null); }).catch(() => {}); return () => { vivo = false; }; }, []);
+  if (!p) return null;
+  return (
+    <a href={p.link} target="_blank" rel="noopener noreferrer sponsored" data-testid="loja-patrocinado" className="block rounded-2xl border border-amber-300 bg-amber-50 p-3">
+      <span className="text-[10px] font-bold uppercase tracking-wide text-amber-700">Patrocinado · {p.marca}</span>
+      {p.texto && <span className="mt-0.5 block text-sm font-semibold text-foreground-900">{p.texto}</span>}
+      <span className="mt-1 inline-block text-xs font-semibold text-amber-800 underline">Ver oferta</span>
+    </a>
+  );
+}
+
 export default function Loja() {
   const { profile } = useAuth();
   const ob = (profile?.onboarding ?? {}) as Record<string, unknown>;
@@ -240,7 +255,7 @@ export default function Loja() {
       </div>
 
       <Paginas chave={parte + cat}>
-      {parte === 'ofertas' && <OfertasDoDia />}
+      {parte === 'ofertas' && <><Patrocinado /><OfertasDoDia /></>}
 
       {parte === 'kits' && <Kits />}
 

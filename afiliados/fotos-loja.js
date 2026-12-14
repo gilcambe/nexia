@@ -61,6 +61,18 @@ function buscaCurta(t) {
   return c && c !== t ? c : '';
 }
 
+// Ordem das tentativas: a busca completa, a curta (3 palavras) e, por fim, 2 palavras.
+// Nunca 1 palavra só nem começo genérico ("livro", "kit"...): traria produto que não é o do catálogo.
+const GENERICAS = /^(livro|kit|bola|barra|faixa|rolo|caixa|tapete|banda|prancha|paralelas?|despertador|vale|shot|creme|marreta|carrinho|halter|pochete|timer|chinelo|sapatilha|polaina|coleira|espaldar)$/i;
+function buscasDe(t) {
+  const out = [t];
+  const c = buscaCurta(t);
+  if (c) out.push(c);
+  const p = String(c || t).split(/\s+/);
+  if (p.length > 2) out.push(p.slice(0, 2).join(' '));
+  return [...new Set(out)].filter((q) => q.split(/\s+/).length > 1 || !GENERICAS.test(q));
+}
+
 // Dono 14/12/2026: "sempre mostre a imagem". Rodada longa (o agendamento do GitHub falha muito), 3 buscas ao mesmo tempo.
 async function rodar({ dados, shopee, agora = Date.now(), pausa = 1000, log = console.log, prazo = 45 * 60 * 1000, relogio = Date.now, juntos = 3 }) {
   const inicio = relogio();
@@ -86,9 +98,8 @@ async function rodar({ dados, shopee, agora = Date.now(), pausa = 1000, log = co
       if (relogio() - inicio > prazo) { prazoAcabou = true; return; }
       const t = fila[proximo++];
       try {
-        let p = await achar(t);
-        const curta = buscaCurta(t);
-        if (!p && curta) p = await achar(curta);
+        let p = null;
+        for (const q of buscasDe(t)) { p = await achar(q); if (p) break; }
         if (p) { itens[t] = novoItem(itens[t], p, agora); ok++; gravar(); }
         else falhas++;
       } catch (e) {
@@ -115,4 +126,4 @@ if (require.main === module) {
     .catch((e) => { console.log(`Falhou: ${e && e.codigo ? e.codigo : 'erro'}`); process.exit(1); });
 }
 
-module.exports = { termosDoCatalogo, escolherTermos, rodar, buscaCurta, novoItem };
+module.exports = { termosDoCatalogo, escolherTermos, rodar, buscaCurta, buscasDe, novoItem };
