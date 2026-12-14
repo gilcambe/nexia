@@ -12,7 +12,7 @@ const { criarShopee } = require('./lib/shopee');
 
 const RAIZ = path.join(__dirname, '..', 'apps', 'body-coach', 'src', 'lib', 'ferramentas');
 const ARQUIVOS = ['loja.ts', 'lojaCatalogo.ts', 'lojaCatalogo2.ts', 'lojaDestaques.ts'];
-const POR_RODADA = 150;
+const POR_RODADA = 1000; // todos os termos; o prazo da rodada é que limita
 const VALIDADE = 7 * 24 * 3600 * 1000; // foto/preço com mais de 7 dias é buscada de novo
 
 /** Termos de busca escritos no catálogo: `busca: '...'` e o 2º texto de `['Nome', 'busca', ...]`. */
@@ -44,7 +44,15 @@ async function comNovaTentativa(fn, pausa) {
 const https = (u) => (typeof u === 'string' && /^https:\/\//.test(u) ? u : '');
 
 // prazo: para sozinho antes do limite do Actions (a API da Shopee às vezes demora); grava a cada foto achada.
-async function rodar({ dados, shopee, agora = Date.now(), pausa = 1000, log = console.log, prazo = 12 * 60 * 1000, relogio = Date.now }) {
+// Busca mais curta para quando a busca completa não acha nada: sem números/medidas, no máximo 3 palavras.
+function buscaCurta(t) {
+  const p = String(t).split(/\s+/).filter((w) => w && !/\d/.test(w) && !/^(de|da|do|com|para|e)$/i.test(w));
+  const c = p.slice(0, 3).join(' ');
+  return c && c !== t ? c : '';
+}
+
+// Dono 14/12/2026: "sempre mostre a imagem". Rodada longa (o agendamento do GitHub falha muito), 3 buscas ao mesmo tempo.
+async function rodar({ dados, shopee, agora = Date.now(), pausa = 1000, log = console.log, prazo = 45 * 60 * 1000, relogio = Date.now, juntos = 3 }) {
   const inicio = relogio();
   const arq = path.join(dados, 'fotos-loja.json');
   let atual = { itens: {} };
@@ -57,21 +65,32 @@ async function rodar({ dados, shopee, agora = Date.now(), pausa = 1000, log = co
   let ok = 0, falhas = 0;
   fs.mkdirSync(dados, { recursive: true });
   const gravar = () => fs.writeFileSync(arq, JSON.stringify({ atualizado: new Date(agora).toISOString(), itens }, null, 1) + '\n');
-  for (const t of fila) {
-    if (relogio() - inicio > prazo) { log('Prazo da rodada acabou; o resto fica para a próxima.'); break; }
-    try {
-      const [p] = await comNovaTentativa(() => shopee.buscar({ palavra: t, ordem: 2, limite: 1 }), pausa);
-      const imagem = p && https(p.imagem);
-      const link = p && https(p.link);
-      if (imagem && link) { itens[t] = { imagem, link, preco: p.preco || null, titulo: String(p.titulo).slice(0, 120), em: new Date(agora).toISOString() }; ok++; gravar(); }
-      else falhas++;
-    } catch (e) {
-      falhas++;
-      if (e && e.codigo === 'SEM_CHAVE') throw e;
-      log(`- ${t}: ${e && e.codigo ? e.codigo : 'erro'}`);
+  const achar = async (palavra) => {
+    const [p] = await comNovaTentativa(() => shopee.buscar({ palavra, ordem: 2, limite: 1 }), pausa);
+    return p && https(p.imagem) && https(p.link) ? p : null;
+  };
+  let prazoAcabou = false;
+  let proximo = 0;
+  const trabalhador = async () => {
+    while (proximo < fila.length) {
+      if (relogio() - inicio > prazo) { prazoAcabou = true; return; }
+      const t = fila[proximo++];
+      try {
+        let p = await achar(t);
+        const curta = buscaCurta(t);
+        if (!p && curta) p = await achar(curta);
+        if (p) { itens[t] = { imagem: https(p.imagem), link: https(p.link), preco: p.preco || null, titulo: String(p.titulo).slice(0, 120), em: new Date(agora).toISOString() }; ok++; gravar(); }
+        else falhas++;
+      } catch (e) {
+        falhas++;
+        if (e && e.codigo === 'SEM_CHAVE') throw e;
+        log(`- ${t}: ${e && e.codigo ? e.codigo : 'erro'}`);
+      }
+      if (pausa) await new Promise((r) => setTimeout(r, pausa));
     }
-    if (pausa) await new Promise((r) => setTimeout(r, pausa));
-  }
+  };
+  await Promise.all(Array.from({ length: Math.max(1, juntos) }, trabalhador));
+  if (prazoAcabou) log('Prazo da rodada acabou; o resto fica para a próxima.');
   gravar();
   log(`Fotos da loja: ${termos.length} termos, ${Object.keys(itens).length} com foto; nesta rodada ${ok} ok, ${falhas} sem resultado.`);
   return { termos: termos.length, comFoto: Object.keys(itens).length, ok, falhas };
@@ -86,4 +105,4 @@ if (require.main === module) {
     .catch((e) => { console.log(`Falhou: ${e && e.codigo ? e.codigo : 'erro'}`); process.exit(1); });
 }
 
-module.exports = { termosDoCatalogo, escolherTermos, rodar };
+module.exports = { termosDoCatalogo, escolherTermos, rodar, buscaCurta };

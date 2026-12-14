@@ -25,7 +25,7 @@ test('fotos: rodada grava foto e link de afiliado, sem segredo', async () => {
   const r = await rodar({ dados, shopee, pausa: 0, log: () => {} });
   const j = JSON.parse(fs.readFileSync(path.join(dados, 'fotos-loja.json'), 'utf8'));
   assert.ok(r.termos > 250, 'catálogo inteiro');
-  assert.ok(r.ok > 0 && r.ok <= 150, 'no máximo 150 por rodada');
+  assert.equal(r.ok, r.termos, 'uma rodada cobre a loja inteira (dono: sempre com imagem)');
   assert.equal(j.itens['whey protein concentrado 900g'].link, 'https://s.shopee.com.br/abc');
 });
 
@@ -42,6 +42,7 @@ test('app: cartão mostra foto e botão Shopee quando o robô achou', () => {
   const loja = fs.readFileSync(path.join(__dirname, '../../apps/body-coach/src/pages/ferramentas/Loja.tsx'), 'utf8');
   const chat = fs.readFileSync(path.join(__dirname, '../../netlify/functions/body-coach-chat.js'), 'utf8');
   assert.match(loja, /data-testid="loja-foto"/);
+  assert.match(loja, /data-testid="loja-foto-categoria"/, 'sem foto ainda: imagem da categoria, nunca só o link');
   assert.match(loja, /function BotaoShopee/);
   assert.match(chat, /acao === 'loja_fotos'/);
 });
@@ -52,7 +53,20 @@ test('fotos: erro 10000 da Shopee (pedido rápido demais) tenta de novo', async 
   const shopee = { buscar: async () => { n++; if (n % 2) { const e = new Error('x'); e.codigo = 10000; throw e; } return [{ imagem: 'https://cf.shopee.com.br/file/x', link: 'https://s.shopee.com.br/a', preco: 1, titulo: 't' }]; } };
   const r = await rodar({ dados, shopee, pausa: 0, log: () => {} });
   assert.equal(r.falhas, 0);
-  assert.equal(r.ok, 150);
+  assert.equal(r.ok, r.termos);
+});
+
+test('fotos: sem resultado, tenta de novo com a busca curta', async () => {
+  const { buscaCurta } = require('../../afiliados/fotos-loja.js');
+  assert.equal(buscaCurta('whey protein concentrado 900g'), 'whey protein concentrado');
+  assert.equal(buscaCurta('kettlebell 16kg'), 'kettlebell');
+  assert.equal(buscaCurta('creatina'), '');
+  const dados = fs.mkdtempSync(path.join(os.tmpdir(), 'fotos-'));
+  const pedidos = [];
+  const shopee = { buscar: async ({ palavra }) => { pedidos.push(palavra); return palavra === 'kettlebell' || !/\d/.test(palavra) ? [{ imagem: 'https://cf.shopee.com.br/file/x', link: 'https://s.shopee.com.br/a', preco: 1, titulo: 't' }] : []; } };
+  const r = await rodar({ dados, shopee, pausa: 0, log: () => {} });
+  assert.ok(pedidos.includes('kettlebell 16kg') && pedidos.includes('kettlebell'));
+  assert.equal(r.ok, r.termos, 'busca curta achou os que tinham número');
 });
 
 test('fotos: para no prazo e guarda o que já achou', async () => {
