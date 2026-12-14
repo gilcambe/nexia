@@ -414,6 +414,7 @@ const SCHEMAS = {
       work_branch: t.string({ max: 255, pattern: /^nexia\/[A-Za-z0-9._/-]+$/, patternName: 'work_branch' }),
       pull_request: t.int({ min: 1, max: 100000000 }),
       deployment_id: t.ref('Deployment'),
+      modo_plano: t.bool({ optional: true }),
       review_verdict: t.enum(['approve', 'changes_requested']),
       security_verdict: t.enum(['approve', 'changes_requested']),
       // Rodadas de correção pedidas por Reviewer/Security (ADR-Q-01) e o que pediram por último.
