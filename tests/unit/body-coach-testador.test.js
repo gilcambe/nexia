@@ -57,3 +57,31 @@ test('testador: só o admin vê a lista de testadores', async () => {
   assert.equal(out.testadores[0].email, 'bob@gmail.com');
   assert.equal(out.testadores[0].nome, 'Bob');
 });
+
+test('testador: dias abertos pelo app da Play contam 1x por dia e dão bônus com 10 dias (uma vez)', async () => {
+  const { diaTestador, DIAS_BONUS } = require('../../netlify/functions/body-coach/acesso.js');
+  const db = fakeDb();
+  const t0 = Date.UTC(2026, 11, 1, 15);
+  // abriu pelo app antes de pedir o prêmio: registro sem prêmio
+  let [, r] = await diaTestador(db, 'cai', { email: 'Cai@gmail.com' }, { nome: 'Cai' }, t0);
+  assert.equal(r.dias, 1);
+  assert.equal(db.dados['bc_testadores'].cai.semPremio, true);
+  [, r] = await diaTestador(db, 'cai', {}, null, t0 + 3600000); // mesmo dia
+  assert.equal(r.dias, 1);
+  // ainda pode pedir o prêmio de 30 dias e mantém os dias
+  const [, p] = await executar({ acao: 'acesso_testador' }, 'cai', db, { email: 'cai@gmail.com' });
+  assert.equal(p.jaGanhou, false);
+  assert.deepEqual(db.dados['bc_testadores'].cai.dias.length, 1);
+  const depoisPremio = db.dados['bc_acesso'].cai.pagoAte;
+  for (let i = 1; i < DIAS_BONUS; i++) [, r] = await diaTestador(db, 'cai', {}, null, t0 + i * DIA);
+  assert.equal(r.dias, DIAS_BONUS);
+  assert.equal(r.bonus, true);
+  assert.ok(db.dados['bc_acesso'].cai.pagoAte >= depoisPremio + 29 * DIA);
+  const comBonus = db.dados['bc_acesso'].cai.pagoAte;
+  [, r] = await diaTestador(db, 'cai', {}, null, t0 + 11 * DIA);
+  assert.equal(r.bonus, false);
+  assert.equal(r.jaTemBonus, true);
+  assert.equal(db.dados['bc_acesso'].cai.pagoAte, comBonus);
+  const [, lista] = await acoesAcesso({ acao: 'acesso_testadores' }, 'adm', db, { master: true });
+  assert.equal(lista.testadores[0].dias, 11);
+});

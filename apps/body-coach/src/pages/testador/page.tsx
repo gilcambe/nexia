@@ -47,7 +47,7 @@ export default function Testador() {
       <header className="rounded-2xl bg-primary-500 p-5 text-background-50">
         <i className="ri-android-line text-3xl"></i>
         <h1 className="mt-1 font-heading text-2xl font-bold leading-tight">Seja testador do app Android e ganhe {TESTADOR.diasPremium} dias de Premium</h1>
-        <p className="mt-2 text-sm opacity-90">Leva 2 minutos. Depois, é só ficar com o app instalado por {TESTADOR.diasInstalado} dias.</p>
+        <p className="mt-2 text-sm opacity-90">Leva 2 minutos. Depois, abra o app da Play Store todo dia por {TESTADOR.diasInstalado} dias: com {TESTADOR.diasBonus} dias abertos você ganha mais {TESTADOR.diasPremium} dias de bônus.</p>
       </header>
 
       <ol className="space-y-3">
@@ -69,7 +69,7 @@ export default function Testador() {
 
       <div className="rounded-2xl border border-primary-300 bg-primary-50 p-4">
         {user?.email && <p className="mb-2 text-sm text-foreground-700">Sua conta: <b>{user.email}</b></p>}
-        <p className="mb-3 text-sm text-foreground-700"><i className="ri-time-line mr-1"></i>Fique com o app instalado por {TESTADOR.diasInstalado} dias. Isso ajuda o app a sair na Play Store para todo mundo.</p>
+        <p className="mb-3 text-sm text-foreground-700"><i className="ri-time-line mr-1"></i>Abra pelo app da Play Store (não pelo site) uma vez por dia, por {TESTADOR.diasInstalado} dias. O Google só libera o app para todo mundo se os testadores usarem de verdade.</p>
         <button type="button" onClick={() => void pedir()} disabled={enviando} className="flex min-h-[56px] w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-base font-bold text-white transition hover:bg-emerald-700 disabled:opacity-60" data-testid="testador-premio">
           <i className={ganhou ? 'ri-check-double-line text-xl' : 'ri-gift-line text-xl'}></i>
           {enviando ? 'Enviando...' : ganhou ? 'Prêmio já recebido' : 'Já instalei, quero meu prêmio'}

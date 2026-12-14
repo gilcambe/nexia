@@ -191,14 +191,29 @@ const DIAS_TESTADOR = 30;
 async function virarTestador(db, uid, ctx = {}, eu = null, agora = Date.now()) {
   const ref = db.collection('bc_testadores').doc(uid);
   const ja = (await ref.get()).data?.();
-  if (ja) return [200, { ok: true, jaGanhou: true, em: ja.em || 0 }];
+  if (ja && !ja.semPremio) return [200, { ok: true, jaGanhou: true, em: ja.em || 0 }];
   const email = String(ctx.email || '').trim().toLowerCase();
-  // grava antes de liberar: um segundo clique rápido já encontra o registro
-  await ref.set({ uid, email, nome: (eu && eu.nome) || '', em: agora, dia: diaBR(agora) });
+  // grava antes de liberar: um segundo clique rápido já encontra o registro (mantém os dias já abertos pelo app da Play)
+  await ref.set({ uid, email, nome: (eu && eu.nome) || '', em: agora, dia: diaBR(agora), semPremio: false }, { merge: true });
   const pagoAte = await liberarAcesso(db, uid, DIAS_TESTADOR, agora, { valor: 0 });
   await db.collection('bc_acesso').doc(uid).set({ testador: agora }, { merge: true });
   cache.delete(uid);
   return [200, { ok: true, jaGanhou: false, dias: DIAS_TESTADOR, pagoAte }];
+}
+
+// O Google Play só libera a produção se os testadores USAREM o app nos 14 dias. O app da Play avisa 1x por dia
+// que foi aberto; com DIAS_BONUS dias diferentes a conta ganha mais DIAS_TESTADOR dias de Premium (uma vez).
+const DIAS_BONUS = 10;
+async function diaTestador(db, uid, ctx = {}, eu = null, agora = Date.now()) {
+  const ref = db.collection('bc_testadores').doc(uid);
+  const t = (await ref.get()).data?.() || null;
+  const hoje = diaBR(agora);
+  const dias = [...new Set([...((t && t.dias) || []), hoje])].sort().slice(-60);
+  const novo = t ? {} : { uid, email: String(ctx.email || '').trim().toLowerCase(), nome: (eu && eu.nome) || '', em: agora, dia: hoje, semPremio: true };
+  let bonus = false;
+  if (dias.length >= DIAS_BONUS && !(t && t.bonus)) { await liberarAcesso(db, uid, DIAS_TESTADOR, agora, { valor: 0 }); bonus = true; cache.delete(uid); }
+  await ref.set({ ...novo, dias, ultimo: agora, ...(bonus ? { bonus: agora } : {}) }, { merge: true });
+  return [200, { ok: true, dias: dias.length, meta: DIAS_BONUS, bonus, jaTemBonus: !!(t && t.bonus) || bonus }];
 }
 
 // Ações acesso_*: ver (todos), paguei (todos), lista/liberar/isento/config (só o admin).
@@ -249,6 +264,7 @@ async function acoesAcesso(body, uid, db, ctx = {}, eu = null) {
     return [200, { ok: true }];
   }
   if (acao === 'acesso_testador') return virarTestador(db, uid, ctx, eu);
+  if (acao === 'acesso_testador_dia') return diaTestador(db, uid, ctx, eu);
   if (acao === 'acesso_plano') {
     if (!eu || eu.papel !== 'coach') return [403, { error: 'Só o coach escolhe o plano dos alunos.' }];
     const ref = db.collection('bc_acesso').doc(uid);
@@ -396,7 +412,7 @@ async function acoesAdmin(body, db, ctx) {
   }
   if (acao === 'acesso_testadores') {
     const snap = await db.collection('bc_testadores').orderBy('em', 'desc').limit(200).get();
-    return [200, { testadores: snap.docs.map((d) => { const x = d.data(); return { uid: d.id, email: x.email || '', nome: x.nome || '', em: x.em || 0 }; }) }];
+    return [200, { testadores: snap.docs.map((d) => { const x = d.data(); return { uid: d.id, email: x.email || '', nome: x.nome || '', em: x.em || 0, dias: (x.dias || []).length, ultimo: x.ultimo || 0 }; }) }];
   }
   if (acao === 'dono_resumo') return [200, await resumoDono(db, col)];
   if (acao === 'cupom_criar') {
@@ -460,4 +476,4 @@ async function acoesAdmin(body, db, ctx) {
   return [400, { error: 'Ação desconhecida.' }];
 }
 
-module.exports = { resumoDono, DIAS_TESTADOR, virarTestador, FAIXAS, GRACA_DIAS, acessoDe, liberarAcesso, registrarAparelho, configAcesso, estaBloqueado, acoesAcesso, diaBR, LIVRES, AVISO_DIAS, MAX_APARELHOS };
+module.exports = { resumoDono, DIAS_TESTADOR, DIAS_BONUS, diaTestador, virarTestador, FAIXAS, GRACA_DIAS, acessoDe, liberarAcesso, registrarAparelho, configAcesso, estaBloqueado, acoesAcesso, diaBR, LIVRES, AVISO_DIAS, MAX_APARELHOS };

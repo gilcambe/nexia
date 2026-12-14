@@ -5,29 +5,66 @@ export const TESTADOR = {
   grupo: 'https://groups.google.com/g/nexia-bodycoach-testes',
   ativarTeste: 'https://play.google.com/apps/testing/app.nexia.bodycoach',
   instalar: 'https://play.google.com/store/apps/details?id=app.nexia.bodycoach',
-  convite: 'https://nexiabodycoach.pages.dev/body-coach/testador',
+  convite: 'https://bodycoach.kernex.com.br/body-coach/testador',
   diasPremium: 30,
   diasInstalado: 14,
+  diasBonus: 10,
 };
 
 export const CHAVE_TESTADOR_OK = 'bc_testador_ok';
 const CHAVE_BANNER_FECHADO = 'bc_testador_banner_fechado';
 
+const CHAVE_PLAY = 'bc_aberto_pela_play';
+const CHAVE_DIAS_PLAY = 'bc_play_dias';
+const SETE_DIAS = 7 * 86400000;
+
 const ler = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
-const gravar = (k: string) => { try { localStorage.setItem(k, '1'); } catch { /* ok */ } };
+const gravar = (k: string, v = '1') => { try { localStorage.setItem(k, v); } catch { /* ok */ } };
 
 export const marcarTestadorOk = () => gravar(CHAVE_TESTADOR_OK);
-export const fecharBannerTestador = () => gravar(CHAVE_BANNER_FECHADO);
+// "Agora não" esconde o convite por 7 dias (antes era para sempre e quase ninguém via de novo).
+export const fecharBannerTestador = (agora = Date.now()) => gravar(CHAVE_BANNER_FECHADO, String(agora));
+const fechadoRecente = (agora = Date.now()) => { const v = Number(ler(CHAVE_BANNER_FECHADO)); return v > 1 && agora - v < SETE_DIAS; };
 
-// Banner no Hoje: só no navegador do Android, fora do app instalado, e só para quem ainda não ganhou nem fechou.
-export function mostrarBannerTestador(): boolean {
-  if (typeof navigator === 'undefined' || !/Android/i.test(navigator.userAgent)) return false;
-  try { if (window.matchMedia('(display-mode: standalone)').matches) return false; } catch { /* ok */ }
-  return !ler(CHAVE_TESTADOR_OK) && !ler(CHAVE_BANNER_FECHADO);
+// O app da Play Store (TWA) abre o site com o referrer android-app://app.nexia.bodycoach. Guardado na sessão
+// porque o referrer some ao trocar de tela.
+export function abertoPelaPlay(): boolean {
+  try {
+    if (sessionStorage.getItem(CHAVE_PLAY)) return true;
+    if (typeof document !== 'undefined' && document.referrer.startsWith('android-app://app.nexia.bodycoach')) { sessionStorage.setItem(CHAVE_PLAY, '1'); return true; }
+  } catch { /* ok */ }
+  return false;
+}
+
+const hojeBR = (agora = Date.now()) => new Date(agora - 3 * 3600000).toISOString().slice(0, 10);
+export function diasPlay(): string[] { try { const v = JSON.parse(ler(CHAVE_DIAS_PLAY) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } }
+
+// Uma vez por dia, quando aberto pelo app da Play: guarda o dia e avisa o servidor (que dá o bônus).
+export async function registrarDiaPlay(agora = Date.now()): Promise<DiaTestador | null> {
+  if (!abertoPelaPlay()) return null;
+  const hoje = hojeBR(agora);
+  const dias = diasPlay();
+  if (dias.includes(hoje)) return null;
+  gravar(CHAVE_DIAS_PLAY, JSON.stringify([...dias, hoje].slice(-60)));
+  try { return await chatApi<DiaTestador>({ acao: 'acesso_testador_dia' }); } catch { return null; }
+}
+export interface DiaTestador { ok: boolean; dias: number; meta: number; bonus: boolean; jaTemBonus: boolean }
+
+const ehAndroid = () => typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
+
+// Convite: em todo Android (navegador ou app instalado pelo site), menos no app da Play, para quem ainda não ganhou.
+export function mostrarBannerTestador(agora = Date.now()): boolean {
+  if (!ehAndroid() || abertoPelaPlay()) return false;
+  return !ler(CHAVE_TESTADOR_OK) && !fechadoRecente(agora);
+}
+
+// Quem já ganhou o prêmio mas abre pelo site: lembrar de abrir pelo app da Play (só lá conta para o Google).
+export function lembrarAbrirPelaPlay(): boolean {
+  return ehAndroid() && !abertoPelaPlay() && !!ler(CHAVE_TESTADOR_OK) && diasPlay().length < 14;
 }
 
 export interface PremioTestador { ok: boolean; jaGanhou: boolean; dias?: number; pagoAte?: number; em?: number }
 export const pedirPremioTestador = () => chatApi<PremioTestador>({ acao: 'acesso_testador' });
 
-export interface Testador { uid: string; email: string; nome: string; em: number }
+export interface Testador { uid: string; email: string; nome: string; em: number; dias?: number; ultimo?: number }
 export const listarTestadores = () => chatApi<{ testadores: Testador[] }>({ acao: 'acesso_testadores' });
