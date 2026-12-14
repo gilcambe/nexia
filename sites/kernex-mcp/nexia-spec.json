@@ -1,28 +1,28 @@
 {
   "spec": {
     "kind": "system",
-    "name": "Kernex MCP Connector",
-    "tagline": "Integração única para assistentes de IA acessarem Finance e Body Coach",
+    "name": "Conector MCP Kernex",
+    "tagline": "Integre Finance e Body Coach com assistentes de IA",
     "photo_theme": "technology integration",
-    "description": "Integração única para assistentes de IA acessarem Finance e Body Coach",
+    "description": "Integre Finance e Body Coach com assistentes de IA",
     "folder": "sites/kernex-mcp",
     "fonts": {
-      "heading": "Playfair Display",
+      "heading": "Montserrat",
       "body": "Inter"
     },
     "palette": {
       "primary": "#0066cc",
-      "accent": "#00c2a0",
+      "accent": "#00c853",
       "bg": "#fbfaf7",
       "surface": "#ffffff",
       "text": "#1d2426",
       "muted": "#5d6b6e",
-      "dark": "#2d2d2d"
+      "dark": "#1a1a1a"
     },
     "style": "modern",
     "contact": {
       "whatsapp": "",
-      "phone": "(11) 98765-4321",
+      "phone": "(11) 91234-5678",
       "email": "suporte@kernex.com.br",
       "address": "",
       "city": "",
@@ -45,8 +45,8 @@
     "entities": [
       {
         "key": "finance",
-        "label": "Finance (Prumo)",
-        "singular": "Financeiro",
+        "label": "Financeiro",
+        "singular": "Lançamento Financeiro",
         "fields": [
           {
             "key": "data",
@@ -71,24 +71,25 @@
               "Transporte",
               "Saúde",
               "Lazer",
-              "Renda"
+              "Outros"
             ],
             "required": true
           },
           {
             "key": "valor",
-            "label": "Valor (R$)",
+            "label": "Valor",
             "type": "money",
             "options": [],
             "required": true
           },
           {
-            "key": "tipo",
-            "label": "Tipo",
+            "key": "status",
+            "label": "Status",
             "type": "select",
             "options": [
-              "Despesa",
-              "Receita"
+              "Pendente",
+              "Confirmado",
+              "Concluído"
             ],
             "required": true
           }
@@ -96,31 +97,31 @@
         "sample": [
           {
             "data": "2026-11-01",
-            "descricao": "Supermercado",
+            "descricao": "Compra supermercado",
             "categoria": "Alimentação",
-            "valor": "-320.50",
-            "tipo": "Despesa"
+            "valor": "150.00",
+            "status": "Confirmado"
           },
           {
             "data": "2026-11-03",
-            "descricao": "Salário Mensal",
-            "categoria": "Renda",
-            "valor": "8500.00",
-            "tipo": "Receita"
+            "descricao": "Academia mensal",
+            "categoria": "Saúde",
+            "valor": "120.00",
+            "status": "Pendente"
           },
           {
             "data": "2026-11-05",
-            "descricao": "Gasolina",
+            "descricao": "Passagem de ônibus",
             "categoria": "Transporte",
-            "valor": "-180.75",
-            "tipo": "Despesa"
+            "valor": "4.50",
+            "status": "Concluído"
           },
           {
             "data": "2026-11-07",
-            "descricao": "Consulta médica",
-            "categoria": "Saúde",
-            "valor": "-250.00",
-            "tipo": "Despesa"
+            "descricao": "Cinema",
+            "categoria": "Lazer",
+            "valor": "45.00",
+            "status": "Confirmado"
           }
         ]
       },
@@ -137,15 +138,10 @@
             "required": true
           },
           {
-            "key": "tipo_treino",
-            "label": "Tipo de Treino",
-            "type": "select",
-            "options": [
-              "Cardio",
-              "Musculação",
-              "Flexibilidade",
-              "HIIT"
-            ],
+            "key": "atividade",
+            "label": "Atividade",
+            "type": "text",
+            "options": [],
             "required": true
           },
           {
@@ -173,38 +169,39 @@
         "sample": [
           {
             "data": "2026-11-02",
-            "tipo_treino": "Cardio",
-            "duracao": "45",
-            "calorias": "380",
-            "observacoes": "Corrida ao ar livre"
+            "atividade": "Corrida",
+            "duracao": "30",
+            "calorias": "300",
+            "observacoes": "Boa energia"
           },
           {
             "data": "2026-11-04",
-            "tipo_treino": "Musculação",
-            "duracao": "60",
-            "calorias": "520",
-            "observacoes": "Treino de pernas"
+            "atividade": "Yoga",
+            "duracao": "45",
+            "calorias": "180",
+            "observacoes": "Alongamento profundo"
           },
           {
             "data": "2026-11-06",
-            "tipo_treino": "HIIT",
-            "duracao": "30",
-            "calorias": "300",
-            "observacoes": "Circuito intenso"
+            "atividade": "Treino HIIT",
+            "duracao": "20",
+            "calorias": "250",
+            "observacoes": "Intenso"
           },
           {
             "data": "2026-11-08",
-            "tipo_treino": "Flexibilidade",
-            "duracao": "40",
-            "calorias": "150",
-            "observacoes": "Yoga para relaxamento"
+            "atividade": "Ciclismo",
+            "duracao": "60",
+            "calorias": "600",
+            "observacoes": "Rota ao parque"
           }
         ]
       }
     ],
     "modules": [
       "Finance",
-      "Body Coach"
+      "Body Coach",
+      "OAuth Integration"
     ]
   },
   "media": {}
