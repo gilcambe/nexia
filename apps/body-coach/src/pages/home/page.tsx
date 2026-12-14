@@ -14,6 +14,7 @@ import AgenteDia from './components/AgenteDia';
 import ChegouAcademia from './components/ChegouAcademia';
 
 import AvisoFotos from './components/AvisoFotos';
+import ConviteTestador from './components/ConviteTestador';
 import BaixarApp from '@/components/feature/BaixarApp';
 import { semanaAtual } from '@/lib/semanaTreinos';
 
@@ -115,6 +116,8 @@ export default function Home() {
           a tela mostra só o primeiro que aparecer, na ordem de importância. */}
       <div className="[&>*:not(:first-child)]:hidden" data-testid="aviso-unico">
         <TermoAceite />
+        {/* Teste da Play Store em 2º lugar (dono, 14/12/2026: produção recusada, faltam testadores ativos). */}
+        <ConviteTestador />
         {profile && !profile.onboarding && (
           <Link to="/onboarding" className="flex items-center gap-3 rounded-[20px] border border-primary-200 bg-primary-50 p-3">
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-500 text-lg text-white"><i className="ri-magic-line"></i></span>
