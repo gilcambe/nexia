@@ -173,3 +173,38 @@ test('coach apaga o próprio vídeo (servidor e as duas telas)', async () => {
   assert.match(fs.readFileSync(path.join(__dirname, '../../apps/body-coach/src/pages/coach/Demonstracoes.tsx'), 'utf8'), /data-testid="demo-apagar"/);
   assert.match(fs.readFileSync(path.join(__dirname, '../../apps/body-coach/src/components/feature/VideoDoCoach.tsx'), 'utf8'), /data-testid="demo-coach-apagar"/);
 });
+
+test('vídeo padrão para todos: sem perfil escolhido e sem coach também (dono, 14/12/2026)', async () => {
+  const { executar } = require('../../netlify/functions/body-coach-chat.js');
+  const dados = new Map();
+  const ref = (k) => ({
+    get: async () => ({ exists: dados.has(k), data: () => dados.get(k) }),
+    set: async (v) => { dados.set(k, v); },
+    collection: (c) => ({ doc: (d) => ref(`${k}/${c}/${d}`) }),
+  });
+  const db = { collection: (c) => ({ doc: (d) => ref(`${c}/${d}`) }) };
+  dados.set('bc_video_padrao/abdominal-remador', { video: 'https://www.youtube-nocookie.com/embed/abcdefghijk', titulo: 'T', canal: 'C', em: Date.now() });
+  // sem perfil (antes: 409 e nenhum vídeo)
+  let r = await executar({ acao: 'demo_ver', exercicio: 'abdominal-remador', nome: 'Abdominal remador' }, 'u1', db);
+  assert.equal(r[0], 200, JSON.stringify(r));
+  assert.match(r[1].padrao.video, /abcdefghijk/);
+  // aluno sem coach
+  dados.set('bc_diretorio/u2', { papel: 'aluno' });
+  r = await executar({ acao: 'demo_ver', exercicio: 'abdominal-remador', nome: 'Abdominal remador' }, 'u2', db);
+  assert.equal(r[0], 200, JSON.stringify(r));
+  assert.match(r[1].padrao.video, /abcdefghijk/);
+  assert.ok(require('../../netlify/functions/body-coach/acesso').LIVRES.includes('demo_ver'), 'vídeo não depende do Premium');
+  const tela = fs.readFileSync(path.join(__dirname, '../../apps/body-coach/src/components/feature/VideoDoCoach.tsx'), 'utf8');
+  assert.doesNotMatch(tela, /p === 'nenhum' \|\|/, 'aluno sem coach também pede o vídeo');
+  assert.match(tela, /data-testid="demo-ver-youtube"/, 'sem vídeo: botão para ver no YouTube');
+});
+
+test('treino com tela bloqueada: som mudo com 5 s ou mais e volta sozinho ao treino', () => {
+  const tb = fs.readFileSync(path.join(__dirname, '../../apps/body-coach/src/lib/treinoBloqueado.ts'), 'utf8');
+  const n = Number((tb.match(/const n = (\d+);/) || [])[1]);
+  assert.ok(n / 8000 >= 5, `som mudo precisa de 5 s ou mais (tem ${n / 8000} s)`);
+  const and = fs.readFileSync(path.join(__dirname, '../../apps/body-coach/src/lib/treinoAndamento.ts'), 'utf8');
+  assert.match(and, /export const andamentoRecente/);
+  assert.match(fs.readFileSync(path.join(__dirname, '../../apps/body-coach/src/pages/home/page.tsx'), 'utf8'), /andamentoRecente\(lerAndamento\(user\.id\)\)\) navigate\('\/workout'\)/);
+  assert.match(fs.readFileSync(path.join(__dirname, '../../apps/body-coach/src/pages/workout/page.tsx'), 'utf8'), /andamentoRecente\(andamento\)\) continuar\(andamento\)/);
+});

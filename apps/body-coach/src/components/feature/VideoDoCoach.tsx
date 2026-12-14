@@ -32,7 +32,10 @@ function DemoPadrao({ id, nome, className, yt }: { id: string; nome: string; cla
       </div>
     );
   }
-  return <DemoExecucao id={id} nome={nome} className={className} />;
+  return (<>
+    <DemoExecucao id={id} nome={nome} className={className} />
+    <a href={buscaNaWeb(nome)} target="_blank" rel="noopener noreferrer" className="mt-1.5 flex items-center justify-center gap-1 rounded-lg border border-primary-300 px-3 py-2 text-xs font-semibold text-primary-700" data-testid="demo-ver-youtube"><i className="ri-youtube-line"></i>Ver vídeo da execução no YouTube</a>
+  </>);
 }
 
 // Demonstração do exercício. Se o coach do aluno gravou a própria execução, ela vira a demonstração
@@ -110,7 +113,7 @@ export default function VideoDoCoach({ id, nome, className = '', gravar = true }
     void papelEContatos().then(async ({ papel: p }) => {
       if (!vivo) return;
       setPapel(p);
-      if (p === 'nenhum' || (cache.has(id) && (cache.get(id) || padroes.has(id) || videoLivre(id)))) return;
+      if ((cache.has(id) && (cache.get(id) || padroes.has(id) || videoLivre(id)))) return;
       try {
         // Sem vídeo livre, o servidor já pede ao robô o vídeo padrão do YouTube (pelo nome do exercício).
         const r = await chatApi<{ video: string | null; padrao?: Padrao }>({ acao: 'demo_ver', exercicio: id, nome: videoLivre(id) ? '' : nome });

@@ -13,10 +13,12 @@ export function bloqueadoLigado(): boolean {
 
 export const bloqueadoAtivo = () => !!audio && !audio.paused;
 
-// WAV de 1 s em silêncio (8 kHz, 8 bits), gerado na hora: nada para baixar.
+// WAV de 10 s em silêncio (8 kHz, 8 bits), gerado na hora: nada para baixar.
+// Precisa ter 5 s ou mais: o Chrome do Android ignora som curto (não põe o controle na tela de
+// bloqueio nem mantém a página viva), e aí o celular congela o app quando a tela apaga.
 function wavMudo(): string {
   if (urlMudo) return urlMudo;
-  const n = 8000;
+  const n = 80000;
   const b = new ArrayBuffer(44 + n);
   const v = new DataView(b);
   const txt = (o: number, s: string) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
