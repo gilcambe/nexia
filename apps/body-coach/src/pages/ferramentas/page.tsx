@@ -57,6 +57,7 @@ const Hyrox = carregar(() => import('./Hyrox'));
 const IdadeCorpo = carregar(() => import('./IdadeCorpo'));
 const Personais = carregar(() => import('./Personais'));
 const AulaAoVivo = carregar(() => import('./AulaAoVivo'));
+const Desafio7 = carregar(() => import('./Desafio7'));
 
 // Ferramentas extras do Body Coach, todas grátis e feitas no próprio aparelho.
 export const FERRAMENTAS = [
@@ -87,6 +88,7 @@ export const FERRAMENTAS = [
   { id: 'viagem', grupo: 'Treino', nome: 'Modo viagem', desc: 'Treino no hotel com o tempo e o que tiver, guiado por voz', icone: 'ri-suitcase-3-line', el: ModoViagem },
   { id: 'mapa', grupo: 'Treino', nome: 'Onde treinar perto', desc: 'Academias, parques, pistas e aparelhos ao ar livre', icone: 'ri-map-2-line', el: Mapa },
   { id: 'calculadoras', grupo: 'Treino', nome: 'Calculadoras', desc: '1RM, anilhas, zonas cardíacas, ritmo, gasto e água', icone: 'ri-calculator-line', el: Calculadoras },
+  { id: 'desafio7', grupo: 'Treino', nome: 'Desafio 7 dias', desc: 'Abdômen, passos, água ou cardio: 1 tarefa por dia e cartão para os Stories (grátis)', icone: 'ri-calendar-check-line', el: Desafio7 },
   { id: 'desafio30', grupo: 'Treino', nome: 'Desafio 30 dias', desc: 'Uma tarefa por dia, sequência e certificado para postar (Premium)', icone: 'ri-fire-line', el: Desafio30 },
   { id: 'resumo', grupo: 'Evolução', nome: 'Resumo da semana', desc: 'Sequência, prontidão, último treino, peso e relatório semanal', icone: 'ri-dashboard-line', el: Resumo },
   { id: 'evolucao-carga', grupo: 'Evolução', nome: 'Evolução de carga', desc: 'Gráfico e recordes de cada exercício', icone: 'ri-line-chart-line', el: EvolucaoCarga },
@@ -125,7 +127,7 @@ const ICONE_CATEGORIA: Record<string, string> = {
   Hyrox: 'ri-fire-line', '60+': 'ri-walk-line', Gestante: 'ri-parent-line', Recomeço: 'ri-seedling-line', Sentado: 'ri-wheelchair-line', Luta: 'ri-boxing-line',
 };
 // Ferramentas que são treinos completos ficam na sessão Treinos, junto das categorias.
-const TREINOS_EXTRAS = ['hyrox', 'desafio30', 'viagem', 'periodizacao', 'dupla'];
+const TREINOS_EXTRAS = ['hyrox', 'desafio7', 'desafio30', 'viagem', 'periodizacao', 'dupla'];
 
 const ABAS_FERRAMENTAS = [
   { id: 'treinos', label: 'Treinos' },
