@@ -14,8 +14,21 @@ import { useFotosLoja } from '@/lib/ferramentas/lojaFotos';
 function BotaoShopee({ link, nome, busca, grande }: { link?: string; nome: string; busca: string; grande?: boolean }) {
   return <a href={linkShopee(busca, link)} target="_blank" rel="noreferrer sponsored" className={grande ? 'rounded-md bg-[#ee4d2d] py-1.5 text-center text-[11px] font-bold text-white' : 'shrink-0 rounded-md bg-[#ee4d2d] px-2 py-1 text-[10px] font-bold text-white'} aria-label={`Ver ${nome} na Shopee`}>Shopee</a>;
 }
+// Dono 14/12/2026: "sempre mostre a imagem". Foto real da Shopee; até o robô achar, a imagem da categoria (nunca fica só o link).
 function Miniatura({ src }: { src?: string }) {
-  return src ? <img src={src} alt="" loading="lazy" className="h-9 w-9 shrink-0 rounded-md bg-white object-contain" /> : null;
+  return src
+    ? <img src={src} alt="" loading="lazy" className="h-9 w-9 shrink-0 rounded-md bg-white object-contain" />
+    : <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-gradient-to-br from-primary-100 to-primary-200 text-base text-primary-700" aria-hidden="true"><i className="ri-shopping-bag-3-line"></i></span>;
+}
+function ImagemProduto({ p, foto }: { p: ProdutoLoja; foto?: string }) {
+  const [quebrou, setQuebrou] = useState(false);
+  if (foto && !quebrou) return <img src={foto} alt={p.nome} loading="lazy" onError={() => setQuebrou(true)} className="mb-1.5 aspect-[4/3] w-full rounded-lg bg-white object-contain" data-testid="loja-foto" />;
+  return (
+    <div className="mb-1.5 flex aspect-[4/3] w-full flex-col items-center justify-center gap-0.5 rounded-lg bg-gradient-to-br from-primary-50 via-primary-100 to-primary-200 text-primary-700" data-testid="loja-foto-categoria" aria-hidden="true">
+      <i className={`${p.icone} text-3xl`}></i>
+      <span className="px-1 text-center text-[9px] font-semibold uppercase tracking-wide text-primary-600">{p.categoria}</span>
+    </div>
+  );
 }
 
 // ♥ salva o item para comprar depois (fica neste aparelho; tocar de novo tira).
@@ -103,9 +116,8 @@ function Produto({ p }: { p: ProdutoLoja }) {
   const foto = useFotosLoja()[p.busca];
   return (
     <div className="flex min-w-0 flex-col rounded-2xl border border-background-200 bg-background-50 p-2" data-testid="loja-produto">
-      {foto && <img src={foto.imagem} alt={p.nome} loading="lazy" className="mb-1.5 aspect-[4/3] w-full rounded-lg bg-white object-contain" data-testid="loja-foto" />}
+      <ImagemProduto p={p} foto={foto?.imagem} />
       <div className="flex items-center gap-1.5">
-        {!foto && <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-100 text-base text-primary-700"><i className={p.icone}></i></span>}
         <p className="line-clamp-2 min-w-0 flex-1 text-xs font-semibold leading-tight text-foreground-950">{p.nome}</p>
         <Coracao it={[p.nome, p.busca]} />
       </div>
