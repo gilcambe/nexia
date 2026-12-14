@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Kernex MCP Connector — Integração única para assistentes de IA acessarem Finance e Body Coach</title>
-  <meta name="description" content="Integração única para assistentes de IA acessarem Finance e Body Coach">
+  <title>Conector MCP Kernex — Integre Finance e Body Coach com assistentes de IA</title>
+  <meta name="description" content="Integre Finance e Body Coach com assistentes de IA">
   <meta name="theme-color" content="#0066cc">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <script>try{if(localStorage.getItem('nexia-theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
 </head>
@@ -17,12 +17,12 @@
   <div class="shell">
     <aside class="sidebar" id="sidebar" aria-label="Menu do sistema">
       <div class="sidebar__brand">
-        <span class="logo" aria-hidden="true">K</span>
-        <span>Kernex MCP Connector</span>
+        <span class="logo" aria-hidden="true">C</span>
+        <span>Conector MCP Kernex</span>
       </div>
       <nav class="sidebar__nav" aria-label="Seções">
         <a href="#/painel" data-route="painel"><svg class="i" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg><span>Painel</span></a>
-        <a href="#/finance" data-route="finance"><svg class="i" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Finance (Prumo)</span></a>
+        <a href="#/finance" data-route="finance"><svg class="i" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Financeiro</span></a>
         <a href="#/bodycoach" data-route="bodycoach"><svg class="i" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Body Coach</span></a>
       </nav>
       <div class="sidebar__foot">
@@ -36,7 +36,7 @@
         <button class="icon-btn menu-btn" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="sidebar"><svg class="i" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
         <div class="topbar__title">
           <h1 id="view-title">Painel</h1>
-          <p id="view-sub">Integração única para assistentes de IA acessarem Finance e Body Coach</p>
+          <p id="view-sub">Integre Finance e Body Coach com assistentes de IA</p>
         </div>
         <label class="search">
           <span class="sr-only">Buscar</span>
@@ -100,7 +100,7 @@
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script type="application/json" id="app-config">{"key":"nexia-app:sites/kernex-mcp","name":"Kernex MCP Connector","entities":[{"key":"finance","label":"Finance (Prumo)","singular":"Financeiro","fields":[{"key":"data","label":"Data","type":"date","options":[],"required":true},{"key":"descricao","label":"Descrição","type":"text","options":[],"required":true},{"key":"categoria","label":"Categoria","type":"select","options":["Alimentação","Transporte","Saúde","Lazer","Renda"],"required":true},{"key":"valor","label":"Valor (R$)","type":"money","options":[],"required":true},{"key":"tipo","label":"Tipo","type":"select","options":["Despesa","Receita"],"required":true}],"sample":[{"data":"2026-11-01","descricao":"Supermercado","categoria":"Alimentação","valor":"-320.50","tipo":"Despesa"},{"data":"2026-11-03","descricao":"Salário Mensal","categoria":"Renda","valor":"8500.00","tipo":"Receita"},{"data":"2026-11-05","descricao":"Gasolina","categoria":"Transporte","valor":"-180.75","tipo":"Despesa"},{"data":"2026-11-07","descricao":"Consulta médica","categoria":"Saúde","valor":"-250.00","tipo":"Despesa"}]},{"key":"bodycoach","label":"Body Coach","singular":"Treino","fields":[{"key":"data","label":"Data","type":"date","options":[],"required":true},{"key":"tipo_treino","label":"Tipo de Treino","type":"select","options":["Cardio","Musculação","Flexibilidade","HIIT"],"required":true},{"key":"duracao","label":"Duração (min)","type":"number","options":[],"required":true},{"key":"calorias","label":"Calorias queimadas","type":"number","options":[],"required":true},{"key":"observacoes","label":"Observações","type":"textarea","options":[],"required":false}],"sample":[{"data":"2026-11-02","tipo_treino":"Cardio","duracao":"45","calorias":"380","observacoes":"Corrida ao ar livre"},{"data":"2026-11-04","tipo_treino":"Musculação","duracao":"60","calorias":"520","observacoes":"Treino de pernas"},{"data":"2026-11-06","tipo_treino":"HIIT","duracao":"30","calorias":"300","observacoes":"Circuito intenso"},{"data":"2026-11-08","tipo_treino":"Flexibilidade","duracao":"40","calorias":"150","observacoes":"Yoga para relaxamento"}]}]}</script>
+  <script type="application/json" id="app-config">{"key":"nexia-app:sites/kernex-mcp","name":"Conector MCP Kernex","entities":[{"key":"finance","label":"Financeiro","singular":"Lançamento Financeiro","fields":[{"key":"data","label":"Data","type":"date","options":[],"required":true},{"key":"descricao","label":"Descrição","type":"text","options":[],"required":true},{"key":"categoria","label":"Categoria","type":"select","options":["Alimentação","Transporte","Saúde","Lazer","Outros"],"required":true},{"key":"valor","label":"Valor","type":"money","options":[],"required":true},{"key":"status","label":"Status","type":"select","options":["Pendente","Confirmado","Concluído"],"required":true}],"sample":[{"data":"2026-11-01","descricao":"Compra supermercado","categoria":"Alimentação","valor":"150.00","status":"Confirmado"},{"data":"2026-11-03","descricao":"Academia mensal","categoria":"Saúde","valor":"120.00","status":"Pendente"},{"data":"2026-11-05","descricao":"Passagem de ônibus","categoria":"Transporte","valor":"4.50","status":"Concluído"},{"data":"2026-11-07","descricao":"Cinema","categoria":"Lazer","valor":"45.00","status":"Confirmado"}]},{"key":"bodycoach","label":"Body Coach","singular":"Treino","fields":[{"key":"data","label":"Data","type":"date","options":[],"required":true},{"key":"atividade","label":"Atividade","type":"text","options":[],"required":true},{"key":"duracao","label":"Duração (min)","type":"number","options":[],"required":true},{"key":"calorias","label":"Calorias queimadas","type":"number","options":[],"required":true},{"key":"observacoes","label":"Observações","type":"textarea","options":[],"required":false}],"sample":[{"data":"2026-11-02","atividade":"Corrida","duracao":"30","calorias":"300","observacoes":"Boa energia"},{"data":"2026-11-04","atividade":"Yoga","duracao":"45","calorias":"180","observacoes":"Alongamento profundo"},{"data":"2026-11-06","atividade":"Treino HIIT","duracao":"20","calorias":"250","observacoes":"Intenso"},{"data":"2026-11-08","atividade":"Ciclismo","duracao":"60","calorias":"600","observacoes":"Rota ao parque"}]}]}</script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.js" defer></script>
   <script src="app.js" defer></script>
 </body>
