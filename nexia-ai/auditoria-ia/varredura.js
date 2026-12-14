@@ -20,7 +20,7 @@ function shouldIgnore(name, relativePath, ignoreList) {
 
 function lerTexto(raiz, caminhoRelativo) {
   try {
-    const fullPath = path.join(raiz, caminhoRelativo);
+    const fullPath = path.resolve(raiz, caminhoRelativo);
     return fs.readFileSync(fullPath, 'utf8');
   } catch (err) {
     return '';
@@ -28,8 +28,9 @@ function lerTexto(raiz, caminhoRelativo) {
 }
 
 function varrerProjeto(raiz, opcoes = {}) {
-  const extensoes = opcoes.extensoes || DEFAULT_EXTENSIONS;
-  const ignorar = opcoes.ignorar || DEFAULT_IGNORE;
+  const extensoes = Array.isArray(opcoes.extensoes) ? opcoes.extensoes : DEFAULT_EXTENSIONS;
+  const ignorarExtras = Array.isArray(opcoes.ignorar) ? opcoes.ignorar : [];
+  const ignorar = [...DEFAULT_IGNORE, ...ignorarExtras];
   const maxBytes = opcoes.maxBytes !== undefined ? opcoes.maxBytes : DEFAULT_MAX_BYTES;
 
   const arquivos = [];
@@ -48,15 +49,16 @@ function varrerProjeto(raiz, opcoes = {}) {
     for (const entry of entries) {
       const name = entry.name;
       const relPath = currentRel ? `${currentRel}/${name}` : name;
+      const normalizedRel = relPath.replace(/\\/g, '/');
 
-      if (shouldIgnore(name, relPath, ignorar)) {
+      if (shouldIgnore(name, normalizedRel, ignorar)) {
         continue;
       }
 
       const fullPath = path.join(currentDir, name);
 
       if (entry.isDirectory()) {
-        walk(fullPath, relPath);
+        walk(fullPath, normalizedRel);
       } else if (entry.isFile()) {
         const ext = path.extname(name).toLowerCase();
         if (!extensoes.includes(ext)) {
@@ -76,7 +78,6 @@ function varrerProjeto(raiz, opcoes = {}) {
         if (bytes <= maxBytes) {
           try {
             const content = fs.readFileSync(fullPath, 'utf8');
-            // Count lines (number of newlines + 1, or 0 if empty)
             if (content.length === 0) {
               linhas = 0;
             } else {
@@ -93,9 +94,6 @@ function varrerProjeto(raiz, opcoes = {}) {
           }
         }
 
-        // Normalize relative path with normal slashes
-        const normalizedRel = relPath.replace(/\\/g, '/');
-
         arquivos.push({
           caminho: normalizedRel,
           linhas,
@@ -103,10 +101,8 @@ function varrerProjeto(raiz, opcoes = {}) {
           ext
         });
 
-        // porExtensao count
         porExtensao[ext] = (porExtensao[ext] || 0) + 1;
 
-        // porPasta count (first level of normalizedRel)
         const folder = normalizedRel.includes('/') ? normalizedRel.split('/')[0] : '.';
         porPasta[folder] = (porPasta[folder] || 0) + 1;
 
