@@ -357,6 +357,12 @@ async function executar(body, uid, db, ctx = {}) {
   // Comprar um programa na loja de um coach: quem compra pode ainda não ter escolhido aluno/coach.
   if (['compra_criar', 'compra_avisar', 'compras_minhas', 'curso_marcar'].includes(acao)) return negocio(body, uid, db, eu || {}, {});
 
+  // Vídeo padrão do exercício: para todo mundo, mesmo sem perfil escolhido (só não tem o vídeo do coach).
+  if (acao === 'demo_ver' && !eu) {
+    const ex = limpa(body.exercicio, 80).replace(/[^a-zA-Z0-9_-]/g, '');
+    const p = ex ? await videoBusca.padrao(db, ex, limpa(body.nome, 80)) : null;
+    return [200, { video: null, padrao: p ? { video: p.video, titulo: p.titulo, canal: p.canal } : null }];
+  }
   if (!eu) return [409, { error: 'Antes, escolha se você é aluno ou coach.' }];
   // 3ª leva: produtos (B42), parcerias (B45), empresas (B46), fidelidade (B48).
   { const r3 = await leva3(body, uid, db, eu); if (r3) return r3; }

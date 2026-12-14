@@ -13,7 +13,7 @@ import { sugerirCarga } from '@/lib/cargaSugerida';
 import VideoDoCoach from '@/components/feature/VideoDoCoach';
 import { alternativas, grupoDoTexto, lesoesDoTexto, POR_ID, type Lesao } from '@/lib/exerciseDb';
 import { diaDaFichaCoach, sessaoDaFichaCoach, temFichaCoach, type FichaCoach } from '@/lib/coach/fichaCoach';
-import { guardarAndamento, lerAndamento, limparAndamento, seriesFeitas, type Origem, type TreinoAndamento } from '@/lib/treinoAndamento';
+import { andamentoRecente, guardarAndamento, lerAndamento, limparAndamento, seriesFeitas, type Origem, type TreinoAndamento } from '@/lib/treinoAndamento';
 import { apiOuGuardar, gravarOuGuardar } from '@/lib/pendentes';
 import PreTreinoCoach from './components/PreTreinoCoach';
 import PreTreino from './components/PreTreino';
@@ -106,11 +106,15 @@ export default function Workout() {
     setOrigem({ tipo: 'livre' });
   };
 
+  const continuar = (a: TreinoAndamento) => { setRetomado(a); setOrigem(a.origem); setTreino({ sessao: a.session, avisos: [], lesoes: a.lesoes }); setAndamento(null); };
+  // O celular fechou o app no meio do treino (tela bloqueada): volta direto de onde parou.
+  useEffect(() => { if (!treino && andamento && andamentoRecente(andamento)) continuar(andamento); }, [andamento]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (!treino && andamento) {
     return (
       <ContinuarTreino
         t={andamento}
-        onContinuar={() => { setRetomado(andamento); setOrigem(andamento.origem); setTreino({ sessao: andamento.session, avisos: [], lesoes: andamento.lesoes }); setAndamento(null); }}
+        onContinuar={() => continuar(andamento)}
         onDescartar={() => { if (user) limparAndamento(user.id); setAndamento(null); }}
       />
     );

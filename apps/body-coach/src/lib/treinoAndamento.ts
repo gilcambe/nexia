@@ -46,5 +46,10 @@ export function limparAndamento(uid: string): void {
   try { localStorage.removeItem(chave(uid)); } catch { /* sem armazenamento */ }
 }
 
+// Treino mexido há pouco (até 30 min): o celular fechou o app no meio (tela bloqueada, pouca memória).
+// Ao abrir de novo, volta direto para o treino, sem perguntar.
+export const RECENTE_MS = 30 * 60000;
+export const andamentoRecente = (t: TreinoAndamento | null, agora = Date.now()): boolean => !!t && agora - t.salvoEm < RECENTE_MS;
+
 // Quantas séries já foram feitas (para o aviso "continuar treino").
 export const seriesFeitas = (t: TreinoAndamento) => Object.values(t.setsByEx).reduce((a, l) => a + l.length, 0);

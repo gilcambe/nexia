@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { andamentoRecente, lerAndamento } from '@/lib/treinoAndamento';
 import { useAuth } from '@/components/feature/AuthContext';
 import { useReadiness } from '@/components/feature/ReadinessContext';
 import { useNutrition } from '@/components/feature/NutritionContext';
@@ -33,6 +34,15 @@ export default function Home() {
   const navigate = useNavigate();
   // Chegou por convite de disputa antes de entrar na conta: leva direto para a disputa.
   useEffect(() => { try { if (localStorage.getItem('bc_disputa_pendente')) navigate('/ferramentas/disputas'); } catch { /* sem armazenamento */ } }, [navigate]);
+  // O celular fechou o app no meio do treino (tela bloqueada): ao abrir, volta direto para o treino (1x por abertura).
+  useEffect(() => {
+    if (!user?.id) return;
+    try {
+      if (sessionStorage.getItem('bc_voltou_treino')) return;
+      sessionStorage.setItem('bc_voltou_treino', '1');
+    } catch { return; }
+    if (andamentoRecente(lerAndamento(user.id))) navigate('/workout');
+  }, [user?.id, navigate]);
   const [fazendoCheckin, setFazendoCheckin] = useState(false);
 
   // Quem ainda não montou o plano vai uma vez para o passo a passo de 1 minuto.
