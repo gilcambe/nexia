@@ -14,6 +14,7 @@ export default function Ferramentas({ cupons, fazer }: { cupons: Cupom[]; fazer:
   const [email, setEmail] = useState('');
   const [cupom, setCupom] = useState({ codigo: '', pct: '20', dias: '30', maxUsos: '0' });
   const [promo, setPromo] = useState({ pct: '20', ate: '', texto: '' });
+  const [patro, setPatro] = useState({ marca: '', ate: '', link: '', texto: '' });
 
   // Feedback local ao lado do botão clicado
   const [presenteandoDia, setPresenteandoDia] = useState<number | null>(null);
@@ -171,6 +172,20 @@ export default function Ferramentas({ cupons, fazer }: { cupons: Cupom[]; fazer:
         <div className="mt-2 grid grid-cols-2 gap-2">
           <button disabled={!promo.ate} onClick={() => void fazer({ acao: 'promo_salvar', pct: Number(promo.pct), ate: new Date(`${promo.ate}T23:59:59-03:00`).getTime(), texto: promo.texto }, 'Promoção no ar.')} className={botao}>Lançar promoção</button>
           <button onClick={() => void fazer({ acao: 'promo_salvar', pct: 0 }, 'Promoção encerrada.')} className="rounded-lg border border-background-300 px-4 py-2.5 text-sm font-semibold text-foreground-700">Encerrar promoção</button>
+        </div>
+      </Card>
+      <Card>
+        <h2 className="font-semibold text-foreground-900"><i className="ri-hand-coin-line mr-1"></i>Patrocínio na Loja</h2>
+        <p className="text-sm text-foreground-500">Uma marca que pagou aparece no topo da Loja, marcada como "Patrocinado", até a data escolhida.</p>
+        <div className="mt-2 grid grid-cols-2 gap-2" data-testid="admin-patrocinio">
+          <label className="text-sm">Marca<input value={patro.marca} onChange={(e) => setPatro({ ...patro, marca: e.target.value })} maxLength={40} className={campo} /></label>
+          <label className="text-sm">Até<input type="date" value={patro.ate} onChange={(e) => setPatro({ ...patro, ate: e.target.value })} className={campo} /></label>
+          <label className="col-span-2 text-sm">Link (https)<input value={patro.link} onChange={(e) => setPatro({ ...patro, link: e.target.value })} placeholder="https://..." className={campo} /></label>
+          <label className="col-span-2 text-sm">Texto<input value={patro.texto} onChange={(e) => setPatro({ ...patro, texto: e.target.value })} maxLength={120} placeholder="Whey X com 15% off para quem treina no Body Coach" className={campo} /></label>
+        </div>
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          <button disabled={!patro.ate || !patro.marca || !patro.link} onClick={() => void fazer({ acao: 'patrocinio_salvar', marca: patro.marca, texto: patro.texto, link: patro.link.trim(), ate: new Date(`${patro.ate}T23:59:59-03:00`).getTime() }, 'Patrocínio no ar.')} className={botao}>Colocar no ar</button>
+          <button onClick={() => void fazer({ acao: 'patrocinio_salvar', desligar: true }, 'Patrocínio tirado.')} className="rounded-lg border border-background-300 px-4 py-2.5 text-sm font-semibold text-foreground-700">Tirar do ar</button>
         </div>
       </Card>
     </>

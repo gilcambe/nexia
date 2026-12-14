@@ -78,3 +78,11 @@ test('fotos: para no prazo e guarda o que já achou', async () => {
   assert.ok(r.ok >= 3 && r.ok <= 6, String(r.ok));
   assert.equal(Object.keys(j.itens).length, r.ok);
 });
+
+test('fotos: tenta 2 palavras no fim, mas nunca busca genérica de 1 palavra', () => {
+  const { buscasDe } = require('../../afiliados/fotos-loja.js');
+  assert.deepEqual(buscasDe('livro musculacao iniciante'), ['livro musculacao iniciante', 'livro musculacao']);
+  assert.deepEqual(buscasDe('whey protein concentrado 900g'), ['whey protein concentrado 900g', 'whey protein concentrado', 'whey protein']);
+  assert.deepEqual(buscasDe('livro hyrox'), ['livro hyrox']);
+  assert.ok(!buscasDe('kettlebell 16kg').includes('16kg'));
+});

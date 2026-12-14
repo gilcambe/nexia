@@ -362,7 +362,7 @@ export const CATALOGO_2: ProdutoLoja[] = [
   ]),
   ...grupo('Crossfit e Hyrox', 'ri-fire-line', ['hiit', 'forca'], [
     ['Corda de pular com peso', 'corda de pular com peso', 'Braço e cardio.'], ['Joelheira de 5 mm', 'joelheira 5mm', 'Apoio mais leve.'],
-    ['Halter de 22,5 kg', 'halter 22,5kg', 'O peso do DB snatch.'],
+    ['Halter de 22,5 kg', 'halter sextavado 22,5kg', 'O peso do DB snatch.'],
   ]),
   ...grupo('Pilates e mobilidade', 'ri-body-scan-line', ['yoga'], [
     ['Kit acessórios de pilates', 'kit acessorios pilates', 'Bola, anel e faixa juntos.'], ['Bola de mobilidade dupla', 'bola de mobilidade', 'Solta coluna e ombro.'],

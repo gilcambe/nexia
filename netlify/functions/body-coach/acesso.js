@@ -22,7 +22,19 @@ async function configAcesso(db) {
     pix: String(c.pix || ''),
     pixNome: String(c.pixNome || ''),
     promo: c.promo && Number(c.promo.pct) > 0 ? { pct: Number(c.promo.pct), ate: Number(c.promo.ate) || 0, texto: String(c.promo.texto || '') } : null,
+    patrocinio: patrocinioLimpo(c.patrocinio),
   };
+}
+
+// Patrocínio (14/12/2026): uma marca paga para aparecer no topo da Loja. Só o dono liga; vence sozinho.
+// Link só https; sempre marcado como "Patrocinado" na tela.
+function patrocinioLimpo(p) {
+  if (!p || typeof p !== 'object') return null;
+  const marca = String(p.marca || '').trim().slice(0, 40);
+  const texto = String(p.texto || '').trim().slice(0, 120);
+  const link = /^https:\/\/[^\s]{4,300}$/.test(String(p.link || '')) ? String(p.link) : '';
+  const ate = Number(p.ate) || 0;
+  return marca && link && ate ? { marca, texto, link, ate } : null;
 }
 
 // Faixas do coach (plano Completo): quantos alunos ficam grátis. Sem pagar, o coach cobre 3 alunos para sempre.
@@ -197,8 +209,8 @@ async function acoesAcesso(body, uid, db, ctx = {}, eu = null) {
     const ac = await acessoDe(db, uid, { ...ctx, coachUid, papel: eu && eu.papel });
     cache.delete(uid);
     const ap = ctx.master ? { sair: false } : await registrarAparelho(db, uid, body.aparelho);
-    const { promo } = await configAcesso(db);
-    return [200, { ...ac, ...ap, master: !!ctx.master || sempreIsentos().includes(String(ctx.email || '').toLowerCase()), papel: (eu && eu.papel) || 'nenhum', ...(promo && promo.ate > Date.now() ? { promo } : {}) }];
+    const { promo, patrocinio } = await configAcesso(db);
+    return [200, { ...ac, ...ap, master: !!ctx.master || sempreIsentos().includes(String(ctx.email || '').toLowerCase()), papel: (eu && eu.papel) || 'nenhum', ...(promo && promo.ate > Date.now() ? { promo } : {}), ...(patrocinio && patrocinio.ate > Date.now() ? { patrocinio } : {}) }];
   }
   if (acao === 'cupom_ver') {
     const c = await cupomValido(db, body.codigo);
@@ -424,6 +436,13 @@ async function acoesAdmin(body, db, ctx) {
     const promo = pct ? { pct, ate: Number(body.ate) || Date.now() + 7 * DIA, texto: String(body.texto || '').slice(0, 120) } : null;
     await db.collection('bc_config').doc('acesso').set({ promo }, { merge: true });
     return [200, { promo }];
+  }
+  if (acao === 'patrocinio_salvar') {
+    if (body.desligar) { await db.collection('bc_config').doc('acesso').set({ patrocinio: null }, { merge: true }); return [200, { patrocinio: null }]; }
+    const patrocinio = patrocinioLimpo({ marca: body.marca, texto: body.texto, link: body.link, ate: body.ate });
+    if (!patrocinio) return [400, { error: 'Preencha marca, link (https) e até quando.' }];
+    await db.collection('bc_config').doc('acesso').set({ patrocinio }, { merge: true });
+    return [200, { patrocinio }];
   }
   if (acao === 'acesso_config') {
     const atual = await configAcesso(db);
