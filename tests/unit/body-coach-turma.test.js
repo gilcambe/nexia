@@ -163,7 +163,7 @@ test('agentes: plano da IA, plano local e carteira só com alunos reais', async 
 });
 
 test('loja: centenas de produtos, ids únicos e todos com busca', async () => {
-  const imp = await carregar(['ferramentas/lojaCatalogo.ts', 'ferramentas/loja.ts']);
+  const imp = await carregar(['ferramentas/lojaCatalogo.ts', 'ferramentas/lojaCatalogo2.ts', 'ferramentas/loja.ts']);
   const { PRODUTOS, linkAmazon } = await imp('loja');
   assert.ok(PRODUTOS.length >= 250, `${PRODUTOS.length} produtos`);
   assert.equal(new Set(PRODUTOS.map((p) => p.id)).size, PRODUTOS.length, 'ids repetidos');

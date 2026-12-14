@@ -9,6 +9,7 @@ import LigarAvisos from '@/pages/home/components/LigarAvisos';
 import ConviteTestador from '@/pages/home/components/ConviteTestador';
 import ConvidarAmigo from '@/pages/home/components/ConvidarAmigo';
 import PedirAvaliacao from '@/components/feature/PedirAvaliacao';
+import { CATEGORIAS_PRONTOS, TREINOS_PRONTOS } from '@/lib/ferramentas/treinosProntos';
 
 // Cada ferramenta só baixa quando o aluno abre (app mais leve).
 const Conquistas = carregar(() => import('./Conquistas'));
@@ -117,17 +118,27 @@ export const MAIS_TELAS = [
   { to: '/feedback', nome: 'Enviar feedback', desc: 'Conte o que não funcionou ou uma ideia', icone: 'ri-feedback-line' },
 ] as const;
 
+// Sessão Treinos (dono, 14/12/2026): treinos guiados por categoria, cada uma com um toque.
+const ICONE_CATEGORIA: Record<string, string> = {
+  HIIT: 'ri-flashlight-line', Abdômen: 'ri-focus-3-line', Alongamento: 'ri-body-scan-line', Yoga: 'ri-mental-health-line',
+  Mobilidade: 'ri-refresh-line', 'Em casa': 'ri-home-heart-line', Cardio: 'ri-riding-line', Corrida: 'ri-run-line',
+  Hyrox: 'ri-fire-line', '60+': 'ri-walk-line', Gestante: 'ri-parent-line', Recomeço: 'ri-seedling-line', Sentado: 'ri-wheelchair-line', Luta: 'ri-boxing-line',
+};
+// Ferramentas que são treinos completos ficam na sessão Treinos, junto das categorias.
+const TREINOS_EXTRAS = ['hyrox', 'desafio30', 'viagem', 'periodizacao', 'dupla'];
+
 const ABAS_FERRAMENTAS = [
-  { id: 'treino', label: 'Treino' },
+  { id: 'treinos', label: 'Treinos' },
+  { id: 'treino', label: 'Academia' },
   { id: 'evolucao', label: 'Evolução' },
   { id: 'saude', label: 'Saúde' },
   { id: 'mais', label: 'Loja e mais' },
 ] as const;
-const GRUPOS_DA_ABA = { treino: ['Treino'], evolucao: ['Evolução'], saude: ['Nutrição', 'Saúde'], mais: ['Loja e comunidade', 'Conta'] } as const;
+const GRUPOS_DA_ABA = { treinos: [], treino: ['Treino'], evolucao: ['Evolução'], saude: ['Nutrição', 'Saúde'], mais: ['Loja e comunidade', 'Conta'] } as const;
 
 export default function Ferramentas() {
   const { id } = useParams();
-  const [aba, setAba] = useAba(ABAS_FERRAMENTAS.map((a) => a.id), 'treino');
+  const [aba, setAba] = useAba(ABAS_FERRAMENTAS.map((a) => a.id), 'treinos');
   const atual = FERRAMENTAS.find((f) => f.id === id);
   const [convidando, setConvidando] = useState(false);
   const mulher = useMostraSoMulher();
@@ -151,7 +162,7 @@ export default function Ferramentas() {
   }
   // Lista em abas: ícone pequeno e nome em linhas, como uma lista de ajustes do celular.
   const lista = [
-    ...FERRAMENTAS.filter((f) => (f.id !== 'ciclo' || mulher) && (GRUPOS_DA_ABA[aba] as readonly string[]).includes(f.grupo)).map((f) => ({ chave: f.id, to: `/ferramentas/${f.id}`, nome: f.nome, desc: f.desc, icone: f.icone })),
+    ...FERRAMENTAS.filter((f) => (f.id !== 'ciclo' || mulher) && (aba === 'treinos' ? TREINOS_EXTRAS.includes(f.id) : (GRUPOS_DA_ABA[aba] as readonly string[]).includes(f.grupo) && !TREINOS_EXTRAS.includes(f.id) && f.id !== 'treinos-prontos')).map((f) => ({ chave: f.id, to: `/ferramentas/${f.id}`, nome: f.nome, desc: f.desc, icone: f.icone })),
     ...(aba === 'mais' ? MAIS_TELAS.map((f) => ({ chave: f.to, to: f.to, nome: f.nome, desc: f.desc, icone: f.icone })) : []),
   ];
   return (
@@ -163,6 +174,22 @@ export default function Ferramentas() {
       <Abas abas={ABAS_FERRAMENTAS} atual={aba} onMudar={setAba} rotulo="Grupos de ferramentas" />
       {/* Vieram da tela Hoje no redesign (blueprint A1): nada some, só muda de endereço. */}
       {aba === 'treino' && <div className="space-y-2"><RecuperacaoCard /><NuncaFalhe /></div>}
+      {aba === 'treinos' && (
+        <ul className="grid grid-cols-3 gap-2" data-testid="categorias-treinos">
+          {[...CATEGORIAS_PRONTOS, 'Corrida'].filter((c) => c !== 'Gestante' || mulher).map((c) => {
+            const n = c === 'Corrida' ? 0 : TREINOS_PRONTOS.filter((t) => t.categoria === c).length;
+            return (
+              <li key={c}>
+                <Link to={`/ferramentas/treinos-prontos?cat=${encodeURIComponent(c)}`} className="flex h-full flex-col items-center gap-0.5 rounded-xl border border-background-200 bg-background-50 px-1 py-2 text-center active:opacity-70">
+                  <i className={`${ICONE_CATEGORIA[c] ?? 'ri-play-circle-line'} text-xl text-primary-600`}></i>
+                  <span className="text-[12px] font-semibold leading-tight text-foreground-900">{c}</span>
+                  <span className="text-[10px] text-foreground-500">{n ? `${n} treino${n > 1 ? 's' : ''}` : 'planos'}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
       {/* 2 colunas (13/12/2026: telas sem barra de rolagem), ainda lista simples: ícone pequeno e nome, sem cartões. */}
       <ul className="grid grid-cols-2 gap-x-3 sm:gap-x-6" data-testid="grade-ferramentas">
         {lista.map((f) => (

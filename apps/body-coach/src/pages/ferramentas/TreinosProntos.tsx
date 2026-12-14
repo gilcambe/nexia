@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import Card from '@/components/base/Card';
 import { useAuth } from '@/components/feature/AuthContext';
 import { useMostraSoMulher } from '@/lib/soMulher';
@@ -158,7 +159,8 @@ export function Player({ treino, onSair }: { treino: TreinoPronto; onSair: () =>
 }
 
 export default function TreinosProntos() {
-  const [cat, setCat] = useState<string>(() => new URLSearchParams(window.location.search).get('cat') || 'Todos');
+  const [params] = useSearchParams();
+  const [cat, setCat] = useState<string>(() => params.get('cat') || 'Todos');
   const mulher = useMostraSoMulher();
   const [ativo, setAtivo] = useState<TreinoPronto | null>(null);
   const [plano, setPlano] = useState<string | null>(null);
