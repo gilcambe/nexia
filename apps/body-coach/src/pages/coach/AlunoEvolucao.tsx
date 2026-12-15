@@ -6,6 +6,7 @@ import { alertas, dataBr, simetria } from '@/lib/avaliacao/calculos';
 import { hojeIso } from '@/lib/avaliacao/importar';
 import PainelCorpo from '../evolution/corpo3d/PainelCorpo';
 import GraficosEvolucao from '../evolution/avaliacao/GraficosEvolucao';
+import TabelaEvolucao from '../evolution/avaliacao/TabelaEvolucao';
 import AbaFotos from '../evolution/fotos/AbaFotos';
 import { useAluno } from './useAluno';
 
@@ -134,6 +135,8 @@ export default function AlunoEvolucao() {
         ? <AbaFotos uid={undefined} entries={dados.entradas} serie={serie} onMudou={recarregar} somenteComparar />
         : <Card padding="p-5"><p className="text-sm text-foreground-600">{dados.nome} ainda não liberou as fotos para você. Peça na conversa: em Evolução, o aluno liga “Mostrar minhas fotos ao coach”.</p></Card>)}
       {aba === 'graficos' && <GraficosEvolucao serie={serie} metaGordura={perfil.metaGordura} metaPeso={perfil.metaPeso} />}
+      {/* 15/12/2026: comparar datas lado a lado (até 5), com a seta de subiu/desceu, igual o aluno vê. */}
+      {aba === 'graficos' && serie.length >= 2 && <TabelaEvolucao serie={serie} />}
     </div>
   );
 }

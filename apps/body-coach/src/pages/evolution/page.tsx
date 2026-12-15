@@ -16,6 +16,7 @@ import AbaAvaliacoes from './avaliacao/AbaAvaliacoes';
 import GraficosEvolucao from './avaliacao/GraficosEvolucao';
 import AbaFotos from './fotos/AbaFotos';
 import TreinoDietaCorpo from './avaliacao/TreinoDietaCorpo';
+import { CalendarioAnoCard, ForcaRelativaCard, MinhaHistoriaCard, SonoCargaCard } from './avaliacao/GraficosSolo';
 
 type Aba = 'resumo' | 'corpo' | 'avaliacoes' | 'fotos' | 'treinos' | 'graficos';
 const GRAFICOS = [
@@ -23,6 +24,11 @@ const GRAFICOS = [
   { id: 'treino', label: 'Treino e dieta', icone: 'ri-scales-3-line' },
   { id: 'musculos', label: 'Músculos', icone: 'ri-fire-line' },
   { id: 'periodo', label: 'Período', icone: 'ri-calendar-line' },
+  // 15/12/2026: ano de treinos, força x peso do corpo, sono x carga e a história de marcos.
+  { id: 'ano', label: 'Ano', icone: 'ri-calendar-2-line' },
+  { id: 'forca', label: 'Força', icone: 'ri-boxing-line' },
+  { id: 'sono', label: 'Sono x carga', icone: 'ri-moon-line' },
+  { id: 'historia', label: 'História', icone: 'ri-route-line' },
 ] as const;
 
 const ABAS: { id: Aba; label: string; icone: string }[] = [
@@ -165,6 +171,10 @@ export default function Evolution() {
           </Card>}
 
           {grafico === 'periodo' && <PeriodoEAnalise entries={entries} />}
+          {grafico === 'ano' && <CalendarioAnoCard uid={user?.id} />}
+          {grafico === 'forca' && <ForcaRelativaCard uid={user?.id} peso={[...serie].reverse().find((x) => x.m.peso != null)?.m.peso ?? null} />}
+          {grafico === 'sono' && <SonoCargaCard uid={user?.id} />}
+          {grafico === 'historia' && <MinhaHistoriaCard uid={user?.id} />}
         </div>
       )}
       </Paginas>

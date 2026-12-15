@@ -4,6 +4,7 @@ import qrcode from 'qrcode-generator';
 import { useAuth } from '@/components/feature/AuthContext';
 import { avisarCompra, comprar, minhasCompras, verLoja, TIPOS_VENDA, type Compra, type ProgramaPublico } from '@/lib/coach/negocio';
 import Topo from './Topo';
+import Vitrine from './Vitrine';
 import CursoAberto from './CursoAberto';
 import { codigoPix, reais, type TipoChave } from '@/lib/ferramentas/pix';
 
@@ -38,6 +39,7 @@ export default function LojaPage() {
     <div className="min-h-screen bg-background-50 px-4 py-6">
       <div className="mx-auto max-w-xl space-y-4">
         {loja && <Topo coach={loja.coach} codigo={codigo.toUpperCase()} />}
+        {loja && <Vitrine coach={loja.coach} codigo={codigo.toUpperCase()} />}
         {loja && loja.programas.length > 0 && <h2 className="pt-2 font-heading text-lg font-bold text-foreground-950">Programas</h2>}
         {erro && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{erro}</p>}
         {!loja && !erro && <p className="text-center text-sm text-foreground-500"><i className="ri-loader-4-line mr-2 animate-spin"></i>Carregando...</p>}

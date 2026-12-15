@@ -36,6 +36,8 @@ const RelatorioAluno = carregar(() => import("../pages/coach/RelatorioAluno"));
 const Demonstracoes = carregar(() => import("../pages/coach/Demonstracoes"));
 const MeusAlunos = carregar(() => import("../pages/coach/MeusAlunos"));
 const AlunoPlano = carregar(() => import("../pages/coach/AlunoPlano"));
+const AlunoAcompanha = carregar(() => import("../pages/coach/AlunoAcompanha"));
+const MeuAcompanhamento = carregar(() => import("../pages/acompanhamento/page"));
 const AnamneseCoach = carregar(() => import("../pages/coach/AnamneseCoach"));
 const Modelos = carregar(() => import("../pages/coach/Modelos"));
 const ModeloEditar = carregar(() => import("../pages/coach/ModeloEditar"));
@@ -145,6 +147,8 @@ const routes: RouteObject[] = [
       { path: "chat", element: <Chat /> },
       { path: "coach/alunos", element: <SoPapel papel="coach"><MeusAlunos /></SoPapel> },
       { path: "coach/alunos/:uid", element: <SoPapel papel="coach"><AlunoPlano /></SoPapel> },
+      { path: "coach/acompanha/:uid", element: <SoPapel papel="coach"><AlunoAcompanha /></SoPapel> },
+      { path: "acompanhamento", element: <SoPapel papel="aluno"><MeuAcompanhamento /></SoPapel> },
       { path: "coach/anamnese", element: <SoPapel papel="coach"><AnamneseCoach /></SoPapel> },
       { path: "coach/modelos", element: <SoPapel papel="coach"><Modelos /></SoPapel> },
       { path: "coach/convites", element: <SoPapel papel="coach"><Convites /></SoPapel> },

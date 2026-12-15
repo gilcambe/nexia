@@ -31,7 +31,7 @@ export const minhasCompras = () => chatApi<{ compras: Compra[] }>({ acao: 'compr
 export const pendencias = () => chatApi<{ coach: string | null; anamnese: 'pendente' | 'respondida' | null; mensalidade: { valor: number; vencimento: number; dias: number; avisou: boolean } | null }>({ acao: 'aluno_pendencias' });
 
 // Página pública do coach (o que ele escolheu mostrar).
-export interface CoachPublico { nome: string; foto: string; recebePix: boolean; marca?: { nome: string; cor: string; logo: string } | null; bio?: string; whats?: string; alunos?: number; codigo?: string }
+export interface CoachPublico { nome: string; foto: string; recebePix: boolean; marca?: { nome: string; cor: string; logo: string } | null; bio?: string; whats?: string; alunos?: number; codigo?: string; especialidades?: string[]; cidade?: string; depoimentos?: { nome: string; texto: string }[]; mensalidade?: number | null }
 // Loja pública: sem login.
 export async function verLoja(codigo: string): Promise<{ coach: CoachPublico; programas: ProgramaPublico[] }> {
   const base = (import.meta.env.VITE_NEXIA_API_URL as string | undefined) || '';

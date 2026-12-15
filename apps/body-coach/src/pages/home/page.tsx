@@ -15,6 +15,7 @@ import AgenteDia from './components/AgenteDia';
 import ChegouAcademia from './components/ChegouAcademia';
 
 import AvisoFotos from './components/AvisoFotos';
+import ProximaReavaliacao from './components/ProximaReavaliacao';
 import ConviteTestador from './components/ConviteTestador';
 import BaixarApp from '@/components/feature/BaixarApp';
 import { semanaAtual } from '@/lib/semanaTreinos';
@@ -136,6 +137,7 @@ export default function Home() {
           </Link>
         )}
         <AvisoAnamnese />
+        <ProximaReavaliacao />
         <CheckinSemana />
         <ChegouAcademia treinouHoje={semana.some((d) => d.hoje && d.feito)} />
         <AvisoFotos />

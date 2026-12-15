@@ -57,6 +57,7 @@ export default function AlunoPlano() {
         </div>
         {/* Atalhos do aluno num toque, sem ocupar uma linha inteira. */}
         <Link to={`/chat?com=${uid}`} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-background-200 text-foreground-700" aria-label={`Conversar com ${nome}`}><i className="ri-chat-3-line"></i></Link>
+        <Link to={`/coach/acompanha/${uid}?nome=${encodeURIComponent(nome)}`} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-background-200 text-foreground-700" aria-label={`Acompanhamento de ${nome}: notas, trocas, metas e versões`} data-testid="abrir-acompanha"><i className="ri-sticky-note-line"></i></Link>
         <Link to={`/coach/evolucao/${uid}`} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-background-200 text-foreground-700" aria-label={`Evolução de ${nome}`}><i className="ri-line-chart-line"></i></Link>
         <Link to={`/coach/presenca/${uid}`} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-background-200 text-foreground-700" aria-label={`Presença de ${nome}`}><i className="ri-calendar-check-line"></i></Link>
       </header>

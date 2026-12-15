@@ -112,7 +112,9 @@ async function lojaVer(body, db) {
   const alunos = (await db.collection('bc_diretorio').where('coachUid', '==', c.id).limit(500).get().catch(() => ({ docs: [] }))).docs.length;
   const m = d.marca && typeof d.marca === 'object' ? { nome: d.marca.nome || '', cor: d.marca.cor || 'laranja', logo: d.marca.logo || '' } : null;
   const whats = String(d.whats || '').replace(/\D/g, '');
-  const coach = { nome: d.nome || 'Coach', foto: d.foto || '', recebePix: !!d.pix, marca: m, bio: limpa(d.bio, 300), whats, alunos, codigo };
+  const coach = { nome: d.nome || 'Coach', foto: d.foto || '', recebePix: !!d.pix, marca: m, bio: limpa(d.bio, 300), whats, alunos, codigo,
+    especialidades: Array.isArray(d.especialidades) ? d.especialidades.slice(0, 6) : [], cidade: limpa(d.cidade, 60),
+    depoimentos: Array.isArray(d.depoimentos) ? d.depoimentos.slice(0, 6) : [], mensalidade: Number(d.mensalidade) > 0 ? Number(d.mensalidade) : null };
   return [200, { coach, programas: progs.sort((a, b) => a.preco - b.preco).map((p) => publico(p.id, p, modelos)) }];
 }
 

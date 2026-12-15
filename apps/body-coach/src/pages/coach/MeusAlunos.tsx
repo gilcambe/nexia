@@ -7,6 +7,7 @@ import AgenteCarteira from './components/AgenteCarteira';
 import { quemPrecisaDeAtencao, linkMensagem } from '@/lib/coach/atencao';
 import { riscoDesistir } from '@/lib/geniais';
 import HojeCoach from './components/HojeCoach';
+import GradeConstancia from './components/GradeConstancia';
 import { coachHoje, type HojeCoach as DadosHoje } from '@/lib/coach/hoje';
 
 type Filtro = 'todos' | 'sumiram' | 'semficha' | 'naopagou' | 'risco';
@@ -68,6 +69,7 @@ export default function MeusAlunos() {
         <>
           <HojeCoach dados={hoje} />
           <AgenteCarteira alunos={alunos} />
+          <GradeConstancia />
           {emRisco.length > 0 && (
             <button type="button" onClick={() => escolher('risco')} data-testid="previsao-desistencia" className="flex w-full items-center gap-3 rounded-2xl border border-rose-400/40 bg-rose-500/10 p-3 text-left">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-500/20 text-xl text-rose-400"><i className="ri-radar-line"></i></span>
