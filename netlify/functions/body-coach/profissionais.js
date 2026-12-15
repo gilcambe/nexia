@@ -137,13 +137,16 @@ async function profissionais(body, uid, db, eu) {
     if (Array.isArray(body.especialidades)) extra.especialidades = body.especialidades.map((e) => limpa(e, 30)).filter(Boolean).slice(0, 6);
     if (typeof body.buscavel === 'boolean') extra.buscavel = body.buscavel;
     if (typeof body.atendeOnline === 'boolean') extra.atendeOnline = body.atendeOnline;
+    // Página de vendas (15/12/2026): depoimentos que o coach escolhe mostrar e o preço do acompanhamento mensal.
+    if (Array.isArray(body.depoimentos)) extra.depoimentos = body.depoimentos.slice(0, 6).map((d) => ({ nome: limpa(d && d.nome, 40), texto: limpa(d && d.texto, 280) })).filter((d) => d.nome && d.texto);
+    if (body.mensalidade !== undefined) { const v = Math.round(Number(body.mensalidade) * 100) / 100; extra.mensalidade = v > 0 && v <= 100000 ? v : null; }
     await dir.doc(uid).set({ marca, ...extra }, { merge: true });
     return [200, { marca, ...extra, codigo: eu.codigo || '' }];
   }
   // Dados da página pública do coach (para a tela Minha marca abrir já preenchida).
   if (acao === 'marca_ver') {
     if (eu.papel !== 'coach') return [403, { error: 'Só para coach.' }];
-    return [200, { marca: eu.marca || null, bio: eu.bio || '', whats: eu.whats || '', codigo: eu.codigo || '', cidade: eu.cidade || '', especialidades: eu.especialidades || [], buscavel: !!eu.buscavel, atendeOnline: !!eu.atendeOnline }];
+    return [200, { marca: eu.marca || null, bio: eu.bio || '', whats: eu.whats || '', codigo: eu.codigo || '', cidade: eu.cidade || '', especialidades: eu.especialidades || [], buscavel: !!eu.buscavel, atendeOnline: !!eu.atendeOnline, depoimentos: eu.depoimentos || [], mensalidade: eu.mensalidade ?? null }];
   }
 
   // ── Convites em lote ──

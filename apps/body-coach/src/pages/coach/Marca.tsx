@@ -22,7 +22,10 @@ export default function Marca() {
   const [buscavel, setBuscavel] = useState(false);
   const [online, setOnline] = useState(false);
   const [codigo, setCodigo] = useState('');
-  useEffect(() => { verMarca().then((r) => { setBio(r.bio); setWhats(r.whats); setCodigo(r.codigo); setCidade(r.cidade || ''); setEsps(r.especialidades || []); setBuscavel(!!r.buscavel); setOnline(!!r.atendeOnline); }).catch(() => undefined); }, []);
+  // Página de vendas: depoimentos escolhidos e o preço do acompanhamento mensal.
+  const [depoimentos, setDepoimentos] = useState<{ nome: string; texto: string }[]>([]);
+  const [mensalidade, setMensalidade] = useState('');
+  useEffect(() => { verMarca().then((r) => { setBio(r.bio); setWhats(r.whats); setCodigo(r.codigo); setCidade(r.cidade || ''); setEsps(r.especialidades || []); setBuscavel(!!r.buscavel); setOnline(!!r.atendeOnline); setDepoimentos(r.depoimentos || []); setMensalidade(r.mensalidade ? String(r.mensalidade).replace('.', ',') : ''); }).catch(() => undefined); }, []);
 
   const escolherLogo = async (f: File | undefined) => {
     if (!f) return;
@@ -32,7 +35,7 @@ export default function Marca() {
   const salvar = async () => {
     setOcupado(true); setErro(''); setOk('');
     try {
-      const r = await salvarMarca({ nome: nome.trim(), cor, logo, bio: bio.trim(), whats, cidade: cidade.trim(), especialidades: esps, buscavel, atendeOnline: online });
+      const r = await salvarMarca({ nome: nome.trim(), cor, logo, bio: bio.trim(), whats, cidade: cidade.trim(), especialidades: esps, buscavel, atendeOnline: online, depoimentos: depoimentos.filter((d) => d.nome.trim() && d.texto.trim()), mensalidade: mensalidade ? Number(mensalidade.replace(',', '.')) : null });
       if (r.codigo) setCodigo(r.codigo);
       aplicarMarca(r.marca);
       setOk('Marca salva! Os seus alunos veem na próxima vez que abrirem o app.');
@@ -103,6 +106,24 @@ export default function Marca() {
           <input value={cidade} onChange={(e) => setCidade(e.target.value)} placeholder="Sua cidade (ex.: Recife)" className="mt-2 w-full rounded-lg border border-background-200 bg-background-50 px-3 py-2.5 text-sm" />
           <div className="mt-2 flex flex-wrap gap-1.5">{ESPECIALIDADES.map((e) => <button key={e} type="button" onClick={() => setEsps((l) => (l.includes(e) ? l.filter((x) => x !== e) : [...l, e].slice(0, 6)))} className={`rounded-full px-2.5 py-1 text-xs font-semibold ${esps.includes(e) ? 'bg-primary-500 text-background-50' : 'border border-background-200 text-foreground-600'}`}>{e}</button>)}</div>
           <label className="mt-2 flex items-center gap-2 text-xs text-foreground-700"><input type="checkbox" checked={online} onChange={(e) => setOnline(e.target.checked)} className="accent-[#f97316]" />Atendo online (qualquer cidade)</label>
+        </div>
+
+        <div className="mt-4 rounded-xl border border-background-200 p-3" data-testid="marca-vitrine">
+          <p className="text-sm font-semibold text-foreground-900">Sua página de vendas</p>
+          <p className="text-xs text-foreground-600">Aparece na sua página pública (link da loja), junto com a bio e os programas.</p>
+          <label className="mt-2 block text-xs font-medium text-foreground-800" htmlFor="marca-mensal">Acompanhamento mensal (R$, opcional)</label>
+          <input id="marca-mensal" value={mensalidade} onChange={(e) => setMensalidade(e.target.value.replace(/[^\d,]/g, ''))} inputMode="decimal" placeholder="Ex.: 199,90" className="mt-1 w-full rounded-lg border border-background-200 bg-background-50 px-3 py-2.5 text-sm" />
+          <p className="mt-3 text-xs font-medium text-foreground-800">Depoimentos de alunos (até 6, só com autorização deles)</p>
+          {depoimentos.map((d, i) => (
+            <div key={i} className="mt-2 rounded-lg bg-background-100 p-2">
+              <div className="flex gap-2">
+                <input value={d.nome} onChange={(e) => setDepoimentos((l) => l.map((x, j) => (j === i ? { ...x, nome: e.target.value } : x)))} maxLength={40} placeholder="Nome (ex.: Ana, 32 anos)" className="min-w-0 flex-1 rounded-lg border border-background-200 bg-background-50 px-2 py-1.5 text-sm" />
+                <button type="button" onClick={() => setDepoimentos((l) => l.filter((_, j) => j !== i))} aria-label="Apagar depoimento" className="text-rose-600"><i className="ri-delete-bin-line"></i></button>
+              </div>
+              <textarea value={d.texto} onChange={(e) => setDepoimentos((l) => l.map((x, j) => (j === i ? { ...x, texto: e.target.value } : x)))} maxLength={280} rows={2} placeholder="O que o aluno disse" className="mt-1 w-full rounded-lg border border-background-200 bg-background-50 px-2 py-1.5 text-sm" />
+            </div>
+          ))}
+          {depoimentos.length < 6 && <button type="button" onClick={() => setDepoimentos((l) => [...l, { nome: '', texto: '' }])} className="mt-2 text-sm font-semibold text-primary-600"><i className="ri-add-line"></i> Adicionar depoimento</button>}
         </div>
 
         <button type="button" onClick={() => void salvar()} disabled={ocupado} className="mt-5 w-full rounded-xl px-4 py-3 text-sm font-semibold text-white disabled:opacity-40" style={{ background: corCss(cor) }}>Salvar minha marca</button>

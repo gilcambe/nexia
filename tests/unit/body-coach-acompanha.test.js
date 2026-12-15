@@ -152,3 +152,20 @@ test('ângulo e respostas prontas: funções puras', async () => {
   assert.equal(PADRAO.length, 5);
   assert.ok(PADRAO.every((r) => r.texto.includes('{nome}')));
 });
+
+test('página de vendas: depoimentos e mensalidade salvos pelo coach aparecem na loja pública', async () => {
+  const db = await montar();
+  const [st] = await executar({ acao: 'marca_salvar', nome: '', cor: 'laranja', logo: '', depoimentos: [{ nome: 'Ana', texto: 'Perdi 8 kg!' }, { nome: '', texto: 'sem nome' }], mensalidade: 199.9, especialidades: ['Emagrecimento'] }, 'coach1', db);
+  assert.equal(st, 200);
+  const [, m] = await executar({ acao: 'marca_ver' }, 'coach1', db);
+  assert.equal(m.depoimentos.length, 1, 'depoimento sem nome é descartado');
+  assert.equal(m.mensalidade, 199.9);
+  const { lojaVer } = require('../../netlify/functions/body-coach/negocio.js');
+  const codigo = db.dados.bc_diretorio.coach1.codigo;
+  const fake = { collection: (c) => ({ ...db.collection(c), where: (campo, op, val) => ({ limit: () => ({ get: async () => ({ docs: Object.entries(db.dados[c] || {}).filter(([, d]) => d[campo] === val).map(([id, d]) => ({ id, data: () => d })) }) }) }) }) };
+  const [s2, loja] = await lojaVer({ codigo }, fake);
+  assert.equal(s2, 200);
+  assert.equal(loja.coach.mensalidade, 199.9);
+  assert.equal(loja.coach.depoimentos[0].texto, 'Perdi 8 kg!');
+  assert.deepEqual(loja.coach.especialidades, ['Emagrecimento']);
+});
