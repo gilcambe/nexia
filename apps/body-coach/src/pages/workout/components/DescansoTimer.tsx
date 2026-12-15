@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { falar, fraseDescanso, FRASE_FIM_DESCANSO } from '@/lib/ferramentas/vozCoach';
 import { agendarFimDescanso, cancelarFimDescanso } from '@/lib/avisos';
-import { bloqueadoAtivo, mostrarNaTelaBloqueada } from '@/lib/treinoBloqueado';
+import { bipe, bloqueadoAtivo, controlesTelaBloqueada, mostrarNaTelaBloqueada } from '@/lib/treinoBloqueado';
 
 export interface DescansoTimerProps {
   segundos: number;
@@ -13,21 +13,7 @@ export interface DescansoTimerProps {
 // Bip curto e vibração: o aluno percebe o fim do descanso sem olhar para a tela.
 function avisar() {
   try { navigator.vibrate?.([200, 100, 200]); } catch { /* sem vibração */ }
-  try {
-    const AC = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!AC) return;
-    const ctx = new AC();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.frequency.value = 880;
-    gain.gain.setValueAtTime(0.0001, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.4, ctx.currentTime + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.6);
-    osc.connect(gain).connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.65);
-    osc.onended = () => { void ctx.close(); };
-  } catch { /* sem áudio */ }
+  bipe();
 }
 
 export default function DescansoTimer({ segundos: initialSegundos, onFinish, onSkip, proximo }: DescansoTimerProps) {
@@ -88,6 +74,14 @@ export default function DescansoTimer({ segundos: initialSegundos, onFinish, onS
     cancelarFimDescanso();
     onSkip();
   };
+
+  // Botões da tela de bloqueio (como no player de música): próxima = pular descanso, avançar/voltar = ±15 s.
+  const botoes = useRef({ pular: handleSkip, mais15: handleAdd15, menos15: handleSub15 });
+  botoes.current = { pular: handleSkip, mais15: handleAdd15, menos15: handleSub15 };
+  useEffect(() => {
+    controlesTelaBloqueada({ pular: () => botoes.current.pular(), mais15: () => botoes.current.mais15(), menos15: () => botoes.current.menos15() });
+    return () => controlesTelaBloqueada(null);
+  }, []);
 
   const progress = initialRef.current > 0 ? (initialRef.current - segundos) / initialRef.current : 0;
 

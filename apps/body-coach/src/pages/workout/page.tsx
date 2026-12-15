@@ -255,6 +255,14 @@ function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSes
     if (bloqueadoLigado()) void ligarBloqueado().then(setBloqueado);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // Treino retomado (o app foi reaberto) ou o navegador recusou o som sem toque: liga no primeiro
+  // toque na tela, como um player de música, sem o aluno precisar achar o botão.
+  useEffect(() => {
+    if (bloqueado || phase === 'PRE_SESSION' || phase === 'SESSION_COMPLETE' || !bloqueadoLigado()) return;
+    const tocar = () => { if (bloqueadoLigado()) void ligarBloqueado().then(setBloqueado); };
+    window.addEventListener('pointerdown', tocar, { once: true, capture: true });
+    return () => window.removeEventListener('pointerdown', tocar, { capture: true });
+  }, [bloqueado, phase]);
 
   // Guarda o treino no celular a cada mudança: sair da tela ou fechar o app não perde nada.
   useEffect(() => {
