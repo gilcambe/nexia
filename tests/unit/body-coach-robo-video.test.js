@@ -203,6 +203,19 @@ test('treino com tela bloqueada: som mudo com 5 s ou mais e volta sozinho ao tre
   const tb = fs.readFileSync(path.join(__dirname, '../../apps/body-coach/src/lib/treinoBloqueado.ts'), 'utf8');
   const n = Number((tb.match(/const n = (\d+);/) || [])[1]);
   assert.ok(n / 8000 >= 5, `som mudo precisa de 5 s ou mais (tem ${n / 8000} s)`);
+  // Como o Spotify: liga sozinho, o som não é silêncio puro (o Chrome congela página muda) e a
+  // tela de bloqueio tem botões no descanso.
+  assert.match(tb, /getItem\(CHAVE\) !== '0'/, 'liga sozinho, a menos que o aluno tenha desligado');
+  const hz = Number((tb.match(/FUNDO_HZ = (\d+)/) || [])[1]);
+  const amp = Number((tb.match(/FUNDO_AMPLITUDE = (\d+)/) || [])[1]);
+  assert.ok(hz > 0 && hz <= 25, 'tom grave que o ouvido não escuta');
+  assert.ok(amp >= 100 && amp <= 1000, 'baixo, mas acima do silêncio que o Chrome detecta');
+  assert.ok(Number.isInteger((hz * n) / 8000), 'repetição emenda sem clique');
+  assert.doesNotMatch(tb, /volume = 0\.01/);
+  const dt = fs.readFileSync(path.join(__dirname, '../../apps/body-coach/src/pages/workout/components/DescansoTimer.tsx'), 'utf8');
+  assert.match(dt, /controlesTelaBloqueada\(\{ pular/);
+  assert.match(tb, /'nexttrack'/);
+  assert.match(fs.readFileSync(path.join(__dirname, '../../apps/body-coach/src/pages/workout/page.tsx'), 'utf8'), /addEventListener\('pointerdown', tocar/);
   const and = fs.readFileSync(path.join(__dirname, '../../apps/body-coach/src/lib/treinoAndamento.ts'), 'utf8');
   assert.match(and, /export const andamentoRecente/);
   assert.match(fs.readFileSync(path.join(__dirname, '../../apps/body-coach/src/pages/home/page.tsx'), 'utf8'), /andamentoRecente\(lerAndamento\(user\.id\)\)\) navigate\('\/workout'\)/);
