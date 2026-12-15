@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis, ZAxis } from 'recharts';
 import Card from '@/components/base/Card';
 import { listUserDocs } from '@/lib/userData';
@@ -31,6 +31,9 @@ export function CalendarioAnoCard({ uid }: { uid: string | undefined }) {
   const cal = useMemo(() => (d ? calendarioAno(d.treinos) : null), [d]);
   const [sel, setSel] = useState<string | null>(null);
   const casa = cal?.semanas.flat().find((c) => c.dia === sel);
+  // Abre mostrando as semanas mais recentes (fim da grade), não as de um ano atrás.
+  const rolagem = useRef<HTMLDivElement>(null);
+  useEffect(() => { const el = rolagem.current; if (el) el.scrollLeft = el.scrollWidth; }, [cal]);
   return (
     <Card padding="p-4">
       <h2 className="font-heading text-base font-semibold text-foreground-950">Seu ano de treinos</h2>
@@ -42,7 +45,7 @@ export function CalendarioAnoCard({ uid }: { uid: string | undefined }) {
             <div className="rounded-xl bg-background-100 p-2"><p className="text-xl font-bold text-primary-600">{cal.sequenciaAtual}</p><p className="text-[11px] text-foreground-500">sequência atual</p></div>
             <div className="rounded-xl bg-background-100 p-2"><p className="text-xl font-bold text-foreground-950">{cal.maiorSequencia}</p><p className="text-[11px] text-foreground-500">maior sequência</p></div>
           </div>
-          <div className="mt-3 overflow-x-auto pb-1" data-testid="calendario-ano">
+          <div ref={rolagem} className="mt-3 overflow-x-auto pb-1" data-testid="calendario-ano">
             <div className="flex w-max gap-[3px]" dir="ltr">
               {cal.semanas.map((sem, i) => (
                 <div key={i} className="flex flex-col gap-[3px]">

@@ -132,3 +132,9 @@ test('aparelho ocupado: vai para o fim, bi-set anda junto, último não adia', a
   assert.match(page, /id: 'aparelho-ocupado'/);
   assert.match(page, /<ModoTV /);
 });
+
+test('treino: aluno com ficha do coach sem questionário vai direto para o treino começado ou retomado', () => {
+  const page = ler('pages/workout/page.tsx');
+  assert.doesNotMatch(page, /\n  if \(!respostas\) return <WorkoutEmpty estado="no-plan" \/>;\n  if \(!treino\) \{/, 'o questionário não pode barrar um treino que já começou');
+  assert.match(page, /if \(!treino\) \{\n    if \(!respostas\) return <WorkoutEmpty estado="no-plan" \/>;/);
+});

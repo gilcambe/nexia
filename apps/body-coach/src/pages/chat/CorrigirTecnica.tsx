@@ -54,7 +54,7 @@ export default function CorrigirTecnica({ video, onEnviar, onFechar }: { video: 
     c.width = quadro.width; c.height = quadro.height;
     const ctx = c.getContext('2d'); if (!ctx) return;
     ctx.drawImage(quadro, 0, 0);
-    desenhar(ctx, marcas, c.width / 600);
+    desenhar(ctx, marcas, Math.max(1, c.width / 360));
   }, [quadro, marcas]);
 
   const ponto = (e: PointerEvent<HTMLCanvasElement>): Ponto => {

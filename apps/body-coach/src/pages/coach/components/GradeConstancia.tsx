@@ -1,4 +1,4 @@
-import { useState, type SyntheticEvent } from 'react';
+import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { chatApi } from '@/lib/chat';
 
@@ -9,6 +9,9 @@ interface Grade { datas: string[]; linhas: { uid: string; nome: string; marcas: 
 export default function GradeConstancia() {
   const [g, setG] = useState<Grade | null>(null);
   const [erro, setErro] = useState('');
+  // Abre mostrando os dias mais recentes (fim da grade).
+  const rolagem = useRef<HTMLDivElement>(null);
+  useEffect(() => { const el = rolagem.current; if (el) el.scrollLeft = el.scrollWidth; }, [g]);
   const abrir = (e: SyntheticEvent<HTMLDetailsElement>) => {
     if (!(e.currentTarget as HTMLDetailsElement).open || g) return;
     chatApi<Grade>({ acao: 'alunos_constancia' }).then(setG).catch((x) => setErro(x instanceof Error ? x.message : 'Não deu para carregar.'));
@@ -19,7 +22,7 @@ export default function GradeConstancia() {
       {erro && <p className="mt-2 text-sm text-rose-600">{erro}</p>}
       {!g && !erro && <p className="mt-2 text-sm text-foreground-500">Carregando...</p>}
       {g && (
-        <div className="mt-2 overflow-x-auto">
+        <div ref={rolagem} className="mt-2 overflow-x-auto">
           <table className="border-separate border-spacing-[2px] text-xs">
             <thead>
               <tr>

@@ -137,8 +137,10 @@ export default function Workout() {
       />
     </>);
   }
-  if (!respostas) return <WorkoutEmpty estado="no-plan" />;
+  // 15/12/2026: só pede o questionário quando ainda não há treino. Aluno com ficha do coach (sem questionário)
+  // que começou ou retomou um treino (app reaberto depois da tela bloqueada) vai direto para o treino.
   if (!treino) {
+    if (!respostas) return <WorkoutEmpty estado="no-plan" />;
     return (<>
       <AtalhoCardio onRepetir={(s) => { setOrigem({ tipo: 'livre' }); setTreino({ sessao: s, avisos: [], lesoes: [] }); }} />
       <PreTreino

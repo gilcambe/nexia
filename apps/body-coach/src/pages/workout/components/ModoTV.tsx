@@ -38,15 +38,15 @@ export default function ModoTV({ exercicio, serie, totalSeries, alvo, descansoAt
     <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-[3vh] p-[4vw] text-center" style={{ background: "#000", color: "#fff" }} role="dialog" aria-label="Modo TV" data-testid="modo-tv">
       {descansando ? (
         <>
-          <p className="text-[4vh] font-semibold uppercase tracking-widest text-primary-400">Descanso</p>
-          <p className="font-heading text-[28vh] font-bold leading-none tabular-nums" data-testid="tv-descanso">{mmss}</p>
-          {proximo && <p className="text-[5vh] opacity-80">Depois: {proximo}</p>}
+          <p className="text-[5vh] font-semibold uppercase tracking-widest text-primary-400">Descanso</p>
+          <p className="font-heading text-[40vh] font-bold leading-none tabular-nums" data-testid="tv-descanso">{mmss}</p>
+          {proximo && <p className="text-[7vh] opacity-80">Depois: {proximo}</p>}
         </>
       ) : (
         <>
-          <p className="text-[4vh] font-semibold uppercase tracking-widest text-primary-400">Série {serie} de {totalSeries}</p>
-          <p className="font-heading text-[11vh] font-bold leading-tight" data-testid="tv-exercicio">{exercicio}</p>
-          <p className="text-[7vh] font-semibold opacity-90">{alvo}</p>
+          <p className="text-[5vh] font-semibold uppercase tracking-widest text-primary-400">Série {serie} de {totalSeries}</p>
+          <p className="font-heading text-[15vh] font-bold leading-tight" data-testid="tv-exercicio">{exercicio}</p>
+          <p className="text-[9vh] font-semibold opacity-90">{alvo}</p>
         </>
       )}
       <button type="button" onClick={onSair} className="absolute bottom-[3vh] right-[3vw] rounded-full border border-white/40 px-5 py-2 text-base font-semibold opacity-80" data-testid="sair-tv">

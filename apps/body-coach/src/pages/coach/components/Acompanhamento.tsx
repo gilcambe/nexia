@@ -30,15 +30,24 @@ export function BarraMeta({ m, onApagar, onEditar }: { m: Meta; onApagar?: () =>
   );
 }
 
-/** Metas do aluno (só leitura). Comemora quando uma meta foi batida nos últimos 3 dias. */
+/** Metas do aluno (só leitura). Comemora uma vez cada meta batida nos últimos 3 dias. */
+const CHAVE_FESTA = 'bc_metas_comemoradas';
+function comemorarNovas(metas: Meta[]): boolean {
+  try {
+    const vistas: string[] = JSON.parse(localStorage.getItem(CHAVE_FESTA) || '[]');
+    const novas = metas.filter((m) => m.batidaEm && Date.now() - m.batidaEm < 3 * 86400000 && !vistas.includes(m.id)).map((m) => m.id);
+    if (novas.length) localStorage.setItem(CHAVE_FESTA, JSON.stringify([...vistas, ...novas].slice(-50)));
+    return novas.length > 0;
+  } catch { return false; }
+}
 export function MetasDoAluno({ com }: { com: string }) {
   const [metas, setMetas] = useState<Meta[] | null>(null);
   const [erro, setErro] = useState('');
-  useEffect(() => { listarMetas(com).then((r) => setMetas(r.metas)).catch((e) => setErro(e instanceof Error ? e.message : 'Não deu para carregar.')); }, [com]);
-  const recente = metas?.some((m) => m.batidaEm && Date.now() - m.batidaEm < 3 * 86400000);
+  const [festa, setFesta] = useState(false);
+  useEffect(() => { listarMetas(com).then((r) => { setMetas(r.metas); setFesta(comemorarNovas(r.metas)); }).catch((e) => setErro(e instanceof Error ? e.message : 'Não deu para carregar.')); }, [com]);
   return (
     <Card padding="p-4">
-      {recente && <Confete />}
+      {festa && <Confete />}
       <h2 className="mb-2 font-heading text-base font-semibold text-foreground-950"><i className="ri-focus-3-line mr-1 text-primary-500"></i>Metas com o seu coach</h2>
       {erro ? <p className="text-sm text-rose-600">{erro}</p> : !metas ? <p className="text-sm text-foreground-500">Carregando...</p> : metas.length === 0 ? (
         <EstadoVazio icone="ri-focus-3-line" texto="Seu coach ainda não combinou metas com você." />

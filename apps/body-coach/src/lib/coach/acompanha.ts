@@ -47,8 +47,9 @@ export async function meuCoach(): Promise<{ uid: string; nome: string } | null> 
   return c ? { uid: c.uid, nome: c.nome } : null;
 }
 
+const n = (v: number) => v.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
 export const nomeMeta = (m: Pick<Meta, 'tipo' | 'alvo' | 'exercicio' | 'titulo'>) =>
-  m.titulo || (m.tipo === 'treinos_semana' ? `${m.alvo} treinos por semana` : m.tipo === 'peso' ? `Chegar a ${m.alvo} kg` : `${m.alvo} kg no ${m.exercicio}`);
+  m.titulo || (m.tipo === 'treinos_semana' ? `${m.alvo} treinos por semana` : m.tipo === 'peso' ? `Chegar a ${n(m.alvo)} kg` : `${n(m.alvo)} kg no ${m.exercicio}`);
 export const valorMeta = (m: Pick<Meta, 'tipo' | 'atual' | 'alvo'>) =>
-  m.tipo === 'treinos_semana' ? `${m.atual ?? 0} de ${m.alvo} nesta semana` : `${m.atual != null ? `${m.atual} kg` : 'sem registro'} · meta ${m.alvo} kg`;
+  m.tipo === 'treinos_semana' ? `${m.atual ?? 0} de ${m.alvo} nesta semana` : `${m.atual ? `${n(m.atual)} kg agora` : 'sem registro ainda'} · meta ${n(m.alvo)} kg`;
 export const dataCurta = (t: number) => new Date(t).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' });
