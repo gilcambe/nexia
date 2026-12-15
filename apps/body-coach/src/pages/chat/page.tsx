@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import RespostasProntas from './RespostasProntas';
+import CorrigirTecnica from './CorrigirTecnica';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/components/feature/AuthContext';
 import { esquecerPapel, virarCoach } from '@/lib/papelCoach';
@@ -11,14 +13,25 @@ import EstadoVazio from '@/components/base/EstadoVazio';
 import { perguntar } from '@/lib/coachAI';
 import { registrarRota } from '@/lib/dicasApp';
 
-function BolhaVideo({ id }: { id: string }) {
+function BolhaVideo({ id, onCorrigir }: { id: string; onCorrigir?: (video: string) => void }) {
   const [src, setSrc] = useState('');
   const [erro, setErro] = useState('');
   const abrir = async () => {
     try { setSrc((await chatApi<{ video: string }>({ acao: 'video_ver', id })).video); } catch (e) { setErro((e as Error).message); }
   };
-  if (src) return <div className="mb-1"><video src={src} controls controlsList="nodownload" autoPlay playsInline className="w-56 rounded-lg bg-black" aria-label="Vídeo recebido" /><BaixarVideo video={src} nome="video-conversa" /></div>;
+  if (src) return <div className="mb-1"><video src={src} controls controlsList="nodownload" autoPlay playsInline className="w-56 rounded-lg bg-black" aria-label="Vídeo recebido" /><BaixarVideo video={src} nome="video-conversa" />{onCorrigir && <button type="button" onClick={() => onCorrigir(src)} className="mt-1 flex items-center gap-1 rounded-lg bg-primary-500 px-3 py-1.5 text-xs font-semibold text-background-50" data-testid="corrigir-video"><i className="ri-pencil-ruler-2-line"></i>Corrigir técnica</button>}</div>;
   return <button onClick={() => void abrir()} className="mb-1 flex items-center gap-1 rounded-lg bg-black/20 px-3 py-2 text-xs font-semibold"><i className="ri-play-circle-line text-base"></i>{erro || 'Ver vídeo'}</button>;
+}
+
+// Foto marcada pelo coach (correção de técnica): abre no toque para não gastar dados à toa.
+function BolhaImagem({ id }: { id: string }) {
+  const [src, setSrc] = useState('');
+  const [erro, setErro] = useState('');
+  const abrir = async () => {
+    try { setSrc((await chatApi<{ imagem: string }>({ acao: 'video_ver', id })).imagem); } catch (e) { setErro((e as Error).message); }
+  };
+  if (src) return <a href={src} target="_blank" rel="noreferrer" className="mb-1 block"><img src={src} alt="Correção de técnica" className="w-56 rounded-lg" /></a>;
+  return <button onClick={() => void abrir()} className="mb-1 flex items-center gap-1 rounded-lg bg-black/20 px-3 py-2 text-xs font-semibold" data-testid="ver-correcao"><i className="ri-pencil-ruler-2-line text-base"></i>{erro || 'Ver correção de técnica'}</button>;
 }
 
 type Papel = 'coach' | 'aluno';
@@ -63,6 +76,7 @@ export default function Chat() {
   const [erro, setErro] = useState('');
   const [enviando, setEnviando] = useState(false);
   // ?video=1 (vindo do Personal pela câmera ou da dúvida no exercício): já abre o gravador.
+  const [corrigindo, setCorrigindo] = useState<string | null>(null); // vídeo do aluno aberto na correção de técnica
   const [gravando, setGravando] = useState(() => new URLSearchParams(window.location.search).get('video') === '1');
   const fim = useRef<HTMLDivElement>(null);
   const [params] = useSearchParams();
@@ -238,7 +252,8 @@ export default function Chat() {
             {msgs.map((m) => (
               <div key={m.id} className={`flex ${m.de === user?.id ? 'justify-end' : 'justify-start'}`}>
                 <div className={`max-w-[80%] whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-sm ${m.de === user?.id ? 'bg-primary-500 text-background-50' : 'bg-background-50 text-foreground-800 border border-background-200'}`}>
-                  {m.video && <BolhaVideo id={m.video} />}
+                  {m.video && <BolhaVideo id={m.video} onCorrigir={papel === 'coach' && m.de !== user?.id ? setCorrigindo : undefined} />}
+                  {m.imagem && <BolhaImagem id={m.imagem} />}
                   {m.audio && <BolhaAudio id={m.audio} buscar={async (id) => (await chatApi<{ audio: string }>({ acao: 'video_ver', id })).audio} />}
                   {m.ref && (
                     <Link to={papel === 'coach' ? `/coach/evolucao/${aberto.uid}/relatorio/${m.ref.entrada}` : `/evolution/relatorio/${m.ref.entrada}`} className="mb-1 block text-xs font-semibold underline opacity-80">
@@ -256,10 +271,15 @@ export default function Chat() {
             <button type="button" onClick={() => setGravando(true)} aria-label="Gravar e enviar vídeo" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-background-200 text-foreground-600"><i className="ri-video-add-line"></i></button>
             <GravarAudio onEnviar={async (a) => { const r = await chatApi<{ mensagem: Mensagem }>({ acao: 'audio_enviar', com: aberto.uid, audio: a }); setMsgs((m) => [...m, r.mensagem]); }} />
             {papel === 'coach' && <button type="button" onClick={() => void clonar()} disabled={clonando || !msgs.length} aria-label="Escrever no meu estilo com IA" title="Clone do coach: a IA escreve como você" data-testid="clone-coach" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-violet-400/50 text-violet-400 disabled:opacity-40"><i className={clonando ? 'ri-loader-4-line animate-spin' : 'ri-magic-line'}></i></button>}
+            {papel === 'coach' && <RespostasProntas nomeAluno={aberto.nome} onUsar={setTexto} />}
             <input value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={1500} placeholder={clonando ? 'Escrevendo no seu estilo…' : 'Escreva uma mensagem'} aria-label="Mensagem" className="min-w-0 flex-1 rounded-full border border-background-200 bg-background-50 px-4 py-2 text-sm outline-none focus:border-primary-300" />
             <button type="submit" disabled={!texto.trim() || enviando} aria-label="Enviar mensagem" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-500 text-background-50 disabled:opacity-40"><i className="ri-send-plane-fill"></i></button>
           </form>
         </div>
+      )}
+      {corrigindo && aberto && (
+        <CorrigirTecnica video={corrigindo} onFechar={() => setCorrigindo(null)}
+          onEnviar={async (imagem, txt) => { const r = await chatApi<{ mensagem: Mensagem }>({ acao: 'imagem_enviar', com: aberto.uid, imagem, texto: txt }); setMsgs((m) => [...m, r.mensagem]); }} />
       )}
       {gravando && aberto && (
         <GravadorVideo

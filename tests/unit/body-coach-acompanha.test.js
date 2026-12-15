@@ -108,3 +108,47 @@ test('diferenças e progresso: funções puras', () => {
   assert.equal(progressoMeta({ tipo: 'peso', alvo: 80, inicio: 90 }, {}, 85).pct, 50);
   assert.equal(progressoMeta({ tipo: 'carga', alvo: 100, exercicio: 'Supino' }, { progressao: { s: { nome: 'Supino', melhor: { kg: 80 } } } }, null).pct, 80);
 });
+
+test('grade de constância: 28 dias por aluno, menos constante primeiro, só o coach', async () => {
+  const db = await montar();
+  await executar({ acao: 'treino_feito', minutos: 30, titulo: 'A' }, 'ana', db);
+  const [st, g] = await executar({ acao: 'alunos_constancia' }, 'coach1', db);
+  assert.equal(st, 200);
+  assert.equal(g.datas.length, 28);
+  assert.equal(g.linhas[0].nome, 'Ana');
+  assert.equal(g.linhas[0].total, 1);
+  assert.equal(g.linhas[0].marcas[27], true, 'hoje marcado');
+  assert.equal((await executar({ acao: 'alunos_constancia' }, 'ana', db))[0], 403);
+  const { gradeConstancia } = require('../../netlify/functions/body-coach/acompanha.js');
+  const agora = Date.parse('2026-12-15T15:00:00Z');
+  const r = gradeConstancia([{ uid: 'a', nome: 'Zé', historico: [{ em: agora }, { em: agora - 86400000 }] }, { uid: 'b', nome: 'Bia', historico: [] }], agora);
+  assert.deepEqual(r.linhas.map((l) => [l.nome, l.total]), [['Bia', 0], ['Zé', 2]]);
+});
+
+test('correção de técnica: coach manda a foto marcada, aluno abre; imagem inválida recusada', async () => {
+  const db = await montar();
+  const img = 'data:image/jpeg;base64,' + Buffer.from('abc').toString('base64');
+  assert.equal((await executar({ acao: 'imagem_enviar', com: 'ana', imagem: 'data:text/html;base64,AAAA' }, 'coach1', db))[0], 400);
+  const [st, r] = await executar({ acao: 'imagem_enviar', com: 'ana', imagem: img, texto: 'Desça até 90°' }, 'coach1', db);
+  assert.equal(st, 200);
+  assert.ok(r.mensagem.imagem);
+  const [, v] = await executar({ acao: 'video_ver', id: r.mensagem.imagem }, 'ana', db);
+  assert.equal(v.imagem, img);
+  assert.equal((await executar({ acao: 'video_ver', id: r.mensagem.imagem }, 'eva', db))[0], 404, 'quem não é da conversa não vê');
+});
+
+test('ângulo e respostas prontas: funções puras', async () => {
+  const fs = require('fs'); const os = require('os'); const path = require('path'); const ts = require('typescript'); const { pathToFileURL } = require('url');
+  const carregar = async (f) => {
+    const out = ts.transpileModule(fs.readFileSync(path.join(__dirname, '../../apps/body-coach/src', f), 'utf8'), { compilerOptions: { module: ts.ModuleKind.ES2022, target: 'ES2022' } }).outputText;
+    const arq = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'ac-')), 'm.mjs'); fs.writeFileSync(arq, out); return import(pathToFileURL(arq).href);
+  };
+  const { anguloEntre } = await carregar('lib/anguloTecnica.ts');
+  assert.equal(anguloEntre({ x: 0, y: 0 }, { x: 0, y: 10 }, { x: 10, y: 10 }), 90);
+  assert.equal(anguloEntre({ x: 0, y: 0 }, { x: 5, y: 5 }, { x: 10, y: 10 }), 180);
+  assert.equal(anguloEntre({ x: 1, y: 1 }, { x: 1, y: 1 }, { x: 2, y: 2 }), 0);
+  const { aplicarModelo, PADRAO } = await carregar('lib/respostasProntas.ts');
+  assert.equal(aplicarModelo('Boa, {nome}!', 'Ana Souza'), 'Boa, Ana!');
+  assert.equal(PADRAO.length, 5);
+  assert.ok(PADRAO.every((r) => r.texto.includes('{nome}')));
+});

@@ -233,3 +233,24 @@ async function acompanha(body, uid, db, eu, { outro, dOutro, msgs }) {
 }
 
 module.exports = { acompanha, guardarVersao, diferencas, progressoMeta, ESCRITAS };
+
+// Grade de constância (15/12/2026): todos os alunos do coach x últimos 28 dias (treinou ou não),
+// a partir da presença que o servidor já guarda a cada treino. Só leitura.
+const diaBR = (t) => new Date(t - 3 * 3600000).toISOString().slice(0, 10);
+function gradeConstancia(alunos, agora = Date.now(), dias = 28) {
+  const datas = Array.from({ length: dias }, (_, i) => diaBR(agora - (dias - 1 - i) * 86400000));
+  const linhas = alunos.map((a) => {
+    const feitos = new Set((Array.isArray(a.historico) ? a.historico : []).filter((h) => h && h.em > agora - dias * 86400000).map((h) => diaBR(h.em)));
+    const marcas = datas.map((d) => feitos.has(d));
+    return { uid: a.uid, nome: limpa(a.nome, 60) || 'Aluno', marcas, total: marcas.filter(Boolean).length };
+  }).sort((x, y) => x.total - y.total || x.nome.localeCompare(y.nome));
+  return { datas, linhas };
+}
+async function constancia(body, uid, db, eu) {
+  if (body.acao !== 'alunos_constancia') return null;
+  if (!eu || eu.papel !== 'coach') return [403, { error: 'Só o coach.' }];
+  const docs = (await db.collection('bc_diretorio').where('coachUid', '==', uid).limit(300).get().catch(() => ({ docs: [] }))).docs;
+  return [200, gradeConstancia(docs.map((d) => ({ uid: d.id, ...d.data() })))];
+}
+module.exports.constancia = constancia;
+module.exports.gradeConstancia = gradeConstancia;

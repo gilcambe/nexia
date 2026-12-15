@@ -24,7 +24,7 @@ const { horarios } = require('./body-coach/horarios');
 const { habitos } = require('./body-coach/habitos');
 const { checkin } = require('./body-coach/checkin');
 const { termo } = require('./body-coach/termo');
-const { acompanha, guardarVersao, ESCRITAS: ESCRITAS_ACOMPANHA } = require('./body-coach/acompanha');
+const { acompanha, constancia, guardarVersao, ESCRITAS: ESCRITAS_ACOMPANHA } = require('./body-coach/acompanha');
 const { hoje: hojeCoach } = require('./body-coach/hoje');
 const { comunidade, registrarCargas, pontosDe } = require('./body-coach/comunidade');
 const { inicioSemanaBR } = require('./body-coach/tempo');
@@ -48,6 +48,13 @@ const videoLimpo = (v) => {
 };
 const videoOk = (v) => videoLimpo(v) != null;
 // Recado em áudio no chat (14/12/2026): até ~60 s comprimido no celular (opus/aac), cabe no documento.
+// Foto de um quadro do vídeo com as marcações do coach (correção de técnica). JPEG ou PNG, até ~700 KB.
+const IMAGEM_MAX = 950000;
+const imagemLimpa = (v) => {
+  if (typeof v !== 'string' || v.length >= IMAGEM_MAX) return null;
+  const m = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(v);
+  return m ? `data:image/${m[1]};base64,${m[2]}` : null;
+};
 const audioLimpo = (v) => {
   if (typeof v !== 'string' || v.length >= VIDEO_MAX) return null;
   const m = /^data:audio\/(webm|mp4|ogg|mpeg|aac)([^]{0,80}?);base64,([A-Za-z0-9+/=]+)$/.exec(v);
@@ -377,6 +384,8 @@ async function executar(body, uid, db, ctx = {}) {
   { const rt = await termo(body, uid, db, eu); if (rt) return rt; }
   // Hoje do coach: horários, check-in, termo e hábitos numa resposta só (só leitura).
   { const rj = await hojeCoach(body, uid, db, eu); if (rj) return rj; }
+  // Grade de constância de todos os alunos (28 dias).
+  { const rc = await constancia(body, uid, db, eu); if (rc) return rc; }
 
   // Grava a ficha ou a dieta no perfil do aluno e avisa na conversa (usado ao montar para um aluno e ao aplicar um modelo).
   const gravarPrescricao = async (aluno, tipo, valor) => {
@@ -725,7 +734,7 @@ async function executar(body, uid, db, ctx = {}) {
   if (acao === 'video_ver') {
     const v = (await db.collection('bc_videos').doc(limpa(body.id, 60)).get()).data?.();
     if (!v || (v.de !== uid && v.para !== uid)) return [404, { error: 'Vídeo não encontrado.' }];
-    return [200, v.audio ? { audio: v.audio } : { video: v.video }];
+    return [200, v.imagem ? { imagem: v.imagem } : v.audio ? { audio: v.audio } : { video: v.video }];
   }
 
   // enviar / ler: só entre coach e aluno vinculados
@@ -869,6 +878,15 @@ async function executar(body, uid, db, ctx = {}) {
     await avisarConversa(db, outro, eu.nome, `🎥 ${m.texto || 'Mandou um vídeo'}`);
     return [200, { mensagem: { id: r.id, ...m } }];
   }
+  if (acao === 'imagem_enviar') {
+    const imagem = imagemLimpa(body.imagem);
+    if (!imagem) return [400, { error: 'Imagem inválida ou grande demais.' }];
+    const ref = await db.collection('bc_videos').add({ de: uid, para: outro, imagem, em: Date.now() });
+    const m = { de: uid, texto: limpa(body.texto, 600), imagem: ref.id, em: Date.now() };
+    const r = await msgs.add(m);
+    await avisarConversa(db, outro, eu.nome, m.texto ? `📐 ${m.texto}` : '📐 Mandou uma correção de técnica');
+    return [200, { mensagem: { id: r.id, ...m } }];
+  }
   if (acao === 'audio_enviar') {
     const audio = audioLimpo(body.audio);
     if (!audio) return [400, { error: 'Áudio inválido ou longo demais (máximo ~1 minuto).' }];
@@ -941,7 +959,7 @@ exports.handler = async (event) => {
   const auth = await verifyBearerToken(event);
   if (!auth.ok) return resposta(event, 401, { error: 'Entre na sua conta para conversar.' });
   // leituras (a tela confere a cada poucos segundos) não gastam o limite nem a cota do banco grátis
-  if (['enviar', 'perfil', 'vincular', 'video_enviar', 'demo_salvar', 'demo_apagar', 'meus_ex_salvar', 'meus_ex_apagar', 'video_sugerir', 'video_preencher', 'feedback_enviar', 'desafio_criar', 'desafio_checkin', 'comentar', 'agendar_avaliacao', 'compartilhar_criar', 'dupla_criar', 'dupla_entrar', 'pix_config', 'pagamento_avisar', 'ranking_config', 'treino_feito', 'ficha_salvar', 'dieta_salvar', 'anamnese_salvar', 'anamnese_responder', 'modelo_salvar', 'modelo_apagar', 'modelo_aplicar', 'push_assinar', 'push_prefs', 'push_testar', 'pagamento_lembrar', 'programa_salvar', 'compra_criar', 'compra_avisar', 'compra_confirmar', 'feed_postar', 'feed_curtir', 'parceiro_entrar', 'marca_salvar', 'convites_importar', ...ESCRITAS_ACOMPANHA].includes(body.acao)) {
+  if (['enviar', 'perfil', 'vincular', 'video_enviar', 'demo_salvar', 'demo_apagar', 'meus_ex_salvar', 'meus_ex_apagar', 'video_sugerir', 'video_preencher', 'feedback_enviar', 'desafio_criar', 'desafio_checkin', 'comentar', 'agendar_avaliacao', 'compartilhar_criar', 'dupla_criar', 'dupla_entrar', 'pix_config', 'pagamento_avisar', 'ranking_config', 'treino_feito', 'ficha_salvar', 'dieta_salvar', 'anamnese_salvar', 'anamnese_responder', 'modelo_salvar', 'modelo_apagar', 'modelo_aplicar', 'push_assinar', 'push_prefs', 'push_testar', 'pagamento_lembrar', 'programa_salvar', 'compra_criar', 'compra_avisar', 'compra_confirmar', 'feed_postar', 'feed_curtir', 'parceiro_entrar', 'marca_salvar', 'convites_importar', 'imagem_enviar', ...ESCRITAS_ACOMPANHA].includes(body.acao)) {
     const rl = await checkRateLimit(auth.uid, 'body-coach-chat');
     if (!rl.ok) return resposta(event, 429, { error: 'Muitos pedidos seguidos. Aguarde um instante.' });
   }
