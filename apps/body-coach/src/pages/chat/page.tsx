@@ -197,6 +197,11 @@ export default function Chat() {
   return (
     <div className="mx-auto flex max-w-3xl flex-1 flex-col gap-3">
       <h1 className="font-heading text-2xl font-bold text-foreground-950">{papel === 'coach' ? 'Conversa com os alunos' : (lista?.contatos.length ?? 0) > 1 ? 'Conversa com a sua equipe' : 'Conversa com o coach'}</h1>
+      {papel === 'aluno' && (
+        <Link to="/acompanhamento" className="inline-flex w-fit items-center gap-1 rounded-lg border border-primary-300 px-3 py-1.5 text-xs font-semibold text-primary-700" data-testid="meu-acompanhamento">
+          <i className="ri-route-line"></i>Meu acompanhamento: metas e linha do tempo
+        </Link>
+      )}
       {papel === 'coach' && (
         <div className="rounded-xl border border-primary-200 bg-primary-50 p-3 text-sm text-foreground-700">
           Passe este código para os seus alunos: <strong className="ml-1 text-lg tracking-widest text-primary-700">{lista?.codigo}</strong>

@@ -24,6 +24,7 @@ const { horarios } = require('./body-coach/horarios');
 const { habitos } = require('./body-coach/habitos');
 const { checkin } = require('./body-coach/checkin');
 const { termo } = require('./body-coach/termo');
+const { acompanha, guardarVersao, ESCRITAS: ESCRITAS_ACOMPANHA } = require('./body-coach/acompanha');
 const { hoje: hojeCoach } = require('./body-coach/hoje');
 const { comunidade, registrarCargas, pontosDe } = require('./body-coach/comunidade');
 const { inicioSemanaBR } = require('./body-coach/tempo');
@@ -381,6 +382,11 @@ async function executar(body, uid, db, ctx = {}) {
   const gravarPrescricao = async (aluno, tipo, valor) => {
     const agora = Date.now();
     const ficha = tipo === 'ficha';
+    // Guarda a ficha anterior como versão (o coach pode ver o que mudou e voltar).
+    if (ficha) {
+      const antiga = ((await db.collection('bodycoach_users').doc(aluno).collection('profile').doc('main').get().catch(() => null))?.data?.() || {}).ficha_coach;
+      await guardarVersao(db, aluno, antiga, eu.nome).catch(() => {});
+    }
     await db.collection('bodycoach_users').doc(aluno).collection('profile').doc('main')
       .set(ficha ? { ficha_coach: { ...valor, coach: eu.nome || 'Seu coach', em: agora }, ficha_coach_dia: 0 } : { plano_nutri: valor }, { merge: true });
     const texto = ficha
@@ -729,6 +735,8 @@ async function executar(body, uid, db, ctx = {}) {
   const vinculados = dOutro && ((eu.papel === 'aluno' && (eu.coachUid === outro || eu.parceiroUid === outro) && dOutro.papel === 'coach') || (eu.papel === 'coach' && !!vinculoDe(uid, dOutro)));
   if (!vinculados) return [403, { error: 'Você só conversa com o seu coach ou com os seus alunos.' }];
   const msgs = db.collection('bc_conversas').doc(par(uid, outro)).collection('mensagens');
+  // Notas privadas, pedidos de troca, versões da ficha, metas e linha do tempo (15/12/2026).
+  { const ra = await acompanha(body, uid, db, eu, { outro, dOutro, msgs }); if (ra) return ra; }
 
   if (acao === 'enviar') {
     const texto = limpa(body.texto, 1500);
@@ -933,7 +941,7 @@ exports.handler = async (event) => {
   const auth = await verifyBearerToken(event);
   if (!auth.ok) return resposta(event, 401, { error: 'Entre na sua conta para conversar.' });
   // leituras (a tela confere a cada poucos segundos) não gastam o limite nem a cota do banco grátis
-  if (['enviar', 'perfil', 'vincular', 'video_enviar', 'demo_salvar', 'demo_apagar', 'meus_ex_salvar', 'meus_ex_apagar', 'video_sugerir', 'video_preencher', 'feedback_enviar', 'desafio_criar', 'desafio_checkin', 'comentar', 'agendar_avaliacao', 'compartilhar_criar', 'dupla_criar', 'dupla_entrar', 'pix_config', 'pagamento_avisar', 'ranking_config', 'treino_feito', 'ficha_salvar', 'dieta_salvar', 'anamnese_salvar', 'anamnese_responder', 'modelo_salvar', 'modelo_apagar', 'modelo_aplicar', 'push_assinar', 'push_prefs', 'push_testar', 'pagamento_lembrar', 'programa_salvar', 'compra_criar', 'compra_avisar', 'compra_confirmar', 'feed_postar', 'feed_curtir', 'parceiro_entrar', 'marca_salvar', 'convites_importar'].includes(body.acao)) {
+  if (['enviar', 'perfil', 'vincular', 'video_enviar', 'demo_salvar', 'demo_apagar', 'meus_ex_salvar', 'meus_ex_apagar', 'video_sugerir', 'video_preencher', 'feedback_enviar', 'desafio_criar', 'desafio_checkin', 'comentar', 'agendar_avaliacao', 'compartilhar_criar', 'dupla_criar', 'dupla_entrar', 'pix_config', 'pagamento_avisar', 'ranking_config', 'treino_feito', 'ficha_salvar', 'dieta_salvar', 'anamnese_salvar', 'anamnese_responder', 'modelo_salvar', 'modelo_apagar', 'modelo_aplicar', 'push_assinar', 'push_prefs', 'push_testar', 'pagamento_lembrar', 'programa_salvar', 'compra_criar', 'compra_avisar', 'compra_confirmar', 'feed_postar', 'feed_curtir', 'parceiro_entrar', 'marca_salvar', 'convites_importar', ...ESCRITAS_ACOMPANHA].includes(body.acao)) {
     const rl = await checkRateLimit(auth.uid, 'body-coach-chat');
     if (!rl.ok) return resposta(event, 429, { error: 'Muitos pedidos seguidos. Aguarde um instante.' });
   }

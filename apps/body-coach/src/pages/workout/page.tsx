@@ -54,6 +54,7 @@ import SentiDor from './components/SentiDor';
 import { encurtarTreino, minutosEstimados } from '@/lib/treinoExpresso';
 import { adiarExercicio, podeAdiar } from '@/lib/aparelhoOcupado';
 import ModoTV from './components/ModoTV';
+import PedirTrocaCoach from './components/PedirTrocaCoach';
 
 type Phase =
   | 'PRE_SESSION'
@@ -933,6 +934,7 @@ function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSes
                   <button type="button" onClick={() => void addEvitar(exercise.id)} className="mt-2 w-full rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-left text-base font-semibold text-red-700 transition hover:bg-red-100" data-testid="evitar-exercicio">
                     <i className="ri-close-circle-line mr-1"></i>Não gosto deste, nunca mais sugerir
                   </button>
+                  <PedirTrocaCoach exercicio={exercise.name} exId={exercise.id} grupo={exercise.muscleGroup ?? ''} sugestoes={opcoesTroca.slice(0, 5).map(({ ex }) => ({ id: ex.id, nome: ex.nome }))} />
                   <p className="mt-3 text-sm text-foreground-600">Ou escolha uma opção para {exercise.name}{opcoesTroca.length > 0 ? ` (${opcoesTroca.length} ${opcoesTroca.length === 1 ? 'opção' : 'opções'})` : ''}:</p>
                   <div className="mt-2 flex-1 space-y-2 overflow-y-auto">
                     {opcoesTroca.length === 0 && (
