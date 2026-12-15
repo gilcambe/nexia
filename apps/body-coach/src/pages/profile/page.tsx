@@ -13,7 +13,10 @@ import SobreVoce from './components/SobreVoce';
 import CicloCard from './components/CicloCard';
 import MenopausaCard from './components/MenopausaCard';
 import ConviteCoach from './components/ConviteCoach';
-import { definirLetra, letraGuardada, TAMANHOS } from '@/lib/letra';
+import { contrasteGuardado, definirContraste, definirLetra, letraGuardada, TAMANHOS } from '@/lib/letra';
+import { carregarTreinos } from '@/lib/ferramentas/useHistorico';
+import { listUserDocs } from '@/lib/userData';
+import { planilhaHistorico, type AvaliacaoBase, type TreinoBase } from '@/lib/graficosSolo';
 import { CORES, corGuardada, definirCor, definirTema, temaGuardado, TEMAS } from '@/lib/tema';
 import { confirmar } from '../../lib/dialogo';
 import Abas, { useAba } from '@/components/base/Abas';
@@ -88,6 +91,48 @@ function TamanhoDaLetra() {
         ))}
       </div>
     </div>
+  );
+}
+
+// Alto contraste: textos e bordas mais fortes (sol forte, vista cansada). Vale para o app inteiro.
+function AltoContraste() {
+  const [ligado, setLigado] = useState(contrasteGuardado);
+  return (
+    <div className="flex items-center gap-2">
+      <span className="w-14 shrink-0 text-xs font-semibold text-foreground-700">Contraste</span>
+      <button type="button" role="switch" aria-checked={ligado} data-testid="alto-contraste" onClick={() => { definirContraste(!ligado); setLigado(!ligado); }}
+        className={`min-h-[36px] flex-1 rounded-xl border-2 px-2 text-xs font-semibold ${ligado ? 'border-primary-500 bg-primary-50 text-primary-800' : 'border-background-200 text-foreground-700'}`}>
+        <i className={`${ligado ? 'ri-checkbox-circle-fill' : 'ri-checkbox-blank-circle-line'} mr-1`}></i>Alto contraste {ligado ? 'ligado' : 'desligado'}
+      </button>
+    </div>
+  );
+}
+
+// Baixa todo o histórico (treinos, melhores séries e peso) numa planilha que abre no Excel.
+function ExportarPlanilha({ uid }: { uid: string | undefined }) {
+  const [estado, setEstado] = useState<'' | 'gerando' | 'pronto' | 'erro'>('');
+  const baixar = async () => {
+    if (!uid) return;
+    setEstado('gerando');
+    try {
+      const [treinos, avaliacoes] = await Promise.all([
+        carregarTreinos(uid),
+        listUserDocs<AvaliacaoBase>(uid, 'progress_entries', 'taken_at', 'asc').catch(() => []),
+      ]);
+      const blob = new Blob([planilhaHistorico(treinos as TreinoBase[], avaliacoes)], { type: 'text/csv;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `body-coach-historico-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      setEstado('pronto');
+    } catch { setEstado('erro'); }
+  };
+  return (
+    <button type="button" onClick={() => void baixar()} disabled={estado === 'gerando'} data-testid="exportar-planilha"
+      className="inline-flex items-center gap-1 text-xs font-medium text-primary-600 hover:underline disabled:opacity-60">
+      <i className="ri-file-excel-2-line"></i>{estado === 'gerando' ? 'Gerando...' : estado === 'pronto' ? 'Planilha baixada' : estado === 'erro' ? 'Não deu, tente de novo' : 'Baixar meu histórico (planilha)'}
+    </button>
   );
 }
 
@@ -282,6 +327,7 @@ export default function Profile() {
       <Card padding="p-3" className="space-y-2">
         <h2 className="font-heading text-sm font-semibold text-foreground-950"><i className="ri-contrast-2-line mr-1 text-primary-500"></i>Tela</h2>
         <TamanhoDaLetra />
+        <AltoContraste />
         <ModoEscuro />
         <CorDoApp />
       </Card>
@@ -299,6 +345,7 @@ export default function Profile() {
           >
             <i className="ri-file-text-line"></i> Termos e privacidade
           </Link>
+          <ExportarPlanilha uid={user?.id} />
           <a
             href={PRIVACIDADE_KERNEX}
             target="_blank"

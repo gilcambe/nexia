@@ -52,6 +52,8 @@ import Confete from '@/components/feature/Confete';
 import Cadencia from './components/Cadencia';
 import SentiDor from './components/SentiDor';
 import { encurtarTreino, minutosEstimados } from '@/lib/treinoExpresso';
+import { adiarExercicio, podeAdiar } from '@/lib/aparelhoOcupado';
+import ModoTV from './components/ModoTV';
 
 type Phase =
   | 'PRE_SESSION'
@@ -289,6 +291,7 @@ function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSes
   const [maisOpcoes, setMaisOpcoes] = useState(false);
   const [ferramentas, setFerramentas] = useState(false);
   const [showSwapModal, setShowSwapModal] = useState(false);
+  const [tv, setTv] = useState(false); // Modo TV: tela grande para ver de longe ou espelhar
 
   const exercise = session.exercises[exIndex] ?? session.exercises[0];
 
@@ -399,6 +402,15 @@ function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSes
   const removerSerie = (id: string) => { setFeedback(null); setSetsByEx((v) => ({ ...v, [exercise.id]: (v[exercise.id] ?? []).filter((s) => s.id !== id).map((s, i) => ({ ...s, set: i + 1 })) })); };
 
   // Junta (ou separa) o exercício da vez com o próximo num bi-set.
+  // Aparelho ocupado: o exercício da vez vai para o fim e o próximo assume (séries feitas ficam).
+  const aparelhoOcupado = () => {
+    const r = adiarExercicio(session.exercises, exIndex);
+    if (r.lista === session.exercises) return;
+    pararDescanso();
+    onSessionChange?.({ ...session, exercises: r.lista });
+    setExIndex(r.idx);
+    falar(`${exercise.name} foi para o fim do treino. Agora: ${r.lista[r.idx].name}.`);
+  };
   const alternarBiset = () => onSessionChange?.({ ...session, exercises: session.exercises.map((e, i) => (i === exIndex ? { ...e, biset: !e.biset } : e)) });
   const parceiroBiset = exercise.biset ? session.exercises[exIndex + 1] : exIndex > 0 && session.exercises[exIndex - 1]?.biset ? session.exercises[exIndex - 1] : undefined;
 
@@ -526,6 +538,11 @@ function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSes
 
   return (
     <div className="mx-auto max-w-3xl">
+      {tv && phase !== 'PRE_SESSION' && phase !== 'SESSION_COMPLETE' && (
+        <ModoTV exercicio={exercise.name} serie={Math.min(currentSets.length + 1, exercise.targetSets || 3)} totalSeries={exercise.targetSets || 3}
+          alvo={(() => { const u = currentSets[currentSets.length - 1]; const reps = ehPorTempo(exercise.name) ? 'por tempo' : `${exercise.targetReps || '8-12'} reps`; return u?.weight ? `${reps} · ${u.weight} kg` : reps; })()}
+          descansoAte={resting ? descansoAte : null} proximo={session.exercises[exIndex + 1]?.name} onSair={() => setTv(false)} />
+      )}
       {/* top progress */}
       <div className="mb-2">
         <div className="flex items-center justify-between gap-2 text-sm">
@@ -829,6 +846,8 @@ function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSes
                 { rotulo: 'Fiz no intervalo', icone: 'ri-timer-line', acao: () => setExtraModo('intervalo') },
                 { rotulo: cadencia ? 'Fechar cadência' : 'Cadência (metrônomo)', icone: 'ri-rhythm-line', acao: () => setCadencia((c) => !c), id: 'abrir-cadencia' },
                 { rotulo: 'Senti dor', icone: 'ri-first-aid-kit-line', acao: () => setDor(true), id: 'senti-dor' },
+                ...(podeAdiar(session.exercises, exIndex) ? [{ rotulo: 'Aparelho ocupado: fazer depois', icone: 'ri-time-line', acao: aparelhoOcupado, id: 'aparelho-ocupado' }] : []),
+                { rotulo: 'Ver na TV', icone: 'ri-tv-2-line', acao: () => setTv(true), id: 'modo-tv-abrir' },
                 ...(exIndex === 0 && currentSets.length === 0 && !session.title.endsWith('(expresso)') && session.exercises.length > 4 ? [{ rotulo: `Sem tempo: versão de ~${minutosEstimados(encurtarTreino(session))} min`, icone: 'ri-flashlight-line', acao: () => onSessionChange?.(encurtarTreino(session)), id: 'treino-expresso-agora' }] : []),
                 ...(exIndex < session.exercises.length - 1 ? [{ rotulo: exercise.biset ? 'Desfazer bi-set' : `Bi-set com ${session.exercises[exIndex + 1].name}`, icone: 'ri-links-line', acao: alternarBiset, id: 'biset' }] : []),
               ].map((o) => (

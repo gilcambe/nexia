@@ -214,3 +214,11 @@ main section:not([class*="translate"]) { animation: bc-surgir 0.35s cubic-bezier
 :where(main a, main button):not([class*="translate"]) { transition: transform 0.12s ease, opacity 0.12s ease; }
 :where(main a, main button):not([class*="translate"]):active { transform: scale(0.97); }
 @media (prefers-reduced-motion: reduce) { .bc-surgir, .bc-brilho, .bc-reluz, main section { animation: none !important; } :where(main a, main button):active { transform: none !important; } }
+
+/* Alto contraste (Perfil > Tela, 15/12/2026): textos, bordas e cores mais fortes, sem mudar o layout. */
+html.alto-contraste { filter: contrast(1.25) saturate(1.1); }
+html.alto-contraste .text-foreground-400,
+html.alto-contraste .text-foreground-500,
+html.alto-contraste .text-foreground-600 { color: oklch(var(--foreground-800)); }
+html.alto-contraste .border-background-200,
+html.alto-contraste .border-background-100 { border-color: oklch(var(--foreground-400)); }
