@@ -323,6 +323,30 @@
   window.MB.telas.painel = telaPainel;
   window.MB.renderPainel = renderPainel;
 
+  // Intercepta diálogos nativos para entrar no histórico (o voltar do celular fecha o modal sem fechar o app)
+  if (typeof HTMLDialogElement !== 'undefined' && HTMLDialogElement.prototype.showModal) {
+    const origShowModal = HTMLDialogElement.prototype.showModal;
+    const origClose = HTMLDialogElement.prototype.close;
+    HTMLDialogElement.prototype.showModal = function () {
+      if (!this.dataset.historicoModal) {
+        this.dataset.historicoModal = '1';
+        try {
+          history.pushState({ modal: true, aba: atual }, '', location.hash || ('#' + atual));
+        } catch { /* segue */ }
+      }
+      return origShowModal.apply(this, arguments);
+    };
+    HTMLDialogElement.prototype.close = function () {
+      if (this.dataset.historicoModal) {
+        delete this.dataset.historicoModal;
+        if (history.state && history.state.modal) {
+          try { history.back(); } catch { /* segue */ }
+        }
+      }
+      return origClose.apply(this, arguments);
+    };
+  }
+
   // Dono 19/11 ("simplifique"): o botão único "Mandar documento" do Início deixa o arquivo aqui e abre a aba certa;
   // a aba pega o arquivo uma vez só (pegarPendente) e já começa a ler. Expira em 2 minutos.
   let pendente = null;
@@ -432,28 +456,60 @@
   }
   if (window.MB) window.MB.paginar = paginar;
 
-  const PRINCIPAIS = ['inicio', 'mes', 'patrimonio', 'beneficios'];
-  function marcarHistorico(nome, opts) {
-    if (opts && opts.historico) return;
-    try { const st = history.state; if (!st || st.aba !== nome) history.pushState({ aba: nome }, '', location.pathname + location.search); } catch { /* sem histórico */ }
+  let modalAbertoNoHistorico = 0;
+  function abrirModalComHistorico(fecharFn) {
+    modalAbertoNoHistorico++;
+    try { history.pushState({ modal: true, aba: atual, modalId: modalAbertoNoHistorico }, '', location.hash || ('#' + atual)); } catch { /* segue */ }
+    return () => {
+      if (modalAbertoNoHistorico > 0) {
+        modalAbertoNoHistorico--;
+        if (history.state && history.state.modal) {
+          try { history.back(); } catch { /* segue */ }
+        }
+      }
+      if (typeof fecharFn === 'function') fecharFn();
+    };
   }
-  function abertoPorCima() {
-    const f = document.querySelector('.kl-fundo'); if (f) { f.remove(); return true; }
-    const d = document.querySelector('dialog[open]'); if (d) { d.close(); return true; }
+  MB.abrirModalComHistorico = abrirModalComHistorico;
+
+  function fecharModaisAbertos() {
+    const f = document.querySelector('.kl-fundo');
+    if (f) { f.remove(); return true; }
+    const d = document.querySelector('dialog[open]');
+    if (d) { d.close(); return true; }
+    const dGeral = document.querySelector('.dica:not([hidden])');
+    if (dGeral) { dGeral.hidden = true; return true; }
     return false;
   }
+
+  function marcarHistorico(nome, opts) {
+    if (opts && opts.historico) return;
+    const destinoHash = '#' + nome;
+    try {
+      const st = history.state;
+      if (!st || st.aba !== nome || location.hash !== destinoHash) {
+        history.pushState({ aba: nome }, '', destinoHash);
+      }
+    } catch { /* sem histórico */ }
+  }
+
   if (typeof window.addEventListener === 'function') window.addEventListener('popstate', (e) => {
-    if (abertoPorCima()) { try { history.pushState({ aba: atual }, '', location.pathname + location.search); } catch { /* segue */ } return; }
-    const nome = (e.state && e.state.aba) || 'inicio';
+    if (modalAbertoNoHistorico > 0 || (e.state && e.state.modal) || fecharModaisAbertos()) {
+      if (modalAbertoNoHistorico > 0) modalAbertoNoHistorico--;
+      return;
+    }
+    const hash = (location.hash || '').replace(/^#/, '');
+    const nome = (e.state && e.state.aba) || (ABAS.includes(hash) ? hash : 'inicio');
     abrirAba(nome, { historico: true });
   });
+
   let atual = 'inicio';
   async function abrirAba(nome, opts) {
     if (nome !== 'documentos' && window.MB) window.MB.mesLancamentos = null; // dono 03/12: volta sempre para o mês atual
     if (!ABAS.includes(nome)) nome = 'carteira';
     marcarHistorico(nome, opts);
     atual = nome;
-    const bv = $('voltar'); if (bv) bv.hidden = PRINCIPAIS.includes(nome);
+    const bv = $('voltar'); if (bv) bv.hidden = (nome === 'inicio');
     document.querySelectorAll('#abas button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.aba === nome)));
     const btn = document.querySelector(`#abas button[data-aba="${nome}"]`);
     tituloAba.textContent = TITULO[nome] || (btn && btn.textContent ? btn.textContent.trim() : '');
@@ -576,7 +632,14 @@
     // Barra de baixo: 4 telas e o "+ Lançar" (folha que sobe com foto, PDF, extrato e digitar).
     document.querySelectorAll('#barra button[data-ir]').forEach((b) => { b.onclick = () => (b.dataset.ir === 'lancar' ? MB.abrirLancar() : abrirAba(b.dataset.ir)); });
     if ($('avatar')) $('avatar').onclick = () => abrirAba('perfil');
-    if ($('voltar')) $('voltar').onclick = () => { if (history.state && history.state.aba && history.length > 1) history.back(); else abrirAba('inicio'); };
+    if ($('voltar')) $('voltar').onclick = () => {
+      if (fecharModaisAbertos()) return;
+      if (window.history.length > 1 && !(history.state && history.state.aba === 'inicio')) {
+        window.history.back();
+      } else {
+        abrirAba('inicio');
+      }
+    };
     document.querySelectorAll('#abas button').forEach((b) => { b.onclick = () => abrirAba(b.dataset.aba); });
     document.querySelectorAll('.titulo-grupo').forEach((b) => { b.onclick = () => toggleGrupo(b); });
     // Menu curto (dono 19/11): "Mais telas" mostra o resto; fica lembrado neste aparelho.
@@ -597,7 +660,12 @@
       mostrar(!!u);
       if (u) {
         let ultima = 'inicio';
-        try { ultima = localStorage.getItem('prumo-aba') || 'inicio'; } catch { /* sem armazenamento */ }
+        const hashInicial = (location.hash || '').replace(/^#/, '');
+        if (ABAS.includes(hashInicial)) {
+          ultima = hashInicial;
+        } else {
+          try { ultima = localStorage.getItem('prumo-aba') || 'inicio'; } catch { /* sem armazenamento */ }
+        }
         // Aberto pelo "Compartilhar" do Android: pega os arquivos guardados pelo service worker e vai ao Salário.
         const qtdComp = new URLSearchParams(location.search).get('compartilhado');
         if (qtdComp !== null) {
@@ -650,8 +718,13 @@
           })();
         } else {
           // O app sempre tem o Início embaixo no histórico: voltar de qualquer tela chega nele; do Início, sai.
-          try { history.replaceState({ aba: 'inicio' }, '', location.pathname + location.search); } catch { /* segue */ }
-          abrirAba(ultima, ultima === 'inicio' ? { historico: true } : undefined);
+          if (ultima === 'inicio') {
+            try { history.replaceState({ aba: 'inicio' }, '', location.pathname + location.search + (location.hash === '#inicio' ? '#inicio' : '')); } catch { /* segue */ }
+            abrirAba('inicio', { historico: true });
+          } else {
+            try { history.replaceState({ aba: 'inicio' }, '', location.pathname + location.search); } catch { /* segue */ }
+            abrirAba(ultima);
+          }
         }
         // Redesign fase 7: os avisos (pontos vencendo etc.) agora ficam no "Atenção" do Início, no máximo 3; a faixa de cima saiu.
         void verAvisos;
