@@ -1,0 +1,166 @@
+{
+  "spec": {
+    "kind": "system",
+    "name": "Painel Financeiro Prumo",
+    "tagline": "Controle avançado de finanças pessoais e empresariais",
+    "photo_theme": "financial data",
+    "description": "Controle avançado de finanças pessoais e empresariais",
+    "folder": "prumo",
+    "fonts": {
+      "heading": "Playfair Display",
+      "body": "Inter"
+    },
+    "palette": {
+      "primary": "#2d3748",
+      "accent": "#38b2ac",
+      "bg": "#fbfaf7",
+      "surface": "#ffffff",
+      "text": "#1d2426",
+      "muted": "#5d6b6e",
+      "dark": "#1a202c"
+    },
+    "style": "modern",
+    "contact": {
+      "whatsapp": "",
+      "phone": "(11) 98765-4321",
+      "email": "suporte@prumo.com.br",
+      "address": "",
+      "city": "",
+      "hours": "",
+      "instagram": "",
+      "facebook": "",
+      "youtube": "",
+      "tiktok": "",
+      "linkedin": ""
+    },
+    "logo": "",
+    "logo_scrolled": "",
+    "favicon": "",
+    "brand_text": false,
+    "selo": {
+      "label": "Feito com Kernex",
+      "url": "https://kernex.com.br/?utm_source=prumo&utm_medium=selo&utm_campaign=clientes"
+    },
+    "leads_origem": "",
+    "entities": [
+      {
+        "key": "transacoes",
+        "label": "Transações",
+        "singular": "Transação",
+        "fields": [
+          {
+            "key": "data",
+            "label": "Data",
+            "type": "date",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "tipo",
+            "label": "Tipo",
+            "type": "select",
+            "options": [
+              "entrada",
+              "saida"
+            ],
+            "required": true
+          },
+          {
+            "key": "valor",
+            "label": "Valor",
+            "type": "money",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "categoria",
+            "label": "Categoria",
+            "type": "select",
+            "options": [
+              "Alimentação",
+              "Moradia",
+              "Transporte",
+              "Saúde",
+              "Lazer",
+              "Educação",
+              "Outros"
+            ],
+            "required": true
+          },
+          {
+            "key": "cartao",
+            "label": "Cartão",
+            "type": "select",
+            "options": [
+              "Visa",
+              "Mastercard",
+              "Nubank",
+              "Outro"
+            ],
+            "required": true
+          },
+          {
+            "key": "conta",
+            "label": "Conta",
+            "type": "select",
+            "options": [
+              "Corrente",
+              "Poupança",
+              "Investimentos"
+            ],
+            "required": true
+          }
+        ],
+        "sample": [
+          {
+            "data": "2026-01-15",
+            "tipo": "entrada",
+            "valor": "3500",
+            "categoria": "Salário",
+            "cartao": "N/A",
+            "conta": "Corrente"
+          },
+          {
+            "data": "2026-01-20",
+            "tipo": "saida",
+            "valor": "1200",
+            "categoria": "Aluguel",
+            "cartao": "Visa",
+            "conta": "Corrente"
+          },
+          {
+            "data": "2026-01-22",
+            "tipo": "saida",
+            "valor": "250",
+            "categoria": "Alimentação",
+            "cartao": "Mastercard",
+            "conta": "Corrente"
+          },
+          {
+            "data": "2026-02-05",
+            "tipo": "entrada",
+            "valor": "300",
+            "categoria": "Freelance",
+            "cartao": "N/A",
+            "conta": "Corrente"
+          },
+          {
+            "data": "2026-02-10",
+            "tipo": "saida",
+            "valor": "80",
+            "categoria": "Transporte",
+            "cartao": "Visa",
+            "conta": "Corrente"
+          }
+        ]
+      }
+    ],
+    "modules": [
+      "Dashboard",
+      "Relatórios",
+      "Insights",
+      "Configurações"
+    ]
+  },
+  "media": {}
+}
