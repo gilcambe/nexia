@@ -2,22 +2,22 @@
   "spec": {
     "kind": "system",
     "name": "Conector MCP KERNEX",
-    "tagline": "Integração única para assistentes de IA acessarem Finance e Body Coach",
-    "photo_theme": "technology integration",
-    "description": "Integração única para assistentes de IA acessarem Finance e Body Coach",
+    "tagline": "Integração única para assistentes de IA acessarem Financeiro e Body Coach",
+    "photo_theme": "",
+    "description": "Integração única para assistentes de IA acessarem Financeiro e Body Coach",
     "folder": "demos/kernex-mcp",
     "fonts": {
-      "heading": "Playfair Display",
+      "heading": "Montserrat",
       "body": "Inter"
     },
     "palette": {
-      "primary": "#006d77",
-      "accent": "#83c5be",
+      "primary": "#2563eb",
+      "accent": "#10b981",
       "bg": "#fbfaf7",
       "surface": "#ffffff",
       "text": "#1d2426",
       "muted": "#5d6b6e",
-      "dark": "#001219"
+      "dark": "#1f2937"
     },
     "style": "modern",
     "contact": {
@@ -44,28 +44,21 @@
     "leads_origem": "",
     "entities": [
       {
-        "key": "finance",
-        "label": "Finance",
-        "singular": "Financeiro",
+        "key": "financeiro",
+        "label": "Financeiro",
+        "singular": "Lançamento",
         "fields": [
           {
-            "key": "mes",
-            "label": "Mês",
+            "key": "data",
+            "label": "Data",
+            "type": "date",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "descricao",
+            "label": "Descrição",
             "type": "text",
-            "options": [],
-            "required": true
-          },
-          {
-            "key": "total_gasto",
-            "label": "Total Gasto",
-            "type": "money",
-            "options": [],
-            "required": true
-          },
-          {
-            "key": "total_receita",
-            "label": "Total Receita",
-            "type": "money",
             "options": [],
             "required": true
           },
@@ -78,7 +71,7 @@
               "Transporte",
               "Saúde",
               "Lazer",
-              "Investimentos"
+              "Renda"
             ],
             "required": true
           },
@@ -90,45 +83,58 @@
             "required": true
           },
           {
-            "key": "data",
-            "label": "Data",
-            "type": "date",
-            "options": [],
+            "key": "tipo",
+            "label": "Tipo",
+            "type": "select",
+            "options": [
+              "Despesa",
+              "Receita"
+            ],
+            "required": true
+          },
+          {
+            "key": "status",
+            "label": "Status",
+            "type": "select",
+            "options": [
+              "Pendente",
+              "Conferido"
+            ],
             "required": true
           }
         ],
         "sample": [
           {
-            "mes": "Setembro 2026",
-            "total_gasto": "R$ 2.340,00",
-            "total_receita": "R$ 3.500,00",
+            "data": "2026-11-01",
+            "descricao": "Supermercado",
             "categoria": "Alimentação",
-            "valor": "R$ 720,00",
-            "data": "2026-09-15"
+            "valor": "320.50",
+            "tipo": "Despesa",
+            "status": "Conferido"
           },
           {
-            "mes": "Setembro 2026",
-            "total_gasto": "R$ 2.340,00",
-            "total_receita": "R$ 3.500,00",
+            "data": "2026-11-03",
+            "descricao": "Salário Mensal",
+            "categoria": "Renda",
+            "valor": "8500.00",
+            "tipo": "Receita",
+            "status": "Conferido"
+          },
+          {
+            "data": "2026-11-05",
+            "descricao": "Posto de Gasolina",
             "categoria": "Transporte",
-            "valor": "R$ 210,00",
-            "data": "2026-09-08"
+            "valor": "210.75",
+            "tipo": "Despesa",
+            "status": "Pendente"
           },
           {
-            "mes": "Setembro 2026",
-            "total_gasto": "R$ 2.340,00",
-            "total_receita": "R$ 3.500,00",
+            "data": "2026-11-07",
+            "descricao": "Academia",
             "categoria": "Saúde",
-            "valor": "R$ 150,00",
-            "data": "2026-09-20"
-          },
-          {
-            "mes": "Setembro 2026",
-            "total_gasto": "R$ 2.340,00",
-            "total_receita": "R$ 3.500,00",
-            "categoria": "Investimentos",
-            "valor": "R$ 800,00",
-            "data": "2026-09-30"
+            "valor": "120.00",
+            "tipo": "Despesa",
+            "status": "Conferido"
           }
         ]
       },
@@ -180,41 +186,41 @@
         ],
         "sample": [
           {
-            "data": "2026-10-01",
+            "data": "2026-11-02",
             "tipo_treino": "Cardio",
             "duracao": "45",
             "calorias": "380",
-            "observacoes": "Corrida leve no parque"
+            "observacoes": "Corrida ao ar livre, ritmo moderado"
           },
           {
-            "data": "2026-10-03",
+            "data": "2026-11-04",
             "tipo_treino": "Força",
             "duracao": "60",
             "calorias": "500",
-            "observacoes": "Treino de pernas e core"
+            "observacoes": "Treino de musculação – foco em membros inferiores"
           },
           {
-            "data": "2026-10-05",
+            "data": "2026-11-06",
             "tipo_treino": "HIIT",
             "duracao": "30",
             "calorias": "350",
-            "observacoes": "Circuito de alta intensidade"
+            "observacoes": "Sessão intensa, intervalo de 15s"
           },
           {
-            "data": "2026-10-07",
+            "data": "2026-11-08",
             "tipo_treino": "Flexibilidade",
             "duracao": "40",
             "calorias": "200",
-            "observacoes": "Sessão de yoga focada em alongamento"
+            "observacoes": "Yoga para melhorar mobilidade"
           }
         ]
       }
     ],
     "modules": [
-      "OAuth 2.1",
-      "JSON‑RPC",
-      "Finance",
-      "Body Coach"
+      "Financeiro",
+      "Body Coach",
+      "Auth",
+      "MCP API"
     ]
   },
   "media": {}
