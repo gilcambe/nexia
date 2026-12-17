@@ -1,6 +1,6 @@
 'use strict';
 // Kernex Finance: dinheiro PREVISTO (data futura). Só conta como recebido/pago depois que cair.
-// Botões "✅ Caiu" / "✅ Paguei" confirmam antes; "Ainda não caiu" adia a data. O servidor decide; aqui só desenha.
+// Botões "✅ Caiu" / "✅ Paguei" confirmam, ✏️ edita, 🗑️ apaga; "Ainda não caiu" adia. O servidor decide; aqui só desenha.
 (function () {
   const MB = window.MB = window.MB || {};
   const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
