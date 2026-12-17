@@ -1,0 +1,208 @@
+{
+  "spec": {
+    "kind": "system",
+    "name": "Conector MCP Kernex",
+    "tagline": "Integre Finance e Body Coach com assistentes de IA",
+    "photo_theme": "technology integration",
+    "description": "Integre Finance e Body Coach com assistentes de IA",
+    "folder": "sites/kernex-mcp",
+    "fonts": {
+      "heading": "Montserrat",
+      "body": "Inter"
+    },
+    "palette": {
+      "primary": "#0066cc",
+      "accent": "#00c853",
+      "bg": "#fbfaf7",
+      "surface": "#ffffff",
+      "text": "#1d2426",
+      "muted": "#5d6b6e",
+      "dark": "#1a1a1a"
+    },
+    "style": "modern",
+    "contact": {
+      "whatsapp": "",
+      "phone": "(11) 91234-5678",
+      "email": "suporte@kernex.com.br",
+      "address": "",
+      "city": "",
+      "hours": "",
+      "instagram": "",
+      "facebook": "",
+      "youtube": "",
+      "tiktok": "",
+      "linkedin": ""
+    },
+    "logo": "",
+    "logo_scrolled": "",
+    "favicon": "",
+    "brand_text": false,
+    "selo": {
+      "label": "Feito com Kernex",
+      "url": "https://kernex.com.br/?utm_source=kernex-mcp&utm_medium=selo&utm_campaign=clientes"
+    },
+    "leads_origem": "",
+    "entities": [
+      {
+        "key": "finance",
+        "label": "Financeiro",
+        "singular": "Lançamento Financeiro",
+        "fields": [
+          {
+            "key": "data",
+            "label": "Data",
+            "type": "date",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "descricao",
+            "label": "Descrição",
+            "type": "text",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "categoria",
+            "label": "Categoria",
+            "type": "select",
+            "options": [
+              "Alimentação",
+              "Transporte",
+              "Saúde",
+              "Lazer",
+              "Outros"
+            ],
+            "required": true
+          },
+          {
+            "key": "valor",
+            "label": "Valor",
+            "type": "money",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "status",
+            "label": "Status",
+            "type": "select",
+            "options": [
+              "Pendente",
+              "Confirmado",
+              "Concluído"
+            ],
+            "required": true
+          }
+        ],
+        "sample": [
+          {
+            "data": "2026-11-01",
+            "descricao": "Compra supermercado",
+            "categoria": "Alimentação",
+            "valor": "150.00",
+            "status": "Confirmado"
+          },
+          {
+            "data": "2026-11-03",
+            "descricao": "Academia mensal",
+            "categoria": "Saúde",
+            "valor": "120.00",
+            "status": "Pendente"
+          },
+          {
+            "data": "2026-11-05",
+            "descricao": "Passagem de ônibus",
+            "categoria": "Transporte",
+            "valor": "4.50",
+            "status": "Concluído"
+          },
+          {
+            "data": "2026-11-07",
+            "descricao": "Cinema",
+            "categoria": "Lazer",
+            "valor": "45.00",
+            "status": "Confirmado"
+          }
+        ]
+      },
+      {
+        "key": "bodycoach",
+        "label": "Body Coach",
+        "singular": "Treino",
+        "fields": [
+          {
+            "key": "data",
+            "label": "Data",
+            "type": "date",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "atividade",
+            "label": "Atividade",
+            "type": "text",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "duracao",
+            "label": "Duração (min)",
+            "type": "number",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "calorias",
+            "label": "Calorias queimadas",
+            "type": "number",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "observacoes",
+            "label": "Observações",
+            "type": "textarea",
+            "options": [],
+            "required": false
+          }
+        ],
+        "sample": [
+          {
+            "data": "2026-11-02",
+            "atividade": "Corrida",
+            "duracao": "30",
+            "calorias": "300",
+            "observacoes": "Boa energia"
+          },
+          {
+            "data": "2026-11-04",
+            "atividade": "Yoga",
+            "duracao": "45",
+            "calorias": "180",
+            "observacoes": "Alongamento profundo"
+          },
+          {
+            "data": "2026-11-06",
+            "atividade": "Treino HIIT",
+            "duracao": "20",
+            "calorias": "250",
+            "observacoes": "Intenso"
+          },
+          {
+            "data": "2026-11-08",
+            "atividade": "Ciclismo",
+            "duracao": "60",
+            "calorias": "600",
+            "observacoes": "Rota ao parque"
+          }
+        ]
+      }
+    ],
+    "modules": [
+      "Finance",
+      "Body Coach",
+      "OAuth Integration"
+    ]
+  },
+  "media": {}
+}
