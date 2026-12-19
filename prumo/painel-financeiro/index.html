@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Painel Financeiro Prumo — Gestão financeira avançada com filtros, métricas e insights inteligentes</title>
-  <meta name="description" content="Gestão financeira avançada com filtros, métricas e insights inteligentes">
-  <meta name="theme-color" content="#0d6efd">
+  <title>Painel Financeiro Prumo — Gestão de finanças pessoais e empresariais com análises avançadas</title>
+  <meta name="description" content="Gestão de finanças pessoais e empresariais com análises avançadas">
+  <meta name="theme-color" content="#2563eb">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
@@ -35,7 +35,7 @@
         <button class="icon-btn menu-btn" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="sidebar"><svg class="i" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
         <div class="topbar__title">
           <h1 id="view-title">Painel</h1>
-          <p id="view-sub">Gestão financeira avançada com filtros, métricas e insights inteligentes</p>
+          <p id="view-sub">Gestão de finanças pessoais e empresariais com análises avançadas</p>
         </div>
         <label class="search">
           <span class="sr-only">Buscar</span>
@@ -99,7 +99,7 @@
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script type="application/json" id="app-config">{"key":"nexia-app:prumo/painel-financeiro","name":"Painel Financeiro Prumo","entities":[{"key":"transacoes","label":"Transações","singular":"Transação","fields":[{"key":"data","label":"Data","type":"date","options":[],"required":true},{"key":"tipo","label":"Tipo","type":"select","options":["entrada","saida"],"required":true},{"key":"valor","label":"Valor (R$)","type":"money","options":[],"required":true},{"key":"categoria","label":"Categoria","type":"select","options":["Salário","Alimentação","Transporte","Lazer","Saúde","Educação","Outros"],"required":true},{"key":"cartao","label":"Cartão","type":"select","options":["Visa","Mastercard","Nubank","Credicard"],"required":true},{"key":"conta","label":"Conta","type":"select","options":["Corrente","Poupança","Investimentos"],"required":true},{"key":"descricao","label":"Descrição","type":"textarea","options":[],"required":false}],"sample":[{"data":"2024-01-15","tipo":"entrada","valor":"5000","categoria":"Salário","cartao":"Nubank","conta":"Corrente","descricao":"Salário mensal"},{"data":"2024-01-20","tipo":"saida","valor":"250","categoria":"Alimentação","cartao":"Visa","conta":"Corrente","descricao":"Supermercado"},{"data":"2024-02-05","tipo":"saida","valor":"120","categoria":"Transporte","cartao":"Mastercard","conta":"Corrente","descricao":"Abastecimento carro"},{"data":"2024-02-10","tipo":"entrada","valor":"200","categoria":"Outros","cartao":"Nubank","conta":"Poupança","descricao":"Freelance design"}]}]}</script>
+  <script type="application/json" id="app-config">{"key":"nexia-app:prumo/painel-financeiro","name":"Painel Financeiro Prumo","entities":[{"key":"transacoes","label":"Transações","singular":"Transação","fields":[{"key":"data","label":"Data","type":"date","options":[],"required":true},{"key":"tipo","label":"Tipo","type":"select","options":["entrada","saida"],"required":true},{"key":"valor","label":"Valor","type":"money","options":[],"required":true},{"key":"categoria","label":"Categoria","type":"text","options":[],"required":true},{"key":"cartao","label":"Cartão","type":"text","options":[],"required":true},{"key":"conta","label":"Conta","type":"text","options":[],"required":true}],"sample":[{"data":"2024-01-15","tipo":"entrada","valor":"1500","categoria":"Salário","cartao":"N/A","conta":"Corrente"},{"data":"2024-01-20","tipo":"saida","valor":"200","categoria":"Supermercado","cartao":"Visa 1234","conta":"Corrente"},{"data":"2024-02-05","tipo":"saida","valor":"120","categoria":"Restaurante","cartao":"Master 5678","conta":"Cartão"},{"data":"2024-02-10","tipo":"entrada","valor":"300","categoria":"Freelance","cartao":"N/A","conta":"Poupança"}]}]}</script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.js" defer></script>
   <script src="app.js" defer></script>
 </body>
