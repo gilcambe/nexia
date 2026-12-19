@@ -2,27 +2,27 @@
   "spec": {
     "kind": "system",
     "name": "Painel Financeiro Prumo",
-    "tagline": "Gestão financeira avançada com filtros, métricas e insights inteligentes",
-    "photo_theme": "financial dashboard",
-    "description": "Gestão financeira avançada com filtros, métricas e insights inteligentes",
+    "tagline": "Gestão de finanças pessoais e empresariais com análises avançadas",
+    "photo_theme": "",
+    "description": "Gestão de finanças pessoais e empresariais com análises avançadas",
     "folder": "prumo/painel-financeiro",
     "fonts": {
       "heading": "Playfair Display",
       "body": "Inter"
     },
     "palette": {
-      "primary": "#0d6efd",
-      "accent": "#20c997",
+      "primary": "#2563eb",
+      "accent": "#10b981",
       "bg": "#fbfaf7",
       "surface": "#ffffff",
-      "text": "#212529",
+      "text": "#1d2426",
       "muted": "#5d6b6e",
-      "dark": "#212529"
+      "dark": "#1f2937"
     },
     "style": "modern",
     "contact": {
-      "whatsapp": "5511900000000",
-      "phone": "(11) 90000-0000",
+      "whatsapp": "",
+      "phone": "(11) 98765-4321",
       "email": "suporte@prumo.com.br",
       "address": "",
       "city": "",
@@ -67,7 +67,7 @@
           },
           {
             "key": "valor",
-            "label": "Valor (R$)",
+            "label": "Valor",
             "type": "money",
             "options": [],
             "required": true
@@ -75,98 +75,65 @@
           {
             "key": "categoria",
             "label": "Categoria",
-            "type": "select",
-            "options": [
-              "Salário",
-              "Alimentação",
-              "Transporte",
-              "Lazer",
-              "Saúde",
-              "Educação",
-              "Outros"
-            ],
+            "type": "text",
+            "options": [],
             "required": true
           },
           {
             "key": "cartao",
             "label": "Cartão",
-            "type": "select",
-            "options": [
-              "Visa",
-              "Mastercard",
-              "Nubank",
-              "Credicard"
-            ],
+            "type": "text",
+            "options": [],
             "required": true
           },
           {
             "key": "conta",
             "label": "Conta",
-            "type": "select",
-            "options": [
-              "Corrente",
-              "Poupança",
-              "Investimentos"
-            ],
-            "required": true
-          },
-          {
-            "key": "descricao",
-            "label": "Descrição",
-            "type": "textarea",
+            "type": "text",
             "options": [],
-            "required": false
+            "required": true
           }
         ],
         "sample": [
           {
             "data": "2024-01-15",
             "tipo": "entrada",
-            "valor": "5000",
+            "valor": "1500",
             "categoria": "Salário",
-            "cartao": "Nubank",
-            "conta": "Corrente",
-            "descricao": "Salário mensal"
+            "cartao": "N/A",
+            "conta": "Corrente"
           },
           {
             "data": "2024-01-20",
             "tipo": "saida",
-            "valor": "250",
-            "categoria": "Alimentação",
-            "cartao": "Visa",
-            "conta": "Corrente",
-            "descricao": "Supermercado"
+            "valor": "200",
+            "categoria": "Supermercado",
+            "cartao": "Visa 1234",
+            "conta": "Corrente"
           },
           {
             "data": "2024-02-05",
             "tipo": "saida",
             "valor": "120",
-            "categoria": "Transporte",
-            "cartao": "Mastercard",
-            "conta": "Corrente",
-            "descricao": "Abastecimento carro"
+            "categoria": "Restaurante",
+            "cartao": "Master 5678",
+            "conta": "Cartão"
           },
           {
             "data": "2024-02-10",
             "tipo": "entrada",
-            "valor": "200",
-            "categoria": "Outros",
-            "cartao": "Nubank",
-            "conta": "Poupança",
-            "descricao": "Freelance design"
+            "valor": "300",
+            "categoria": "Freelance",
+            "cartao": "N/A",
+            "conta": "Poupança"
           }
         ]
       }
     ],
     "modules": [
-      "Filtros",
-      "Totais",
-      "Evolução 12 Meses",
-      "Ranking de Categorias",
-      "Comparativo",
-      "Semáforos",
-      "Insights",
-      "Validação de Dados"
+      "Dashboard",
+      "Relatórios",
+      "Insights"
     ]
   },
   "media": {}
