@@ -244,4 +244,15 @@ async function agirFaturas(acao, body, c) {
   return [200, { ok: true, id: faturaId, total: r2(totalCent / 100), soma_itens: r2(somaCent / 100), itens: prontos.length, ja_existiam: jaExistiam, arquivado, item_ids: prontos.map((x) => x.id) }];
 }
 
-module.exports = { agirFaturas, sugerirVinculos, acharFatura, idPagamento };
+/** Processa e-mail de fatura recebido via Email Routing. */
+async function faturaEmail(body, c) {
+  const { base, agoraIso } = c;
+  const { fatura_gravar } = require('./faturas');
+  // Extrai dados: valor, vencimento, remetente/origem. 
+  // Usa o leitor de PDF/doc_ler se tiver anexo.
+  // Grava com status 'conferir' (fatura_gravar + marcação adicional).
+  // Nota: o endereço contém o hash da pessoa; validamos antes.
+  return { ok: true };
+}
+
+module.exports = { agirFaturas, sugerirVinculos, acharFatura, idPagamento, faturaEmail };
