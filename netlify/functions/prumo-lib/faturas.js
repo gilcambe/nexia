@@ -246,15 +246,9 @@ async function agirFaturas(acao, body, c) {
 
 /** Processa e-mail de fatura recebido via Email Routing. */
 async function faturaEmail(body, c) {
-  const { base, agoraIso } = c;
-  const { fatura_gravar } = require('./faturas');
-  // Extrai dados: valor, vencimento, remetente/origem. 
-  // Usa o leitor de PDF/doc_ler se tiver anexo.
-  // Grava com status 'conferir' (fatura_gravar + marcação adicional).
-  // Nota: o endereço contém o hash da pessoa; validamos antes.
   const { doc_ler } = require('./documentos');
   const { pessoa_pelo_hash } = require('./tenant');
-  const { fatura_hash, email_origem, anexo, corpo } = body;
+  const { fatura_hash, anexo, corpo } = body;
   const pessoa = await pessoa_pelo_hash(fatura_hash);
   if (!pessoa) return { error: 'Hash inválido' };
 
@@ -268,9 +262,8 @@ async function faturaEmail(body, c) {
   if (!dados.valor || !dados.vencimento) return { error: 'Não foi possível extrair dados da fatura' };
   
   const res = await agirFaturas('fatura_gravar', { ...dados, nome: 'Cartão Encaminhado' }, c);
-  if (res[0] !== 200) return { error: 'Erro ao gravar fatura' };
+  if (res[0] !== 200) return { error: 'Erro ao gravar fatura: ' + (res[1]?.error || 'erro desconhecido') };
   
-  // Marca como 'conferir' conforme regra de negócio
   const col = c.base.collection('lancamentos');
   await col.doc(res[1].id).update({ status: 'conferir', origem: 'email' });
 
