@@ -73,6 +73,7 @@
       return false;
     } catch (e) {
       if (/password/i.test(String(e && e.name) + String(e && e.message))) return true;
+      if (/PDFPasswordException/i.test(String(e && e.name))) return true;
       throw e;
     }
   }
