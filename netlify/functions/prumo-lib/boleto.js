@@ -79,7 +79,9 @@ async function agirBoleto(acao, body, c) {
   const col = c.base.collection('lancamentos'); const id = D.idDe(v.item);
   const ja = await col.doc(id).get();
   if (ja && ja.exists) return [409, { error: 'Esse boleto já foi lançado.' }];
-  await col.doc(id).set({ ...v.item, id, boleto: { codigo_barras: r.codigo_barras, banco: r.banco || null }, status: prv.statusInicial(data, hoje), origem: 'boleto', criado_em: c.agoraIso });
+  // Integração Email: status 'conferir' se vier de 'email'
+  const status = body.origem === 'email' ? 'conferir' : prv.statusInicial(data, hoje);
+  await col.doc(id).set({ ...v.item, id, boleto: { codigo_barras: r.codigo_barras, banco: r.banco || null }, status, origem: body.origem || 'boleto', criado_em: c.agoraIso });
   return [200, { ok: true, id, valor, vencimento: data, descricao }];
 }
 
