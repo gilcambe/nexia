@@ -1,5 +1,5 @@
 {
- "atualizado": "2026-12-20T18:48:07.272Z",
+ "atualizado": "2026-12-20T23:49:25.007Z",
  "itens": {
   "creatina monohidratada 300g": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-820ld-ms0e8jfsnb45e1",
@@ -116,10 +116,12 @@
   },
   "resistencia": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-7r98o-md27szddhb8ye6",
-   "link": "https://s.shopee.com.br/5fr4BEV6cC",
+   "link": "https://s.shopee.com.br/2BHNdzU276",
    "preco": 26.99,
+   "precoAntes": null,
+   "desconto": 55,
    "titulo": "Novo Guarda Chuva Automático Alta Resistência a Chuvas e Vento Forte Com Proteção UV",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T23:49:25.007Z"
   },
   "corrida": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-820me-mtyn8u6v2i9u93",
@@ -294,24 +296,30 @@
   },
   "oleo de coco extra virgem": {
    "imagem": "https://cf.shopee.com.br/file/sg-11134201-81zvt-mmixljx1ruhb52",
-   "link": "https://s.shopee.com.br/907W9RlKdz",
+   "link": "https://s.shopee.com.br/1W1gqlaYgq",
    "preco": 23.9,
+   "precoAntes": null,
+   "desconto": null,
    "titulo": "Óleo de Coco Extra Virgem 200ml - Copra",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T23:49:25.007Z"
   },
   "medidor de pressao digital braco": {
-   "imagem": "https://cf.shopee.com.br/file/sg-11134201-7reos-m2rhivja8lah03",
-   "link": "https://s.shopee.com.br/5qAUNdJNyU",
-   "preco": 119.89,
-   "titulo": "Medidor de Pressão Arterial Digital Braço Profissional Esfigmomanômetro Display Manômetro Portátil",
-   "em": "2026-12-13T16:47:43.046Z"
+   "imagem": "https://cf.shopee.com.br/file/br-11134207-820l7-mv7rmibx3m6a85",
+   "link": "https://s.shopee.com.br/6L6wbeQxSA",
+   "preco": 37.99,
+   "precoAntes": null,
+   "desconto": 62,
+   "titulo": "Aparelho Medidor De Pressão Arterial De Braço Digital Inteligente",
+   "em": "2026-12-20T23:49:25.007Z"
   },
   "adipometro plicometro": {
-   "imagem": "https://cf.shopee.com.br/file/cn-11134207-820l4-mn9y7a5dk0eca4",
-   "link": "https://s.shopee.com.br/9fNCwgV7bK",
-   "preco": 38.99,
-   "titulo": "Kit Adipômetro Plicômetro Medidor de Gordura Corporal trena",
-   "em": "2026-12-13T16:47:43.046Z"
+   "imagem": "https://cf.shopee.com.br/file/br-11134207-7r98o-m6zgba0bdo3483",
+   "link": "https://s.shopee.com.br/qm03YCdbk",
+   "preco": 67.5,
+   "precoAntes": null,
+   "desconto": 25,
+   "titulo": "Kit Adipômetro Plicômetro Medidor de Gordura Corporal com trena e caneta- Fitmetria",
+   "em": "2026-12-20T23:49:25.007Z"
   },
   "porta comprimidos semanal": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-820lg-mlqfeagerv2fff",
@@ -378,10 +386,12 @@
   },
   "doce de leite proteico": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-7r98o-lzf90mfr8i054d",
-   "link": "https://s.shopee.com.br/2gDSbrU5l2",
+   "link": "https://s.shopee.com.br/W99ex0N9b",
    "preco": 99,
+   "precoAntes": null,
+   "desconto": null,
    "titulo": "Bendú Sublime Cookie Sabor Doce de Leite Proteico Zero Açúcar/Glúten e Lactose",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T23:49:25.007Z"
   },
   "chocolate proteico zero acucar": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-820lb-mmc0y69z3bie66",
@@ -484,17 +494,21 @@
   },
   "barra reta musculacao": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-7r98o-m9qjwpdbpkw202",
-   "link": "https://s.shopee.com.br/6q31ZZhTIq",
+   "link": "https://s.shopee.com.br/7VItzo4zjM",
    "preco": 38.99,
+   "precoAntes": null,
+   "desconto": 34,
    "titulo": "Barra reta body pump 120 cm com par de presilhas funcional academia musculaçao",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T23:49:25.007Z"
   },
   "halter ajustavel 20kg": {
    "imagem": "https://cf.shopee.com.br/file/cn-11134207-820l4-mkdnpzbqtq8573",
-   "link": "https://s.shopee.com.br/4fyWzb3Kdg",
+   "link": "https://s.shopee.com.br/1CsJ4cyaJ",
    "preco": 189,
+   "precoAntes": null,
+   "desconto": 44,
    "titulo": "HEROI Kit Academia em Casa 15kg/20kg Halteres Ajustáveis,Inclui Barra Longa e Presilhas de Segurança",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T23:49:25.007Z"
   },
   "banco supino ajustavel": {
    "imagem": "https://cf.shopee.com.br/file/cn-11134207-820l4-mwf6c5lbzk7489",
@@ -640,10 +654,12 @@
   },
   "vitamina d3 2000ui": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-81z1k-mdvpx1tk7shsa9",
-   "link": "https://s.shopee.com.br/8fUfmRhP5k",
+   "link": "https://s.shopee.com.br/6VQMnyqnc9",
    "preco": 66.89,
+   "precoAntes": null,
+   "desconto": 1,
    "titulo": "Bio Synergy, D3 2000ui + K2 Mk7 20mcg, vitamina A, D E e K, Sabor Limão, 20mL, Bigens",
-   "em": "2026-12-13T17:59:45.663Z"
+   "em": "2026-12-20T23:49:25.007Z"
   },
   "cafeina 200mg capsulas": {
    "imagem": "https://cf.shopee.com.br/file/sg-11134201-7rd52-lvxbt61b6rqg03",
@@ -762,10 +778,12 @@
   },
   "ashwagandha capsulas": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-820mc-mmt1xpn7fjlta1",
-   "link": "https://s.shopee.com.br/2BHC2ofzSo",
+   "link": "https://s.shopee.com.br/8VBRBf5BRD",
    "preco": 34.99,
+   "precoAntes": null,
+   "desconto": 61,
    "titulo": "Vitamina B12 Metilcobalamina (120 cápsulas) - Bionutri",
-   "em": "2026-12-13T17:59:45.663Z"
+   "em": "2026-12-20T23:49:25.007Z"
   },
   "oximetro de dedo": {
    "imagem": "https://cf.shopee.com.br/file/sg-11134201-7rfhq-m94jsi5hwaol47",
@@ -929,17 +947,21 @@
   },
   "mini band kit 5": {
    "imagem": "https://cf.shopee.com.br/file/sg-11134201-7rdx0-mc3e4voqn0187b",
-   "link": "https://s.shopee.com.br/3qPPyYQo7p",
-   "preco": 12.98,
+   "link": "https://s.shopee.com.br/6q3DCbbrGY",
+   "preco": 12.99,
+   "precoAntes": 12.98,
+   "desconto": 60,
    "titulo": "Elástico de Treino Mini Band / Elástico Tensão Extensor Exercício Treino Funcional Fisioterapia em Casa",
-   "em": "2026-12-13T17:59:45.663Z"
+   "em": "2026-12-20T23:49:25.007Z"
   },
   "elastico extensor alcas": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-820ma-msy9dc6x7lz889",
-   "link": "https://s.shopee.com.br/AAJTZmwD9E",
+   "link": "https://s.shopee.com.br/7Ag3bDs7ST",
    "preco": 24.98,
+   "precoAntes": null,
+   "desconto": 79,
    "titulo": "Kit 11 Elásticos Extensor de Tensão Academia com Alças",
-   "em": "2026-12-13T17:59:45.663Z"
+   "em": "2026-12-20T23:49:25.007Z"
   },
   "corda de pular rolamento": {
    "imagem": "https://cf.shopee.com.br/file/sg-11134201-8259r-mqwxai001xj7a0",
