@@ -49,7 +49,6 @@ async function processarEmailFinanceiro(emailData, context) {
   }
 
   // 2. Tentar processar como fatura
-  // Se não for boleto, tentamos processar via faturas.js (usando doc_ler se houver anexo)
   if (faturas && typeof faturas.processarFatura === 'function') {
     const resultadoFatura = await faturas.processarFatura(emailData);
     if (resultadoFatura && resultadoFatura.ehFatura) {
