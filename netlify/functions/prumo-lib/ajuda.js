@@ -8,6 +8,6 @@
  * - Automático: histórico de saúde das automações.
  */
 
-const COLECOES = ['prumo_users', 'prumo_mensagens', 'prumo_documentos', 'prumo_auditoria', 'prumo_captura'];
+const COLECOES = ['prumo_users', 'prumo_mensagens', 'prumo_documentos', 'prumo_auditoria', 'prumo_captura', 'config_automatico'];
 
 module.exports = { COLECOES };
