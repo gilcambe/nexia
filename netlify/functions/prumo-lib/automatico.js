@@ -136,7 +136,9 @@ async function rotina(c, body) {
   // 3) investimentos e patrimônio pela cotação/CDI (grava a foto do dia no histórico)
   try { const p = await require('./futuro').agirFuturo('patrimonio_resumo', {}, c); res.investimentos = p && p[1] && p[1].atualizacao; } catch { res.investimentos = null; }
   res.notificacoes_hoje = Number(cfg.notif_dia === hoje ? cfg.notif_qtd : 0) || 0;
-  await cfgRef.set({ ...cfg, ultimo_dia: hoje, ultimo_resumo: res, criados });
+  // Grava status de execução para monitoramento
+  const status = { ...(cfg.status || {}), rotina: { ultima: agoraIso, erro: null } };
+  await cfgRef.set({ ...cfg, ultimo_dia: hoje, ultimo_resumo: res, criados, status });
   return [200, res];
 }
 
