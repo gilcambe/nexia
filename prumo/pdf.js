@@ -64,6 +64,15 @@
     if (d.length - d.indexOf(',') < 100) throw new Error('O celular entregou o PDF vazio. Abra o PDF no celular, toque em Compartilhar e escolha Kernex Finance.');
     return d;
   }
+  /** Valida se o PDF está protegido por senha. */
+  async function validarSenha(a) {
+    const lib = await carregarPdfJs();
+    const bytes = new Uint8Array(await a.arrayBuffer());
+    try { await lib.getDocument({ data: bytes }).promise; } catch (e) {
+      if (/password/i.test(String(e && e.name) + String(e && e.message))) throw new Error('Este PDF tem senha.');
+      throw e;
+    }
+  }
   async function paraImagens(arquivos, reduzir, max = MAX) {
     // 18/11: todo PDF vai INTEIRO ao servidor (que lê PDF); foto/print é reduzida no celular.
     const lista = [...arquivos].slice(0, max);
@@ -84,7 +93,7 @@
     }
     return { imagens, cortou };
   }
-  const api = { ehPdf, planejar, paraImagens, paraImagensAntigo, pdfCru, MAX };
+  const api = { ehPdf, planejar, paraImagens, paraImagensAntigo, pdfCru, validarSenha, MAX };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else { raiz.MB = raiz.MB || {}; raiz.MB.pdf = api; }
 })(typeof window !== 'undefined' ? window : globalThis);
