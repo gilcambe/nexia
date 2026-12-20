@@ -191,11 +191,14 @@ async function agirAutomatico(acao, body, c) {
     const cap = await c.base.collection('config').doc('captura').get().catch(() => null);
     const cData = cap && cap.exists && cap.data();
 
+    const statusGeral = cfg.status || {};
     const itens = [
-      { id: 'rotina', nome: 'Rotina Diária', data: cfg.em || null },
+      { id: 'rotina', nome: 'Rotina Diária', data: statusGeral.rotina?.ultima || null },
       { id: 'pluggy', nome: 'Bancos (Pluggy)', data: (pl && pl[1] && pl[1].ultima_sincronizacao) || null },
-      { id: 'notificacao', nome: 'Captura Notificação', data: cData && cData.ultima },
-      { id: 'cotacao', nome: 'Cotações', data: cfg.em || null }
+      { id: 'notificacao', nome: 'Captura Notificação', data: cData?.ultima || null },
+      { id: 'cotacao', nome: 'Cotações', data: statusGeral.cotacao?.ultima || null },
+      { id: 'email', nome: 'E-mail Diário', data: statusGeral.email?.ultima || null },
+      { id: 'robo', nome: 'Robôs Pregão', data: statusGeral.robo?.ultima || null }
     ];
 
     return [200, itens.map(i => ({ ...i, ...avaliarStatus(i.id, i.data) }))];
