@@ -1,5 +1,5 @@
 {
-  "rodizio": 122,
+  "rodizio": 123,
   "feitos": [
     "body-coach-01",
     "body-coach-02",
@@ -9,25 +9,6 @@
     "body-coach-06"
   ],
   "historico": [
-    {
-      "quando": "2026-11-14T16:37:36.610Z",
-      "id": null,
-      "cliente": "body-coach",
-      "resultados": [
-        {
-          "canal": "facebook",
-          "ok": true,
-          "ref": "1380111745183159_122111951145518156"
-        },
-        {
-          "canal": "instagram",
-          "ok": true,
-          "ref": "18022604207944697"
-        }
-      ],
-      "formato": "foto",
-      "serie": "bastidores"
-    },
     {
       "quando": "2026-11-15T01:54:25.588Z",
       "id": null,
@@ -1148,6 +1129,25 @@
       ],
       "formato": "reel",
       "serie": "bastidores"
+    },
+    {
+      "quando": "2026-12-20T15:42:01.567Z",
+      "id": null,
+      "cliente": "body-coach",
+      "resultados": [
+        {
+          "canal": "facebook",
+          "ok": true,
+          "ref": "1380111745183159_122120715303518156"
+        },
+        {
+          "canal": "instagram",
+          "ok": true,
+          "ref": "18100437398682253"
+        }
+      ],
+      "formato": "foto",
+      "serie": "pergunta-enquete"
     }
   ],
   "seguidores": [
@@ -1373,6 +1373,10 @@
     },
     {
       "dia": "2026-12-19",
+      "total": 3
+    },
+    {
+      "dia": "2026-12-20",
       "total": 3
     }
   ]
