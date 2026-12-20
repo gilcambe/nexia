@@ -192,4 +192,28 @@ async function donoDoCodigo(db, token) {
   return s && s.exists && s.data() && s.data().uid ? s.data().uid : null;
 }
 
-module.exports = { agirAutomatico, fixasDoMes, lerNotificacao, donoDoCodigo };
+/**
+ * Verifica o status de saúde de uma automação baseada na última execução.
+ * Prazos: rotina (12h), Pluggy (36h), notificação (72h), cotação (24h).
+ */
+function avaliarStatus(tipo, ultimaDataIso) {
+  if (!ultimaDataIso) return { status: 'vermelho', mensagem: 'Nunca rodou' };
+  const agora = new Date();
+  const ultima = new Date(ultimaDataIso);
+  const diffHoras = (agora - ultima) / 36e5;
+
+  const prazos = {
+    rotina: 12,
+    pluggy: 36,
+    notificacao: 72,
+    cotacao: 24
+  };
+
+  const limite = prazos[tipo] || 24;
+
+  if (diffHoras <= limite * 0.5) return { status: 'verde', diffHoras };
+  if (diffHoras <= limite) return { status: 'amarelo', diffHoras };
+  return { status: 'vermelho', diffHoras };
+}
+
+module.exports = { agirAutomatico, fixasDoMes, lerNotificacao, donoDoCodigo, avaliarStatus };
