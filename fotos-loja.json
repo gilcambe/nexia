@@ -1,12 +1,14 @@
 {
- "atualizado": "2026-12-20T12:49:58.415Z",
+ "atualizado": "2026-12-20T18:48:07.272Z",
  "itens": {
   "creatina monohidratada 300g": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-820ld-ms0e8jfsnb45e1",
-   "link": "https://s.shopee.com.br/7pvYjtXdgU",
+   "link": "https://s.shopee.com.br/40j1UeiYQY",
    "preco": 32.9,
+   "precoAntes": null,
+   "desconto": 58,
    "titulo": "Creatina Monohidratada Pura 1kg, 500g, 600, 300g, 300g Refil e 150g - Dark Lab",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "omega 3 epa dha": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-820lv-mtckn7oc2oea9b",
@@ -17,59 +19,75 @@
   },
   "magnesio dimalato": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-820mg-mqzh3e8qfbwmf1",
-   "link": "https://s.shopee.com.br/2qWsnxuMYg",
+   "link": "https://s.shopee.com.br/4fyiHt1wig",
    "preco": 39.9,
+   "precoAntes": null,
+   "desconto": 48,
    "titulo": "Pro3 Magnésio AlwaysFit  | Magnésio Dimalato + Magnésio Quelato + L-Treonina | 60 Cápsulas",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "coqueteleira 700ml": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-820ma-mtgx7f7kk0le5a",
-   "link": "https://s.shopee.com.br/LpXpNQDqs",
+   "link": "https://s.shopee.com.br/7KzQbJJeZ1",
    "preco": 19.9,
+   "precoAntes": null,
+   "desconto": 50,
    "titulo": "Coqueteleira Fuse com Rede 700ml Preta - Dark Lab",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "strap musculação": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-7r98o-m5rhr7izbnf4f4",
-   "link": "https://s.shopee.com.br/3VmZbCVpr1",
+   "link": "https://s.shopee.com.br/1LiEhWdOiK",
    "preco": 22.9,
+   "precoAntes": null,
+   "desconto": 43,
    "titulo": "Straps Com Munhequeira, Musculação e Academia Profissional, Exercicios Puxada",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "kit elastico extensor 11 peças": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-81z1k-mdx6nvxqgmir4d",
-   "link": "https://s.shopee.com.br/3qPPzomEYB",
+   "link": "https://s.shopee.com.br/1qeWuglaPy",
    "preco": 24.98,
+   "precoAntes": null,
+   "desconto": 77,
    "titulo": "Kit 11 Peças Elásticos Extensor em Látex Alta Resistência para Treino Funcional Academia e Casa",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "halter ajustavel par": {
    "imagem": "https://cf.shopee.com.br/file/sg-11134201-820mh-mo0gikqpi2v8c1",
-   "link": "https://s.shopee.com.br/1Li51EDHWQ",
+   "link": "https://s.shopee.com.br/6q3CrsT28D",
    "preco": 380,
+   "precoAntes": null,
+   "desconto": null,
    "titulo": "Conjunto De Peso Infantil 6 Em 1-Halteres , Barra , Kettlebell , Anel . Brinquedo Ajustável Do Equipamento De Treino Par",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "balança bioimpedancia bluetooth": {
    "imagem": "https://cf.shopee.com.br/file/sg-11134201-7rcdt-lt6ul9keg9hf19",
-   "link": "https://s.shopee.com.br/gSOE0tLd2",
-   "preco": 25.82,
+   "link": "https://s.shopee.com.br/gSZWZ2p5c",
+   "preco": 30.8,
+   "precoAntes": 25.82,
+   "desconto": 69,
    "titulo": "Balança Corporal Bioimpedância Profissional Bluetooth",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "tenis corrida amortecimento": {
    "imagem": "https://cf.shopee.com.br/file/cn-11134207-820l4-msbifhwyaayte6",
-   "link": "https://s.shopee.com.br/1gKvPrBCBb",
-   "preco": 148.99,
+   "link": "https://s.shopee.com.br/80FAG1fi2L",
+   "preco": 155,
+   "precoAntes": 148.99,
+   "desconto": 52,
    "titulo": "CHUNTA Tênis Corrida placa carbono Preto Maratona Unissex Amortecimento Leve Respirável Esportivo",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "tenis treino academia solado reto": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-820ln-muft24ib5czl5c",
-   "link": "https://s.shopee.com.br/1qeLcASZbx",
+   "link": "https://s.shopee.com.br/7KzTSniaiu",
    "preco": 119.9,
-   "titulo": "Kit 2 Pares Tênis Feminino Casual Confortável Solado Reto para Trabalho Academia Correr, Confortável",
-   "em": "2026-12-13T16:47:43.046Z"
+   "precoAntes": null,
+   "desconto": 33,
+   "titulo": "Kit 2 Pares Tênis Feminino Casual Academia Confortável Cadarço 34 A 40 Solado Microexpandido",
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "camiseta dry fit masculina feminina": {
    "imagem": "https://cf.shopee.com.br/file/sg-11134201-823p0-mpatztplqznkec",
@@ -80,17 +98,21 @@
   },
   "kit marmita vidro tampa": {
    "imagem": "https://cf.shopee.com.br/file/sg-11134201-823oj-morovg03d72l3e",
-   "link": "https://s.shopee.com.br/2Vu2PP3hWK",
+   "link": "https://s.shopee.com.br/qlzirTTMc",
    "preco": 24.99,
+   "precoAntes": null,
+   "desconto": 38,
    "titulo": "Kit até 10 Potes de Vidro Hermético com Tampa Redondo Tigela Micro-ondas Freezer Marmita Empilhável",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "air fryer 4 litros": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-820m4-mwh3z13rshs23c",
-   "link": "https://s.shopee.com.br/5fr4BE4hxs",
-   "preco": 499,
+   "link": "https://s.shopee.com.br/8AYaSLNPpl",
+   "preco": 492.99,
+   "precoAntes": 499,
+   "desconto": 24,
    "titulo": "Fritadeira Air Fryer Family Oven Fry Elgin 12 Litros 1900W - Frita e Assa",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "resistencia": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-7r98o-md27szddhb8ye6",
@@ -101,136 +123,174 @@
   },
   "corrida": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-820me-mtyn8u6v2i9u93",
-   "link": "https://s.shopee.com.br/3qPPyY4Sua",
-   "preco": 17.97,
+   "link": "https://s.shopee.com.br/7pvk3kJwwe",
+   "preco": 19.97,
+   "precoAntes": 17.97,
+   "desconto": 51,
    "titulo": "Bermuda Esportiva Masculina Short Para Corridas e Academia",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "hipertrofia": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-7r98o-ly04bbd0o8syf2",
-   "link": "https://s.shopee.com.br/7VIiMbsa3T",
+   "link": "https://s.shopee.com.br/6AnW4gH5Bp",
    "preco": 22.74,
+   "precoAntes": null,
+   "desconto": 40,
    "titulo": "Luva Hand Grip Couro Sintetico Sem Furo Academia Hipertrofia Crossfit Premium Promoção",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "hiit": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-81zu1-ml2jdltjdxxeb7",
-   "link": "https://s.shopee.com.br/1ChQpcjON",
-   "preco": 99.79,
+   "link": "https://s.shopee.com.br/3LTKhTjoOR",
+   "preco": 99.89,
+   "precoAntes": 99.79,
+   "desconto": 29,
    "titulo": "Kit 2 Step Academia 60x28x10 Base Lisa Duplo Fitness Jump Box Circuito HIIT Reabilitação Agachamento Glúteo EVA Estepe",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "proteina": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-820ma-mqrtpomr4hdv7c",
-   "link": "https://s.shopee.com.br/AUwJw8P9mN",
-   "preco": 73.9,
+   "link": "https://s.shopee.com.br/qlzit6BUQ",
+   "preco": 78.9,
+   "precoAntes": 73.9,
+   "desconto": 21,
    "titulo": "Whey Core 70% de Proteína Concentrada -   900g - Soldiers Nutrition",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "vitamina c 1g efervescente": {
    "imagem": "https://cf.shopee.com.br/file/sg-11134201-82598-msk77fi8dqmgbe",
-   "link": "https://s.shopee.com.br/gSOE4IbW1",
+   "link": "https://s.shopee.com.br/gSZWaFxhf",
    "preco": 29.9,
+   "precoAntes": null,
+   "desconto": null,
    "titulo": "Vitamina C Efervescente 1g + Vitamina D + Zinco 30 Comprimidos C-Triple DPRO",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "vitamina b12 metilcobalamina": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-820lb-mri0xp3ry4uff6",
-   "link": "https://s.shopee.com.br/5LEDmeMlcK",
+   "link": "https://s.shopee.com.br/9KkXqVicoB",
    "preco": 49.9,
+   "precoAntes": null,
+   "desconto": 29,
    "titulo": "Complexo B AlwaysFit  | Metilfolato + Metilcobalamina + Vitaminas do Complexo B | 60 Cápsulas",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "ferro quelato capsulas": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-7r98o-m5wwf7bqviogc7",
-   "link": "https://s.shopee.com.br/6L6kyUW9y0",
+   "link": "https://s.shopee.com.br/5LEP5A744N",
    "preco": 49.8,
+   "precoAntes": null,
+   "desconto": null,
    "titulo": "Ferro Quelato 34mg + Vitamina C 100mg ( Por Cápsula ) | 60 Cápsulas | Vegano | Bigens",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "polivitaminico feminino": {
    "imagem": "https://cf.shopee.com.br/file/sg-11134201-825as-mrw1zxv57a4h54",
-   "link": "https://s.shopee.com.br/6L6kyUntbD",
+   "link": "https://s.shopee.com.br/3qPbIPLZfc",
    "preco": 24.3,
+   "precoAntes": null,
+   "desconto": 3,
    "titulo": "Kit Mulher + Cabelos e Unhas Neo Química Total 120 Cápsulas Biotina Polivitamínico Feminino Queda Fios Pele Original NF",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "polivitaminico masculino": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-81z1k-me8odm9rj5z741",
-   "link": "https://s.shopee.com.br/115EchPnYU",
+   "link": "https://s.shopee.com.br/5frB13AkqT",
    "preco": 23.72,
+   "precoAntes": null,
+   "desconto": 76,
    "titulo": "Multivitamínico Masculino Natural 60caps 500mg Energia e Disposição I Endurax Covitta",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "polivitaminico 50 mais": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-7r98o-ln8xor1c5trvbc",
-   "link": "https://s.shopee.com.br/7fc8YxI19D",
+   "link": "https://s.shopee.com.br/9V3y2p8OAQ",
    "preco": 19.99,
+   "precoAntes": null,
+   "desconto": null,
    "titulo": "PolivitamÍnico AZ Senior 500Mg 60 Cápsulas (Para pessoas com mais de 50 anos) - Gold Lab",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "probiotico capsulas": {
-   "imagem": "https://cf.shopee.com.br/file/br-11134207-820m9-mp4lfp66idqe2f",
-   "link": "https://s.shopee.com.br/6q31ZQYFgk",
+   "imagem": "https://cf.shopee.com.br/file/br-11134207-820md-mwuflb3m39c129",
+   "link": "https://s.shopee.com.br/5frFTmWC56",
    "preco": 35.81,
-   "titulo": "INTIMACLEAN ANTIFUNGO PROBIOTICO - 60/120/180 cápsulas - 500mg",
-   "em": "2026-12-13T16:47:43.046Z"
+   "precoAntes": null,
+   "desconto": 22,
+   "titulo": "Íntimaclean Probiótico Feminino 1000mg 60 Cápsulas LifCaps Suplemento Alimentar Natural Kit 1 2 3 Potes",
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "psyllium 500g": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-820lm-mmrcv8y32y2vac",
-   "link": "https://s.shopee.com.br/LpXpUEfFx",
+   "link": "https://s.shopee.com.br/6AnW4hTsXJ",
    "preco": 15.99,
+   "precoAntes": null,
+   "desconto": 70,
    "titulo": "Kit Semente de Chia + Psyllium 500g Cada Natural",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "coenzima q10 capsulas": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-820ll-mr0oy66jr6dge0",
-   "link": "https://s.shopee.com.br/A003LFv3B8",
+   "link": "https://s.shopee.com.br/gSZWbJxVJ",
    "preco": 49.9,
+   "precoAntes": null,
+   "desconto": 29,
    "titulo": "Coenzima Q10 AlwaysFit  | Ubiquinona + TCM + Vitamina E 100mg | 60 Cápsulas",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "curcuma capsulas": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-7r98o-mbpmwpk265rbac",
-   "link": "https://s.shopee.com.br/1qeLcFi5El",
+   "link": "https://s.shopee.com.br/gSZWcEoJk",
    "preco": 49.9,
+   "precoAntes": null,
+   "desconto": 29,
    "titulo": "ProCurcumin C3 Complex® AlwaysFit  | Curcumina + Vitamina D3 + K2 + Magnésio + Colágeno Tipo 2 + TCM | 60 Cápsulas",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "selenio quelato": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-7r98o-m2b1y999et0xc7",
-   "link": "https://s.shopee.com.br/7KzIAMaLOx",
-   "preco": 29.52,
+   "link": "https://s.shopee.com.br/9V3y2pzb8p",
+   "preco": 35.05,
+   "precoAntes": 29.52,
+   "desconto": 5,
    "titulo": "Zinco Quelato 30Mg + Selênio Quelato 100Mcg + Cobre Quelato 1Mg 60 Cápsulas",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "vitamina e 400ui": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-820me-mmnrktgwkttw86",
-   "link": "https://s.shopee.com.br/9KkMY2fvgt",
+   "link": "https://s.shopee.com.br/7Ag3GYCwvs",
    "preco": 27.81,
+   "precoAntes": null,
+   "desconto": 7,
    "titulo": "Vitamina E 400UI Alfa Tocoferol HF Suplementos 60 Caps Antioxidante Pele Saudável Sistema Imune",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "biotina 10mg": {
-   "imagem": "https://cf.shopee.com.br/file/br-11134207-81z1k-mfjv978d1fyc62",
-   "link": "https://s.shopee.com.br/6VQBAq7yFh",
-   "preco": 78.9,
-   "titulo": "Fórmula para queda e crescimento capilar- biotina 10mg dutasteform 1mg brasilminox 5.0 mg em capsulas",
-   "em": "2026-12-13T16:47:43.046Z"
+   "imagem": "https://cf.shopee.com.br/file/br-11134207-81z1k-melzo1qosdmoe2",
+   "link": "https://s.shopee.com.br/8fUr3JKREd",
+   "preco": 44.9,
+   "precoAntes": null,
+   "desconto": 53,
+   "titulo": "Suplemento FarmaDut 0,5mg + FarmaMix 5mg + Biotina 10mg - Original",
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "colageno tipo 2 uc-ii": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-820lt-mrblmu8ozpj824",
-   "link": "https://s.shopee.com.br/60TuZvN4cU",
-   "preco": 24.8,
+   "link": "https://s.shopee.com.br/7Ag3GZYTYi",
+   "preco": 24.99,
+   "precoAntes": 24.8,
+   "desconto": 50,
    "titulo": "Colágeno Tipo 2 Puro Original Não Desnaturado Joelho Articulação Cartilagem Registrado na ANVISA",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "glucosamina condroitina": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-820m1-mslfi3b718g560",
-   "link": "https://s.shopee.com.br/8fUfkpUvtD",
-   "preco": 35.94,
+   "link": "https://s.shopee.com.br/9AR7eEeX6w",
+   "preco": 39.9,
+   "precoAntes": 35.94,
+   "desconto": 42,
    "titulo": "Glucosamina e Condroitina - 120 Capsulas por Pote | Articulações, Flexibilidade, Cartilagem.",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "oleo de coco extra virgem": {
    "imagem": "https://cf.shopee.com.br/file/sg-11134201-81zvt-mmixljx1ruhb52",
@@ -254,53 +314,67 @@
    "em": "2026-12-13T16:47:43.046Z"
   },
   "porta comprimidos semanal": {
-   "imagem": "https://cf.shopee.com.br/file/sg-11134201-7rd71-lwxb05mcxsnc60",
-   "link": "https://s.shopee.com.br/2Vu2PW9XI0",
-   "preco": 9.99,
-   "titulo": "Estojo Caixa Organizadora Porta Comprimidos Cápsulas Compacto De Bolsa Viagem Semanal Divisórias Manhã Noite",
-   "em": "2026-12-13T16:47:43.046Z"
+   "imagem": "https://cf.shopee.com.br/file/br-11134207-820lg-mlqfeagerv2fff",
+   "link": "https://s.shopee.com.br/40j1UlSSYV",
+   "preco": 19.9,
+   "precoAntes": null,
+   "desconto": 44,
+   "titulo": "Porta Comprimidos Semanal 28 Compartimentos Organizador de Remédios Medicamento ENVIO IMEDIATO",
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "taurina 300g": {
    "imagem": "https://cf.shopee.com.br/file/sg-11134201-825as-mt1r6xdu5yiu58",
-   "link": "https://s.shopee.com.br/8po5xAGDtW",
+   "link": "https://s.shopee.com.br/W99KKkBNv",
    "preco": 56.84,
+   "precoAntes": null,
+   "desconto": 59,
    "titulo": "Combo 2 potes Magnésio & Inositol Gecaps Latam 300g Maracujá c/ taurina",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "omega 3 concentrado tg": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-820lw-mlewxh557iti37",
-   "link": "https://s.shopee.com.br/4fyWzVrjw4",
+   "link": "https://s.shopee.com.br/60U5sRc6IE",
    "preco": 75,
+   "precoAntes": null,
+   "desconto": 40,
    "titulo": "Ômega 3 Tg Ultra Concentrado Com Vitamina E - 60 Caps Bodyaction",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "palatinose 400g": {
    "imagem": "https://cf.shopee.com.br/file/5563df7f32965aaae566472a7ff3b4b8",
-   "link": "https://s.shopee.com.br/40iqCICDkN",
+   "link": "https://s.shopee.com.br/7pvk3oZvuR",
    "preco": 69.99,
+   "precoAntes": null,
+   "desconto": null,
    "titulo": "Palatinose 400g - Carboidrato De Lenta Absorção - Dux Nutrition",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "whey sache dose unica": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-820lf-mt4jackvu51gca",
-   "link": "https://s.shopee.com.br/9AQwLnA9Nw",
+   "link": "https://s.shopee.com.br/3B9uVF4xyW",
    "preco": 36.58,
+   "precoAntes": null,
+   "desconto": 7,
    "titulo": "Kit Sache Beef Protein Shark 3x dose única Proteina Whey Da Carne Sabor Suco Zero Lactose",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "cookie proteico": {
    "imagem": "https://cf.shopee.com.br/file/sg-11134201-8257s-mvdpcmpolsle5a",
-   "link": "https://s.shopee.com.br/7KzIAQYNxK",
+   "link": "https://s.shopee.com.br/20xx76Dfbb",
    "preco": 9.96,
+   "precoAntes": null,
+   "desconto": null,
    "titulo": "Kit Rolinho Wafer Recheado Chocolate Ao Leite Choconerd 25g - Proteico - 4 Unidades",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "panqueca proteica mix": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-820le-msj5e3yc2scm29",
-   "link": "https://s.shopee.com.br/6VQBAty2Kb",
+   "link": "https://s.shopee.com.br/2BHNJPHR5E",
    "preco": 54.9,
+   "precoAntes": null,
+   "desconto": null,
    "titulo": "Panqueca Proteica KPS Labs 600g com Whey Protein | Mix Protein Banana com Canela | Zero Adição de Açúcares",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "doce de leite proteico": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-7r98o-lzf90mfr8i054d",
@@ -311,80 +385,102 @@
   },
   "chocolate proteico zero acucar": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-820lb-mmc0y69z3bie66",
-   "link": "https://s.shopee.com.br/AAJTXeEo7i",
+   "link": "https://s.shopee.com.br/4VfI5iTnsL",
    "preco": 15.89,
+   "precoAntes": null,
+   "desconto": null,
    "titulo": "Chocolate Proteico ao Leite Zero Açúcar Soulpro 40 g - Sem Glúten",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "gelatina proteica": {
    "imagem": "https://cf.shopee.com.br/file/sg-11134201-7rdvp-mbqvrnupjhh5f1",
-   "link": "https://s.shopee.com.br/7pvYlMesQg",
+   "link": "https://s.shopee.com.br/7fcJrWa5wy",
    "preco": 5.96,
+   "precoAntes": null,
+   "desconto": 60,
    "titulo": "Gelatina Proteica Bari Jelly Max Protein Maçã Verde 12g 💪 Pós-Bariátrica",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "cafe proteico": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-7r98o-m13l1uiphrpv97",
-   "link": "https://s.shopee.com.br/6L6kyc2Bbb",
-   "preco": 21.99,
+   "link": "https://s.shopee.com.br/80FAG8uxhG",
+   "preco": 26.99,
+   "precoAntes": 21.99,
+   "desconto": 61,
    "titulo": "Granola P&P Protein Vegana Proteica Proteina 1Kg",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "strap musculacao": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-7r98o-m5rhr7izbnf4f4",
-   "link": "https://s.shopee.com.br/3VmZbCVpr1",
+   "link": "https://s.shopee.com.br/1LiEhWdOiK",
    "preco": 22.9,
+   "precoAntes": null,
+   "desconto": 43,
    "titulo": "Straps Com Munhequeira, Musculação e Academia Profissional, Exercicios Puxada",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "hand grip ajustavel": {
    "imagem": "https://cf.shopee.com.br/file/sg-11134201-7rfh5-m9rzod6uvkmk13",
-   "link": "https://s.shopee.com.br/30qJ0UsxDC",
+   "link": "https://s.shopee.com.br/3B9uVHYxOi",
    "preco": 16.88,
+   "precoAntes": null,
+   "desconto": 44,
    "titulo": "GUI ANA Hand Grip Fitness C/Mola Ajustável De Punho E Antebraço Mãos Fisioterapia",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "super band elastico": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-7r98o-m1x6k46x08miea",
-   "link": "https://s.shopee.com.br/1BOep8LS1D",
+   "link": "https://s.shopee.com.br/5qAfgAcPLh",
    "preco": 11.31,
+   "precoAntes": null,
+   "desconto": 5,
    "titulo": "KIT 5 FAIXA ELÁSTICA SUPER MINI BAND PARA TREINO EXERCÍCIOS FUNCIONAL AEROBICO",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "corda naval 9m": {
    "imagem": "https://cf.shopee.com.br/file/6718b17a978950b1c90cdad13fe55463",
-   "link": "https://s.shopee.com.br/1W1VDkcGJ7",
+   "link": "https://s.shopee.com.br/4VfI5j7kEf",
    "preco": 403.41,
+   "precoAntes": null,
+   "desconto": null,
    "titulo": "Corda Naval 9M 34MM Revestida Preto Rope Training",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "kettlebell 12kg": {
    "imagem": "https://cf.shopee.com.br/file/sg-11134201-8257x-mtpgt9woevpgf7",
-   "link": "https://s.shopee.com.br/9fNCwlOI1u",
+   "link": "https://s.shopee.com.br/4B2Rh7Qc1s",
    "preco": 69.9,
+   "precoAntes": null,
+   "desconto": 2,
    "titulo": "Kettlebell Emborrachado 4kg a 12kg Ferro Fundido Academia Musculação Preto",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "kettlebell 16kg": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-820la-mvomjoo7708w29",
-   "link": "https://s.shopee.com.br/BW7dJBegU",
-   "preco": 53.8,
+   "link": "https://s.shopee.com.br/6AnW4nIzyq",
+   "preco": 54.76,
+   "precoAntes": 53.8,
+   "desconto": 27,
    "titulo": "Kettlebell Pintado 4kg a 16kg Fitness Crossfit Treino Funcional Musculação Agachamento Casa",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "slam ball 10kg": {
    "imagem": "https://cf.shopee.com.br/file/sg-11134201-824ho-mfa8q1a0tjim35",
-   "link": "https://s.shopee.com.br/7VIiMn5jhJ",
+   "link": "https://s.shopee.com.br/AUwVElK6Ju",
    "preco": 152,
+   "precoAntes": null,
+   "desconto": 5,
    "titulo": "Slam Ball 10kg - D1Fitness - Texturizada",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "barra w rosca": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-820m3-mqxbvb2n6rk6c1",
-   "link": "https://s.shopee.com.br/8VBFYdOL8E",
+   "link": "https://s.shopee.com.br/60U5sUbMzI",
    "preco": 242.9,
+   "precoAntes": null,
+   "desconto": null,
    "titulo": "Barra W Musculação Maciça 120cm Cromada Com Rosca E Presilhas Profissional 26mm Aço Academia E Treino Em Casa Consport",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "barra reta musculacao": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-7r98o-m9qjwpdbpkw202",
@@ -402,87 +498,111 @@
   },
   "banco supino ajustavel": {
    "imagem": "https://cf.shopee.com.br/file/cn-11134207-820l4-mwf6c5lbzk7489",
-   "link": "https://s.shopee.com.br/4fyWzbL00A",
+   "link": "https://s.shopee.com.br/9AR7eKpJBj",
    "preco": 668,
+   "precoAntes": null,
+   "desconto": null,
    "titulo": "Estação de Musculação Banco para Supino com Encosto Ajustável",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "barra fixa porta": {
-   "imagem": "https://cf.shopee.com.br/file/br-11134207-820m2-mpko6kc2obuq45",
-   "link": "https://s.shopee.com.br/A003LPDtZU",
-   "preco": 37.8,
-   "titulo": "Barra Fixa de Porta Ajustável 64-100cm para Exercícios, Calistenia, Crossfit, Musculação e Fitness",
-   "em": "2026-12-13T16:47:43.046Z"
+   "imagem": "https://cf.shopee.com.br/file/br-11134207-7r98o-m2ap21dmvbo6f4",
+   "link": "https://s.shopee.com.br/AAJeqBl67C",
+   "preco": 40.99,
+   "precoAntes": null,
+   "desconto": null,
+   "titulo": "Barra Fixa Flexão Porta Apoio Regulável 64 a 100 Cm",
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "roda abdominal": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-820lp-mok2511tnmrke4",
-   "link": "https://s.shopee.com.br/5LEDmprWOl",
+   "link": "https://s.shopee.com.br/3qPbIX9Xn3",
    "preco": 39.9,
+   "precoAntes": null,
+   "desconto": null,
    "titulo": "Roda Abdominal com Apoio Treino Funcional Abdômen e Academia em Casa Saúde Bem Estar Lançamento",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "colchonete ginastica": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-820lk-mr7glko194hyc1",
-   "link": "https://s.shopee.com.br/4Vf6nJCQj6",
-   "preco": 24.6,
+   "link": "https://s.shopee.com.br/907eGicrxO",
+   "preco": 28.41,
+   "precoAntes": 24.6,
+   "desconto": 5,
    "titulo": "Tapete Yoga Pilates 1m x 50cm x 5mm Colchonete Academia Antiderrapante Ginástica Exercícios Fitness",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "caneleira 3kg par": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-81z1k-mfemeic2oi687d",
-   "link": "https://s.shopee.com.br/5qAUNlOTJo",
+   "link": "https://s.shopee.com.br/8fUr3Q8fqM",
    "preco": 17.98,
+   "precoAntes": null,
+   "desconto": 50,
    "titulo": "Par Caneleira / Tornozeleira Peso 500G,1KG, 2KG, 3KG, 4KG, 5KG - Preta Rosa - Exercício/Academia/Musculação/Fisioterapia",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "sandbag treino funcional": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-820md-motthmgxk7ib42",
-   "link": "https://s.shopee.com.br/1BOepByBFp",
+   "link": "https://s.shopee.com.br/2BHNJUB12Y",
    "preco": 217.35,
+   "precoAntes": null,
+   "desconto": 29,
    "titulo": "Sandbag Saco de Peso Para Treino | Academia em Casa e Funcional",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "cones de treino kit": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-7qukw-ljmqvsu9c46ed1",
-   "link": "https://s.shopee.com.br/LpXpfNQ7Q",
+   "link": "https://s.shopee.com.br/1gL6iYr3ic",
    "preco": 59.9,
+   "precoAntes": null,
+   "desconto": 25,
    "titulo": "Kit Funcional Agilidade  10 Chapéus Chinês + 10 Cones e Escada Para Treino Em Casa Futebol Academia Crossfit Personal",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "fita de suspensao treino": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-7r98o-mdqp9p345b5l80",
-   "link": "https://s.shopee.com.br/9AQwLu6yjH",
+   "link": "https://s.shopee.com.br/6fjmflFx5L",
    "preco": 45,
+   "precoAntes": null,
+   "desconto": 10,
    "titulo": "TRX Fita de Suspensão Profissional Força Resistência Flexibilidade Treino Futebol Academia Funcional",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "bolsa academia": {
    "imagem": "https://cf.shopee.com.br/file/sg-11134201-7repa-mdv3544s8w65bd",
-   "link": "https://s.shopee.com.br/5AunaYeDZ8",
+   "link": "https://s.shopee.com.br/20xx7BpJhj",
    "preco": 10.98,
+   "precoAntes": null,
+   "desconto": 63,
    "titulo": "3/2/1 PCS Pochete Doleira Antifurto Nylon Impermeável Porta Celular Dinheiro Segurança Viagem Corrida Academia",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "garrafa galao 2 litros marcador": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-7r98o-mbp752shz4x3bc",
-   "link": "https://s.shopee.com.br/7KzIAXn9jR",
+   "link": "https://s.shopee.com.br/4qI8UON050",
    "preco": 42.9,
+   "precoAntes": null,
+   "desconto": null,
    "titulo": "Garrafa Squeeze Com Canudo 2 Litros Marcador de Horas Galão de Água Academia Treino Fitness",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "cadeado academia": {
    "imagem": "https://cf.shopee.com.br/file/sg-11134201-7reoy-m8jhiv2ug3fd1a",
-   "link": "https://s.shopee.com.br/9fNCwpvs7v",
+   "link": "https://s.shopee.com.br/7Ag3GhZiFS",
    "preco": 20.99,
+   "precoAntes": null,
+   "desconto": 51,
    "titulo": "Cadeado TSA Portátil com Segredo Senha Cabo Aço Para Mala Viagens Bagagem Armario Academia",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "tripe celular controle bluetooth": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-7r98o-lkwvnfez1vjzf4",
-   "link": "https://s.shopee.com.br/2gDSbyj03F",
-   "preco": 14.99,
+   "link": "https://s.shopee.com.br/8AYaSWnq5r",
+   "preco": 16.99,
+   "precoAntes": 14.99,
+   "desconto": 58,
    "titulo": "Bastão Pau de Selfie Retrátil Bluetooth suport tripé para celular com controle",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "tenis corrida leve": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-7r98o-m5tyxgjeaxz9d5",
@@ -493,24 +613,30 @@
   },
   "pochete corrida": {
    "imagem": "https://cf.shopee.com.br/file/sg-11134201-7repa-mdv3544s8w65bd",
-   "link": "https://s.shopee.com.br/5AunaYeDZ8",
+   "link": "https://s.shopee.com.br/20xx7BpJhj",
    "preco": 10.98,
+   "precoAntes": null,
+   "desconto": 63,
    "titulo": "3/2/1 PCS Pochete Doleira Antifurto Nylon Impermeável Porta Celular Dinheiro Segurança Viagem Corrida Academia",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "colete hidratacao corrida": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-820mh-mrvlsk67rf2c2a",
-   "link": "https://s.shopee.com.br/6L6kyjQEni",
+   "link": "https://s.shopee.com.br/115PvNf7Hr",
    "preco": 34.9,
+   "precoAntes": null,
+   "desconto": 56,
    "titulo": "Colete de Hidratação Resistente à Água, Respirável, Mochila para Corridas, Caminhadas, Ciclismo, Trilhas, Maratonas",
-   "em": "2026-12-13T16:47:43.046Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "whey protein concentrado 900g": {
-   "imagem": "https://cf.shopee.com.br/file/br-11134207-81ztc-mj9vukr0feo684",
-   "link": "https://s.shopee.com.br/8po5yjyhfJ",
-   "preco": 57.9,
-   "titulo": "Whey Ultra Protein Concentrado Pote 900g - FTW",
-   "em": "2026-12-13T17:59:45.663Z"
+   "imagem": "https://cf.shopee.com.br/file/229d0ab8da6cd0a589a67f331aa78849",
+   "link": "https://s.shopee.com.br/8fUnT2YnKF",
+   "preco": 49.9,
+   "precoAntes": null,
+   "desconto": 50,
+   "titulo": "Whey Isoprotein Gold - Whey Protein Isolado e Concentrado 900g - Red Series",
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "vitamina d3 2000ui": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-81z1k-mdvpx1tk7shsa9",
@@ -520,88 +646,112 @@
    "em": "2026-12-13T17:59:45.663Z"
   },
   "cafeina 200mg capsulas": {
-   "imagem": "https://cf.shopee.com.br/file/br-11134207-81z1k-mfuacymvwq9z64",
-   "link": "https://s.shopee.com.br/50bNPiCxgc",
-   "preco": 78.7,
-   "titulo": "MIX DE CAFEÍNA ENERGY – 200mg Cafeína | 200mg Taurina | 250mcg Cromo - 60 Cápsulas Envio Imediato",
-   "em": "2026-12-13T17:59:45.663Z"
+   "imagem": "https://cf.shopee.com.br/file/sg-11134201-7rd52-lvxbt61b6rqg03",
+   "link": "https://s.shopee.com.br/BWIvqzt8U",
+   "preco": 55.99,
+   "precoAntes": null,
+   "desconto": null,
+   "titulo": "Cafeina Oxydrol 200mg 120 Capsulas Darkness",
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "eletrolitos em po corrida": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-820mf-mts59f1oe6f694",
-   "link": "https://s.shopee.com.br/AUwJxp9ccu",
+   "link": "https://s.shopee.com.br/6fjmfnb8uH",
    "preco": 109.9,
+   "precoAntes": null,
+   "desconto": null,
    "titulo": "Liquidz Eletrólitos Em Pó 14 Sachês 5g Hidratação S/ Açúcar",
-   "em": "2026-12-13T17:59:45.663Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "cinto lombar levantamento de peso": {
-   "imagem": "https://cf.shopee.com.br/file/sg-11134301-825b4-mvl3v6fwh3ih94",
-   "link": "https://s.shopee.com.br/80EyzFMztf",
-   "preco": 75.17,
-   "titulo": "Cinto De Levantamento De Peso Ajustável Para Treinamento Cruzado De Academia . Apoio Lombar",
-   "em": "2026-12-13T17:59:45.663Z"
+   "imagem": "https://cf.shopee.com.br/file/br-11134207-7r98o-lpmmu232347jf0",
+   "link": "https://s.shopee.com.br/4VfI5q9Ny9",
+   "preco": 64.9,
+   "precoAntes": null,
+   "desconto": null,
+   "titulo": "Cinturão Musculação Cinto Levantamento Peso Academia Anilhas Halterofilismo Protetor Lombar",
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "rolo liberação miofascial": {
    "imagem": "https://cf.shopee.com.br/file/sg-11134201-824gl-mpjepyqciwapc3",
-   "link": "https://s.shopee.com.br/3VmZd27N3f",
-   "preco": 24.99,
+   "link": "https://s.shopee.com.br/8fUr3U77xD",
+   "preco": 23.99,
+   "precoAntes": 24.99,
+   "desconto": 83,
    "titulo": "Rolo Massagem Foam Roller Liberação Miofascial Soltura Yoga",
-   "em": "2026-12-13T17:59:45.663Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "cinta cardiaca bluetooth": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-820m4-mtr2sd9ok5c284",
-   "link": "https://s.shopee.com.br/AKctlav2Or",
+   "link": "https://s.shopee.com.br/2BHNJXRP3A",
    "preco": 169.99,
+   "precoAntes": null,
+   "desconto": 10,
    "titulo": "Cinta Cardíaca Peito Xoss X2 Bluetooth Ant+ cinta cardiaca ciclismo bicicleta",
-   "em": "2026-12-13T17:59:45.663Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "fita metrica corporal trava": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-81ztc-miztgum1zpc1a2",
-   "link": "https://s.shopee.com.br/AUwJxvKGB2",
-   "preco": 13.1,
+   "link": "https://s.shopee.com.br/6L6wHCp8ei",
+   "preco": 14.99,
+   "precoAntes": 13.1,
+   "desconto": null,
    "titulo": "Fita Métrica Corporal Retrátil 150cm Medição Precisa Trava Automática Ideal para Fitness",
-   "em": "2026-12-13T17:59:45.663Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "casa": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-820m9-mqxhlznhjvnq4b",
-   "link": "https://s.shopee.com.br/3VmZd8VpMC",
+   "link": "https://s.shopee.com.br/6fjmfp18ZL",
    "preco": 8.99,
+   "precoAntes": null,
+   "desconto": 65,
    "titulo": "KIT De 100 á 300 Tampas De Plástico Descartável Para Alimento Com 100 Ate 300 Unidades",
-   "em": "2026-12-13T17:59:45.663Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "yoga": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-820la-moeclyshz4sm99",
-   "link": "https://s.shopee.com.br/3B9jBKTLTd",
-   "preco": 15.5,
+   "link": "https://s.shopee.com.br/5frFU0HKMl",
+   "preco": 25,
+   "precoAntes": 15.5,
+   "desconto": 69,
    "titulo": "Elástico Extensor de Exercícios Pull Reducer Multi Função Academia Em Casa Uso Profissional",
-   "em": "2026-12-13T17:59:45.663Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "agua": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-820lr-mvc6ysyhpp1da0",
-   "link": "https://s.shopee.com.br/7VIiOXAqm7",
-   "preco": 25.99,
+   "link": "https://s.shopee.com.br/8Ks0euKNHi",
+   "preco": 23.98,
+   "precoAntes": 25.99,
+   "desconto": 63,
    "titulo": "Cera Carnaúba Automotiva Renove 120g - Brilho Profundo, Toque Liso e Repelência à Água",
-   "em": "2026-12-13T17:59:45.663Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "vitamina k2 d3": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-81ztc-mjq6st7kbfnmdc",
-   "link": "https://s.shopee.com.br/5VXe0rwCQO",
+   "link": "https://s.shopee.com.br/8AYaSbL0cf",
    "preco": 56.77,
+   "precoAntes": null,
+   "desconto": 75,
    "titulo": "Kit Vitaminas B12 + Vitamina D3 K2 + Magnésio 3 em 1 | 180 Cápsulas - Saúde Completa | Covitta",
-   "em": "2026-12-13T17:59:45.663Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "fibra soluvel po": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-820m8-mw07cysiszcwbc",
-   "link": "https://s.shopee.com.br/8AYPBoFYYX",
+   "link": "https://s.shopee.com.br/8fUr3WSJk3",
    "preco": 16.59,
+   "precoAntes": null,
+   "desconto": 86,
    "titulo": "Glucomannan 100% Natural Farinha de Konjac Pura  - Fibra Solúvel Culinária",
-   "em": "2026-12-13T17:59:45.663Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "spirulina capsulas": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-81zuh-mkygypmmpbepf4",
-   "link": "https://s.shopee.com.br/gSOJKjEm9",
+   "link": "https://s.shopee.com.br/2LanVsyoag",
    "preco": 49.9,
+   "precoAntes": null,
+   "desconto": 29,
    "titulo": "FitS36 AlwaysFit  | Psyllium + Spirulina + Picolinato de Cromo + Cafeína + L-Carnitina | 60 Cápsulas",
-   "em": "2026-12-13T17:59:45.663Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "cha verde capsulas": {
    "imagem": "https://cf.shopee.com.br/file/sg-11134201-8259i-mrja2bpyvhfqd2",
@@ -626,122 +776,156 @@
   },
   "glicosimetro kit": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-7r98o-m2k0pgoo61ueeb",
-   "link": "https://s.shopee.com.br/6L6l0VpiYV",
-   "preco": 144.9,
+   "link": "https://s.shopee.com.br/A00EdzeVN6",
+   "preco": 149.9,
+   "precoAntes": 144.9,
+   "desconto": 12,
    "titulo": "Accu-Chek Active Kit Medidor De Glicose Glicosimetro",
-   "em": "2026-12-13T17:59:45.663Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "balanca bioimpedancia bluetooth": {
    "imagem": "https://cf.shopee.com.br/file/sg-11134201-7rcdt-lt6ul9keg9hf19",
-   "link": "https://s.shopee.com.br/gSOE0tLd2",
-   "preco": 25.82,
+   "link": "https://s.shopee.com.br/gSZWZ2p5c",
+   "preco": 30.8,
+   "precoAntes": 25.82,
+   "desconto": 69,
    "titulo": "Balança Corporal Bioimpedância Profissional Bluetooth",
-   "em": "2026-12-13T17:59:45.663Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "fita metrica corporal": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-820md-mtjhy8ne22o027",
-   "link": "https://s.shopee.com.br/1ChSsruHF",
+   "link": "https://s.shopee.com.br/907hSA4AmJ",
    "preco": 10,
+   "precoAntes": null,
+   "desconto": 50,
    "titulo": "Fita De Medição Corporal/Fita Métrica Antropométrica Corporal Com Cálculo De Imc",
-   "em": "2026-12-13T17:59:45.663Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "proteina vegana ervilha arroz": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-81z1k-mhbvd9h16kud7a",
-   "link": "https://s.shopee.com.br/6L6l0YkWGA",
+   "link": "https://s.shopee.com.br/3Vmku3KMs6",
    "preco": 104.5,
+   "precoAntes": null,
+   "desconto": 5,
    "titulo": "Whey Protein Vegano Force Vegan 800g Proteína Vegetal Ervilha e Arroz Zero Lactose Sem Glúten Diversos Sabores",
-   "em": "2026-12-13T17:59:45.663Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "pre treino sem cafeina": {
-   "imagem": "https://cf.shopee.com.br/file/br-11134207-820lb-muw19xbt8zr73c",
-   "link": "https://s.shopee.com.br/5AuncRewPB",
-   "preco": 69.9,
-   "titulo": "Pré Treino Dilabol Pump Pote 300g Pré Treino Sem Cafeína - FTW",
-   "em": "2026-12-13T17:59:45.663Z"
+   "imagem": "https://cf.shopee.com.br/file/br-11134207-820l7-mqroxbw41hq8dd",
+   "link": "https://s.shopee.com.br/2VuDiDgFs5",
+   "preco": 61.9,
+   "precoAntes": null,
+   "desconto": 36,
+   "titulo": "Pre Treino Sem Cafeína Pre Night 200g Bodyaction",
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "cafeina 420mg": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-820lf-mppeasg5wttu2d",
-   "link": "https://s.shopee.com.br/7KzICQt6S4",
+   "link": "https://s.shopee.com.br/7Ag3Goanpc",
    "preco": 34.19,
+   "precoAntes": null,
+   "desconto": null,
    "titulo": "Cafeína 420mg | 60 Softgels | Energia Explosiva, Foco Máximo e Desempenho nos Treinos | 100% Natural",
-   "em": "2026-12-13T17:59:45.663Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "arginina 120 capsulas": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-820lp-mt9vkragkver30",
-   "link": "https://s.shopee.com.br/W8y3saiRO",
+   "link": "https://s.shopee.com.br/50bYgpEFmq",
    "preco": 24.51,
+   "precoAntes": null,
+   "desconto": 5,
    "titulo": "Arginina BioGemas ArgininVit CitrulinVit 500mg 60 / 90 / 120 Cápsulas - suplemento - BIONATIVE",
-   "em": "2026-12-13T17:59:45.663Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "citrulina malato": {
-   "imagem": "https://cf.shopee.com.br/file/br-11134207-820lj-mudyoe5xjx8h48",
-   "link": "https://s.shopee.com.br/6AnKoIWoLe",
+   "imagem": "https://cf.shopee.com.br/file/br-11134207-820m1-mwrcik3wjz0g86",
+   "link": "https://s.shopee.com.br/2gDduXjXyR",
    "preco": 36.75,
+   "precoAntes": null,
+   "desconto": 54,
    "titulo": "L Citrulina Malato 120 Cápsulas Pré treino Vasodilatador Aminoácido Resistência Suplemento Performance Desempenho",
-   "em": "2026-12-13T17:59:45.663Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "l carnitina": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-81zuh-mkygypmmpbepf4",
-   "link": "https://s.shopee.com.br/gSOJKjEm9",
+   "link": "https://s.shopee.com.br/2LanVsyoag",
    "preco": 49.9,
+   "precoAntes": null,
+   "desconto": 29,
    "titulo": "FitS36 AlwaysFit  | Psyllium + Spirulina + Picolinato de Cromo + Cafeína + L-Carnitina | 60 Cápsulas",
-   "em": "2026-12-13T17:59:45.663Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "isotonico em po": {
-   "imagem": "https://cf.shopee.com.br/file/sg-11134201-8262q-mkv1r72uj6yp2b",
-   "link": "https://s.shopee.com.br/907WBXuLUQ",
+   "imagem": "https://cf.shopee.com.br/file/br-11134207-820ma-mwspq9b62zupe2",
+   "link": "https://s.shopee.com.br/qlzjB83Yk",
    "preco": 42.9,
+   "precoAntes": null,
+   "desconto": 39,
    "titulo": "50 Sachês Repositor Energético Isotônico Hidroeletrolítico Em Pó Sudrat 10g Cada Sabores Hidratação",
-   "em": "2026-12-13T17:59:45.663Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "waxy maize 1kg": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-7r98o-lqw5oal3pctg37",
-   "link": "https://s.shopee.com.br/qloSXh2Dz",
+   "link": "https://s.shopee.com.br/8VBQrH0rum",
    "preco": 36,
+   "precoAntes": null,
+   "desconto": null,
    "titulo": "Waxy Maize Natural 100% Puro Fórmula Avançada para Ganho de Energia 1kg",
-   "em": "2026-12-13T17:59:45.663Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "bebida proteica pronta": {
    "imagem": "https://cf.shopee.com.br/file/br-11134201-23020-z31btgy1q0mv82",
-   "link": "https://s.shopee.com.br/50bNQCml5y",
+   "link": "https://s.shopee.com.br/9KkXqnk9Z9",
    "preco": 33.99,
+   "precoAntes": null,
+   "desconto": null,
    "titulo": "Pantástica Original e Zero 300g, Proteica 100g - Massa Pronta De Panquecas E Waffles",
-   "em": "2026-12-13T17:59:45.663Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "granola proteica": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-7r98o-m13l1uiphrpv97",
-   "link": "https://s.shopee.com.br/6L6kyc2Bbb",
-   "preco": 21.99,
+   "link": "https://s.shopee.com.br/80FAG8uxhG",
+   "preco": 26.99,
+   "precoAntes": 21.99,
+   "desconto": 61,
    "titulo": "Granola P&P Protein Vegana Proteica Proteina 1Kg",
-   "em": "2026-12-13T17:59:45.663Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "pasta de amendoim com whey": {
    "imagem": "https://cf.shopee.com.br/file/br-11134207-81ztc-mjogvg8bh62p24",
-   "link": "https://s.shopee.com.br/80EyzkAc3f",
-   "preco": 47.5,
+   "link": "https://s.shopee.com.br/9V3uSZVcdK",
+   "preco": 45,
+   "precoAntes": 47.5,
+   "desconto": 55,
    "titulo": "Pasta de Amendoim com Whey Protein 600g Dr Peanut",
-   "em": "2026-12-13T17:59:45.663Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "cinto de musculacao couro": {
-   "imagem": "https://cf.shopee.com.br/file/cn-11134207-820l4-meplwdpy6rrb9f",
-   "link": "https://s.shopee.com.br/7VIiSFVzVN",
+   "imagem": "https://cf.shopee.com.br/file/cn-11134211-820l4-mwphibfnuj9j0c",
+   "link": "https://s.shopee.com.br/1gL6ij09J2",
    "preco": 36.99,
+   "precoAntes": null,
+   "desconto": null,
    "titulo": "Cinturão de Musculação em Couro Premium para Treinamento, Levantamento de Peso, Crossfit",
-   "em": "2026-12-13T17:59:45.663Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "joelheira compressao 7mm": {
    "imagem": "https://cf.shopee.com.br/file/bc3a0563f66358ad4194d6b502b96638",
-   "link": "https://s.shopee.com.br/2qWsqGyC92",
+   "link": "https://s.shopee.com.br/8poHFtdKpa",
    "preco": 129.9,
+   "precoAntes": null,
+   "desconto": 7,
    "titulo": "Joelheira Cross 7mm Com Compressão Neoprene ODIN FIT",
-   "em": "2026-12-13T17:59:45.663Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "magnesio giz po": {
    "imagem": "https://cf.shopee.com.br/file/sg-11134201-8258k-msv0x7s2tnut91",
-   "link": "https://s.shopee.com.br/AKctm4rEnD",
-   "preco": 74.12,
+   "link": "https://s.shopee.com.br/qlzjBpi4w",
+   "preco": 75.32,
+   "precoAntes": 74.12,
+   "desconto": 62,
    "titulo": "Saco De Pó De Magnésio , Giz De Flanela De Preguiça/Tubarão Escalada De Animais De Pelúcia Para Equipamento De",
-   "em": "2026-12-13T17:59:45.663Z"
+   "em": "2026-12-20T18:48:07.272Z"
   },
   "mini band kit 5": {
    "imagem": "https://cf.shopee.com.br/file/sg-11134201-7rdx0-mc3e4voqn0187b",
