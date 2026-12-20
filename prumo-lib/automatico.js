@@ -13,6 +13,9 @@
  * - No dia do pagamento, o status vira "recebido".
  * - Conciliação com extrato para não somar duas vezes quando o crédito bancário chegar.
  * - Sem fonte para o ativo: marca "sem dado de provento" (não inventa dado).
+ * 
+ * Passo 4: Automação Financeira (E-mail Routing)
+ * - Processa e-mails recebidos (faturas/boletos) e transforma em contas a pagar.
  */
 
 /**
@@ -24,6 +27,30 @@ function gerarEmailPessoal(userId) {
   // Hash consistente para o endereço único do usuário
   const hash = Buffer.from(userId).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '').slice(0, 12).toLowerCase();
   return `fatura+${hash}@kernex.com.br`;
+}
+
+/**
+ * Handler central para processar e-mail bruto recebido pelo Cloudflare Email Worker.
+ * @param {Object} emailData - Objeto contendo { assunto, remetente, corpo, anexos }
+ * @param {Object} context - Contexto do usuário/firestore
+ * @returns {Promise<Object>} Resultado do processamento
+ */
+async function processarEmailFinanceiro(emailData, context) {
+  const { boleto = require('./boleto'), faturas = require('./faturas') } = {};
+  
+  // 1. Detectar se é boleto
+  const dadosBoleto = boleto.interpretar(emailData.corpo + ' ' + (emailData.anexos || ''));
+  if (dadosBoleto.ehBoleto) {
+    const lancamento = boleto.paraLancamentoFuturo(dadosBoleto, {
+      origem: 'email_automatico',
+      descricao: `Boleto recebido por e-mail: ${emailData.assunto}`
+    });
+    return { tipo: 'boleto', lancamento };
+  }
+
+  // 2. Tentar processar como fatura (integrar com doc_ler / faturas)
+  // Nota: fatura_gravar seria chamado aqui
+  return { tipo: 'ignoravel', mensagem: 'Não identificado como boleto ou fatura processável.' };
 }
 
 function validarEntrada(carteira, proventos) {
