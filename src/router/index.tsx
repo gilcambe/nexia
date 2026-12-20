@@ -19,6 +19,7 @@ const AprovacoesPage = lazy(() => import("../pages/aprovacoes/page"));
 const ExecucoesPage = lazy(() => import("../pages/execucoes/page"));
 const AuditoriaPage = lazy(() => import("../pages/auditoria/page"));
 const RobosPage = lazy(() => import("../pages/robos/page"));
+const FinanceAutomaticoPage = lazy(() => import("../pages/finance-automatico/page"));
 const LeadsPage = lazy(() => import("../pages/leads/page"));
 const ClientesPage = lazy(() => import("../pages/clientes/page"));
 const CentralPage = lazy(() => import("../pages/central/page"));
@@ -47,6 +48,7 @@ const routes: RouteObject[] = [
   { path: "/execucoes", element: <ExecucoesPage /> },
   { path: "/auditoria", element: <AuditoriaPage /> },
   { path: "/robos", element: <RobosPage /> },
+  { path: "/finance/automatico", element: <FinanceAutomaticoPage /> },
   { path: "/leads", element: <LeadsPage /> },
   { path: "/clientes", element: <ClientesPage /> },
   { path: "/central", element: <CentralPage /> },
