@@ -41,7 +41,13 @@
         b.onclick = () => MB.api('previsto_confirmar', corpo()).then(() => { if (ui.ok) ui.ok('✅ Confirmado.'); if (ui.recarregar) ui.recarregar(); });
       } else if (b.dataset.prv === 'apagar') {
         const acao = { lancamentos: 'lanc_apagar', pagamentos: 'pagamento_apagar' }[b.dataset.colecao];
-        b.onclick = () => { if (!acao || !confirm('Tem certeza que quer apagar este item?')) return; MB.api(acao, { id: b.dataset.id }).then(() => { if (ui.ok) ui.ok('🗑️ Apagado.'); if (ui.recarregar) ui.recarregar(); }); };
+        b.onclick = () => {
+          if (!acao || !confirm('Tem certeza que quer apagar este item?')) return;
+          MB.api(acao, { id: b.dataset.id }).then(() => {
+            if (ui.ok) ui.ok('🗑️ Apagado.');
+            if (ui.recarregar) ui.recarregar();
+          });
+        };
       } else if (b.dataset.prv === 'editar') {
         b.onclick = () => {
           const row = b.closest('.item');
@@ -58,7 +64,10 @@
             ],
             ok: (d) => {
               if (!confirm('Confirmar as alterações neste item?')) return;
-              return MB.api('previsto_editar', { ...corpo(), ...d }).then(() => { if (ui.ok) ui.ok('✏️ Editado.'); if (ui.recarregar) ui.recarregar(); });
+              return MB.api('previsto_editar', { ...corpo(), ...d }).then(() => {
+                if (ui.ok) ui.ok('✏️ Editado.');
+                if (ui.recarregar) ui.recarregar();
+              });
             }
           });
         };
