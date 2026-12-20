@@ -11,6 +11,260 @@
  * - Sem fonte para o ativo: marca "sem dado de provento" (não inventa dado).
  */
 
+const crypto = typeof require !== 'undefined' ? require('crypto') : null;
+let boletoLib = null;
+try {
+  boletoLib = require('./boleto');
+} catch (_) {
+  // Boleto carregado sob demanda se disponível globalmente
+}
+
+function hashCodigo(codigo) {
+  const str = String(codigo || '').trim();
+  if (crypto && crypto.createHash) {
+    return crypto.createHash('sha256').update(str).digest('hex');
+  }
+  let h = 0;
+  for (let i = 0; i < str.length; i++) {
+    h = ((h << 5) - h) + str.charCodeAt(i);
+    h |= 0;
+  }
+  return Math.abs(h).toString(16).padStart(16, '0');
+}
+
+function gerarCodigoAleatorio(tamanho = 16) {
+  if (crypto && crypto.randomBytes) {
+    return crypto.randomBytes(Math.ceil(tamanho / 2)).toString('hex').slice(0, tamanho);
+  }
+  return (Date.now().toString(36) + Math.random().toString(36).slice(2, 10)).slice(0, tamanho);
+}
+
+function extrairCodigoEmail(destinatario) {
+  if (!destinatario || typeof destinatario !== 'string') return null;
+  const m = destinatario.match(/fatura\+([a-zA-Z0-9_-]+)@/i);
+  return m ? m[1] : null;
+}
+
+function gerarEnderecoEmail(codigo, dominio = 'kernex.com.br') {
+  return `fatura+${codigo}@${dominio}`;
+}
+
+/**
+ * Obtém ou cria o endereço de e-mail exclusivo para captura de faturas e boletos do usuário.
+ * Salva o hash na coleção global 'prumo_email_captura' para busca rápida e segura.
+ */
+async function obterOuCriarEnderecoEmail(base, deps = {}, opcoes = {}) {
+  if (!base || typeof base.collection !== 'function') return null;
+  const dominio = opcoes.dominio || 'kernex.com.br';
+  const configDoc = await base.collection('config').doc('email_fatura').get();
+
+  if (configDoc && configDoc.exists && configDoc.data() && configDoc.data().codigo) {
+    const dados = configDoc.data();
+    return {
+      codigo: dados.codigo,
+      email: dados.email || gerarEnderecoEmail(dados.codigo, dominio),
+      hash: dados.hash || hashCodigo(dados.codigo),
+      criado_em: dados.criado_em || null
+    };
+  }
+
+  const codigo = gerarCodigoAleatorio(16);
+  const hash = hashCodigo(codigo);
+  const email = gerarEnderecoEmail(codigo, dominio);
+  const agoraIso = opcoes.agoraIso || new Date().toISOString();
+
+  const dadosConfig = { codigo, email, hash, criado_em: agoraIso };
+  await base.collection('config').doc('email_fatura').set(dadosConfig);
+
+  // Mapeamento global hash -> uid para o Email Worker resolver sem expor dados
+  if (deps.db && typeof deps.db.collection === 'function' && opcoes.uid) {
+    await deps.db.collection('prumo_email_captura').doc(hash).set({
+      uid: opcoes.uid,
+      criado_em: agoraIso
+    });
+  }
+
+  return dadosConfig;
+}
+
+/**
+ * Valida destinatário e resolve o UID a partir do código do e-mail.
+ */
+async function resolverCodigoEmail(codigoOuDestinatario, deps = {}) {
+  const codigo = extrairCodigoEmail(codigoOuDestinatario) || String(codigoOuDestinatario || '').trim();
+  if (!codigo || codigo.length < 6) return null;
+  const hash = hashCodigo(codigo);
+
+  if (deps.db && typeof deps.db.collection === 'function') {
+    const doc = await deps.db.collection('prumo_email_captura').doc(hash).get();
+    if (doc && doc.exists && doc.data() && doc.data().uid) {
+      return { uid: doc.data().uid, hash, codigo };
+    }
+  }
+  return null;
+}
+
+/**
+ * Processa e-mail recebido pelo Cloudflare Email Routing:
+ * - Valida código (se inválido, ignora)
+ * - Evita duplicações (messageId/hash de email)
+ * - Detecta PDFs com senha
+ * - Grava boletos como lançamento futuro (pendente, conferir)
+ * - Grava faturas como conta a pagar / lançamento pendente (conferir)
+ */
+async function processarEmailRecebido(email = {}, contexto = {}) {
+  const { base, db, uid, agoraIso = new Date().toISOString() } = contexto;
+  if (!email || !email.para) {
+    return { ok: false, erro: 'destinatario_ausente' };
+  }
+
+  const codigo = extrairCodigoEmail(email.para);
+  if (!codigo) {
+    return { ok: false, ignorado: true, motivo: 'codigo_invalido' };
+  }
+
+  let usuarioBase = base;
+  if (!usuarioBase && db && typeof db.collection === 'function') {
+    const resolvido = await resolverCodigoEmail(codigo, { db });
+    if (!resolvido || !resolvido.uid) {
+      return { ok: false, ignorado: true, motivo: 'codigo_desconhecido' };
+    }
+    usuarioBase = db.collection('prumo_users').doc(resolvido.uid);
+  }
+
+  if (!usuarioBase || typeof usuarioBase.collection !== 'function') {
+    return { ok: false, erro: 'base_nao_encontrada' };
+  }
+
+  const messageId = String(email.messageId || email.id || hashCodigo(String(email.de) + String(email.assunto) + String(email.data || '')));
+  const emailDocRef = usuarioBase.collection('emails_recebidos').doc(messageId);
+  const emailExistente = await emailDocRef.get();
+  if (emailExistente && emailExistente.exists) {
+    return { ok: true, duplicado: true, status: 'ja_processado' };
+  }
+
+  const corpoTexto = String(email.corpo || email.texto || '');
+  const anexos = Array.isArray(email.anexos) ? email.anexos : [];
+  const blib = contexto.boletoLib || boletoLib || (typeof globalThis !== 'undefined' && globalThis.MB && globalThis.MB.boleto);
+
+  // Verificação de PDF com senha
+  const temSenha = Boolean(
+    (blib && typeof blib.detectarSenhaPdf === 'function' && blib.detectarSenhaPdf(corpoTexto)) ||
+    anexos.some((a) => a && a.comSenha) ||
+    /senha|password|protegid[oa]|digite\s+os\s+(?:primeiros|últimos)\s+dígitos/i.test(corpoTexto)
+  );
+
+  if (temSenha) {
+    const registro = {
+      id: messageId,
+      de: email.de || '',
+      para: email.para,
+      assunto: email.assunto || '',
+      recebido_em: agoraIso,
+      status: 'erro_senha',
+      conferir: true,
+      aviso: 'PDF com senha: abra no app do banco e tire um print ou envie o documento aberto.'
+    };
+    await emailDocRef.set(registro);
+    return { ok: true, status: 'erro_senha', registro };
+  }
+
+  // Tenta interpretar boleto no texto do e-mail
+  let boletoInfo = blib && typeof blib.interpretar === 'function' ? blib.interpretar(corpoTexto) : null;
+  if (!boletoInfo || !boletoInfo.ehBoleto) {
+    // Procura por linha digitável em texto ou anexo
+    for (const anexo of anexos) {
+      if (anexo && anexo.texto && blib) {
+        boletoInfo = blib.interpretar(anexo.texto);
+        if (boletoInfo && boletoInfo.ehBoleto) break;
+      }
+    }
+  }
+
+  if (boletoInfo && boletoInfo.ehBoleto) {
+    const lancamento = blib.paraLancamentoFuturo(boletoInfo, {
+      origem: 'email',
+      agoraIso,
+      descricao: `Boleto por e-mail: ${boletoInfo.beneficiario || 'Boleto'}`
+    });
+    const lancamentoId = `bol-${messageId}`;
+    await usuarioBase.collection('lancamentos').doc(lancamentoId).set({
+      id: lancamentoId,
+      ...lancamento,
+      email_id: messageId
+    });
+
+    const registro = {
+      id: messageId,
+      de: email.de || '',
+      para: email.para,
+      assunto: email.assunto || '',
+      recebido_em: agoraIso,
+      status: 'processado',
+      tipo: 'boleto',
+      conferir: true,
+      lancamento_id: lancamentoId
+    };
+    await emailDocRef.set(registro);
+    return { ok: true, status: 'boleto_gravado', lancamento, registro };
+  }
+
+  // Tenta interpretar fatura de cartão
+  const faturaValorMatch = corpoTexto.match(/(?:total da fatura|valor da fatura|valor a pagar|fatura atual)\s*[:.-]?\s*(?:R\$\s*)?([\d.,]+)/i);
+  const faturaVencMatch = corpoTexto.match(/(?:vencimento|vence em)\s*[:.-]?\s*(\d{2})[/-](\d{2})[/-](\d{4})/i);
+
+  if (faturaValorMatch || /fatura/i.test(email.assunto || '')) {
+    const valorNum = faturaValorMatch ? parseFloat(faturaValorMatch[1].replace(/\./g, '').replace(',', '.')) : 0;
+    const vencimento = faturaVencMatch ? `${faturaVencMatch[3]}-${faturaVencMatch[2]}-${faturaVencMatch[1]}` : null;
+    const contaId = `fat-${messageId}`;
+
+    const faturaDoc = {
+      id: contaId,
+      descricao: email.assunto ? `Fatura: ${email.assunto}` : 'Fatura de Cartão',
+      valor: valorNum,
+      vencimento,
+      data: vencimento || agoraIso.slice(0, 10),
+      tipo: 'despesa',
+      categoria: 'Cartão de crédito',
+      status: 'pendente',
+      conferir: true,
+      origem: 'email',
+      email_id: messageId,
+      criado_em: agoraIso
+    };
+
+    await usuarioBase.collection('lancamentos').doc(contaId).set(faturaDoc);
+
+    const registro = {
+      id: messageId,
+      de: email.de || '',
+      para: email.para,
+      assunto: email.assunto || '',
+      recebido_em: agoraIso,
+      status: 'processado',
+      tipo: 'fatura',
+      conferir: true,
+      lancamento_id: contaId
+    };
+    await emailDocRef.set(registro);
+    return { ok: true, status: 'fatura_gravada', fatura: faturaDoc, registro };
+  }
+
+  // E-mail recebido mas sem documento identificável: registra como pendente de conferência
+  const registro = {
+    id: messageId,
+    de: email.de || '',
+    para: email.para,
+    assunto: email.assunto || '',
+    recebido_em: agoraIso,
+    status: 'sem_documento',
+    conferir: true,
+    aviso: 'Nenhum boleto ou fatura identificada no e-mail.'
+  };
+  await emailDocRef.set(registro);
+  return { ok: true, status: 'sem_documento', registro };
+}
+
 function validarEntrada(carteira, proventos) {
   if (!Array.isArray(carteira)) {
     throw new Error('Inválido: carteira deve ser um array.');
@@ -222,5 +476,11 @@ module.exports = {
   rotinaDiaria,
   executarRotinaDiaria: rotinaDiaria,
   conciliarComExtrato,
-  calcularTotaisProventos
+  calcularTotaisProventos,
+  hashCodigo,
+  extrairCodigoEmail,
+  gerarEnderecoEmail,
+  obterOuCriarEnderecoEmail,
+  resolverCodigoEmail,
+  processarEmailRecebido
 };
