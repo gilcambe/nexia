@@ -27,7 +27,13 @@ function vencimentoDoFator(fator, hoje) {
 
 /** Lê linha digitável ou código de barras. Devolve { ok, tipo, valor, vencimento, banco, ... } ou { ok:false, erro }. */
 function lerBoleto(entrada, hoje) {
-  const d = so(entrada);
+  // Se for texto longo (e-mail), tenta achar o código primeiro
+  let d = so(entrada);
+  if (d.length > 50) {
+    const match = entrada.match(/\d{47,48}/);
+    if (match) d = match[0];
+  }
+  
   if (d.length === 47) { // bancário: 3 campos com DV mod10 + DV geral + fator + valor
     const campos = [[0, 9], [10, 20], [21, 31]];
     for (const [i, f] of campos) if (mod10(d.slice(i, f)) !== Number(d[f])) return { ok: false, erro: 'A linha digitável tem um número errado. Confira e digite de novo.' };
