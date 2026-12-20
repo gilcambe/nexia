@@ -145,8 +145,9 @@ async function agirFaturas(acao, body, c) {
   }
 
   // fatura_gravar: regrava o total no vencimento.
+  // Idempotente: mesma fatura (vencimento + nome) vira o mesmo documento, atualizando o valor.
   if (acao === 'fatura_gravar') {
-    const valor = typeof body.valor === 'number' ? body.valor : Number(String(body.valor || '').replace(/[R$\\s]/g, '').replace(/\\.(?=\\d{3}(\\D|$))/g, '').replace(',', '.'));
+    const valor = typeof body.valor === 'number' ? body.valor : Number(String(body.valor || '').replace(/[R$\s]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'));
     const venc = String(body.vencimento || '').slice(0, 10);
     if (!(valor > 0)) return [400, { error: 'Digite o total da fatura (valor inválido).' }];
     if (!DATA.test(venc)) return [400, { error: 'Diga a data de vencimento da fatura (AAAA-MM-DD).' }];
