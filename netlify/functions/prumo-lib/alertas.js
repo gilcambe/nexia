@@ -26,7 +26,11 @@ function mesclar(salvo) {
   const p = padrao();
   if (!salvo) return p;
   for (const k of Object.keys(TIPOS)) if (salvo.tipos && typeof salvo.tipos[k] === 'boolean') p.tipos[k] = salvo.tipos[k];
-  if (salvo.canais) { p.canais.app = salvo.canais.app !== false; p.canais.email = salvo.canais.email === true; p.canais.push = salvo.canais.push === true; }
+  if (salvo.canais) {
+    p.canais.app = salvo.canais.app !== false;
+    p.canais.email = salvo.canais.email === true;
+    p.canais.push = salvo.canais.push === true;
+  }
   p.email_para = salvo.email_para || null;
   p.whatsapp = { consentimento: !!(salvo.whatsapp && salvo.whatsapp.consentimento), numero: (salvo.whatsapp && salvo.whatsapp.numero) || null };
   return p;
@@ -58,7 +62,11 @@ function gerar(cfg, dados, agoraIso) {
 function validarConfig(b, atual) {
   const cfg = mesclar(atual);
   if (b.tipos && typeof b.tipos === 'object') for (const k of Object.keys(TIPOS)) if (typeof b.tipos[k] === 'boolean') cfg.tipos[k] = b.tipos[k];
-  if (b.canais && typeof b.canais === 'object') { if (typeof b.canais.app === 'boolean') cfg.canais.app = b.canais.app; if (typeof b.canais.email === 'boolean') cfg.canais.email = b.canais.email; if (typeof b.canais.push === 'boolean') cfg.canais.push = b.canais.push; }
+  if (b.canais && typeof b.canais === 'object') {
+    if (typeof b.canais.app === 'boolean') cfg.canais.app = b.canais.app;
+    if (typeof b.canais.email === 'boolean') cfg.canais.email = b.canais.email;
+    if (typeof b.canais.push === 'boolean') cfg.canais.push = b.canais.push;
+  }
   if (b.email_para !== undefined) {
     const e = texto(b.email_para, 254).toLowerCase();
     if (e && !EMAIL.test(e)) return { ok: false, erro: 'Esse e-mail não parece certo.' };
