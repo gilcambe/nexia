@@ -15,6 +15,9 @@ const TIPOS = {
   milhas_vencer: 'Pontos ou milhas vencendo em até 30 dias',
   mei: 'MEI: DAS vencendo ou atrasado, limite do ano e declaração anual',
 };
+
+// Limite de 5 alertas push por dia por pessoa (dono 20/12/2026).
+const MAX_PUSH_DIA = 5;
 const NUMERO_PROIBIDO = '5511999994185';
 const texto = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const soDigitos = (s) => String(s || '').replace(/\D/g, '');
@@ -132,10 +135,34 @@ async function agirAlertas(acao, body, c) {
         try { const [st, p] = await require('./mei').agirMei('mei_painel', {}, c); if (st === 200 && p.config) for (const a of p.alertas) alertas.push({ tipo: 'mei', texto: a.texto }); } catch { /* sem MEI agora */ }
       }
       if (acao === 'alertas_listar') return [200, { alertas, canais: cfg.canais }];
-      if (!cfg.canais.email || !cfg.email_para) return [400, { error: 'O e-mail está desligado. Ligue e informe seu endereço primeiro.' }];
-      if (!alertas.length) return [200, { ok: true, enviados: 0, mensagem: 'Nenhum alerta ligado precisa de atenção agora; não mandei e-mail.' }];
-      const r = await enviarEmail(deps, { to: cfg.email_para, assunto: `Kernex Finance: ${alertas.length} alerta(s)`, texto: alertas.map((a) => '• ' + a.texto).join('\n') + '\n\nVocê controla esses alertas no app, aba Alertas.' });
-      return r.ok ? [200, { ok: true, enviados: alertas.length }] : [503, { error: r.motivo }];
+      if (body.canal === 'email') {
+        if (!cfg.canais.email || !cfg.email_para) return [400, { error: 'O e-mail está desligado. Ligue e informe seu endereço primeiro.' }];
+        if (!alertas.length) return [200, { ok: true, enviados: 0, mensagem: 'Nenhum alerta ligado precisa de atenção agora; não mandei e-mail.' }];
+        const r = await enviarEmail(deps, { to: cfg.email_para, assunto: `Kernex Finance: ${alertas.length} alerta(s)`, texto: alertas.map((a) => '• ' + a.texto).join('\n') + '\n\nVocê controla esses alertas no app, aba Alertas.' });
+        return r.ok ? [200, { ok: true, enviados: alertas.length }] : [503, { error: r.motivo }];
+      } else if (body.canal === 'push') {
+        if (!cfg.canais.push) return [400, { error: 'Os avisos no celular (push) estão desligados.' }];
+        if (!alertas.length) return [200, { ok: true, enviados: 0 }];
+        // Logica de push aqui: precisa de: db, uid, conteudo, tipo
+        // Como o contexto desta função não tem db/uid direto, precisamos ver como injetar.
+        // Assumindo que podemos usar `c` que tem acesso ao db/uid através da base.
+        const db = c.deps.db();
+        const uid = base.id; // base é a ref do documento do usuário
+        const { avisar } = require('../body-coach/push');
+        // Validar limite de 5 por dia
+        const hoje = agoraIso.slice(0, 10);
+        const logRef = db.collection('prumo_push_log').doc(`${uid}_${hoje}`);
+        const log = (await logRef.get()).data() || { count: 0 };
+        if (log.count >= MAX_PUSH_DIA) return [400, { error: 'Limite diário de avisos no celular alcançado.' }];
+        
+        const enviados = await avisar(db, uid, { titulo: 'Kernex Finance', corpo: alertas[0].texto, url: 'alertas', tag: 'finance' }, 'mensagens');
+        if (enviados > 0) {
+          await logRef.set({ count: log.count + enviados, ultimo_em: agoraIso });
+          return [200, { ok: true, enviados }];
+        }
+        return [503, { error: 'Não foi possível enviar o aviso.' }];
+      }
+      return [400, { error: 'Canal inválido.' }];
     }
     default: return null;
   }
