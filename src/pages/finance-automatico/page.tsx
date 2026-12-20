@@ -8,9 +8,35 @@ export default function AutomacaoStatus() {
   const fetchStatus = async () => {
     setLoading(true);
     try {
-      // Simulando a busca de status do config/automatico
+      // Busca status do config_automatico
       const data = await getCollection('config_automatico');
-      setStatus(data);
+      
+      const calcularStatus = (item: any) => {
+        const agora = new Date().getTime();
+        const ultimaVez = new Date(item.ultima_execucao).getTime();
+        const diffHoras = (agora - ultimaVez) / (1000 * 60 * 60);
+
+        let status = 'verde';
+        if (item.id === 'rotina' && diffHoras > 12) status = 'vermelho';
+        else if (item.id === 'pluggy' && diffHoras > 36) status = 'vermelho';
+        else if (item.id === 'cotacoes' && diffHoras > 24) status = 'vermelho';
+        else if (diffHoras > 24) status = 'amarelo';
+
+        return status;
+      };
+
+      const formatarTempo = (dataStr: string) => {
+        const diff = (new Date().getTime() - new Date(dataStr).getTime()) / (1000 * 60 * 60);
+        if (diff < 1) return 'rodou agora';
+        if (diff < 24) return `rodou há ${Math.floor(diff)} h`;
+        return `rodou há ${Math.floor(diff / 24)} d`;
+      };
+
+      setStatus(data.map((item: any) => ({
+        ...item,
+        status: calcularStatus(item),
+        tempo_atras: formatarTempo(item.ultima_execucao)
+      })));
     } catch (e) {
       console.error(e);
     } finally {
