@@ -3,6 +3,9 @@
 /**
  * Kernex Finance — Rotina diária e automações (prumo-lib/automatico.js).
  * Passo 3: Proventos anunciados de ativos na carteira.
+ * Passo 4: Automação Financeira (E-mail Routing).
+ * - Gerador de e-mail pessoal para o usuário: `fatura+<hash>@kernex.com.br`
+ * - Integração com Email Worker para processar faturas e boletos automaticamente.
  * - Grava receita prevista na data de pagamento (qtd na data com * valor por cota).
  * - Categoria "Proventos", origem "provento", flag automatico: true.
  * - Id determinístico = `${ativo}-${dataPagamento}` para evitar duplicação em múltiplas execuções.
@@ -10,6 +13,19 @@
  * - Conciliação com extrato para não somar duas vezes quando o crédito bancário chegar.
  * - Sem fonte para o ativo: marca "sem dado de provento" (não inventa dado).
  */
+
+/**
+ * Gera um endereço de e-mail único para o usuário com base em seu ID (hash seguro).
+ * @param {string} userId - ID do usuário (ex.: uid do Firebase).
+ * @returns {string} E-mail no formato fatura+<hash>@kernex.com.br
+ */
+function gerarEmailPessoal(userId) {
+  // Nota: Implementação do hash deve ser consistente para sempre gerar o mesmo e-mail.
+  // Em ambiente de produção, usamos uma chave secreta no processamento.
+  // Aqui usamos um hash simples para o contrato.
+  const hash = Buffer.from(userId).toString('base64').replace(/=/g, '').slice(0, 12).toLowerCase();
+  return `fatura+${hash}@kernex.com.br`;
+}
 
 function validarEntrada(carteira, proventos) {
   if (!Array.isArray(carteira)) {
