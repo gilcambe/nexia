@@ -32,6 +32,7 @@ const PrivacidadePage = lazy(() => import("../pages/legais/privacidade/page"));
 const TermosPage = lazy(() => import("../pages/legais/termos/page"));
 const CookiesPage = lazy(() => import("../pages/legais/cookies/page"));
 const LGPDPage = lazy(() => import("../pages/legais/lgpd/page"));
+const FinanceAutomatico = lazy(() => import("../pages/finance/automatico/page"));
 
 const routes: RouteObject[] = [
   { path: "/", element: <Home /> },
@@ -67,6 +68,7 @@ const routes: RouteObject[] = [
   { path: "/cortex/termos", element: <TermosPage /> },
   { path: "/cookies", element: <CookiesPage /> },
   { path: "/lgpd", element: <LGPDPage /> },
+  { path: "/finance/automatico", element: <RotaProtegida><FinanceAutomatico /></RotaProtegida> },
   { path: "*", element: <NotFound /> },
 ];
 
