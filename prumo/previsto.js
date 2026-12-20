@@ -43,19 +43,25 @@
         const acao = { lancamentos: 'lanc_apagar', pagamentos: 'pagamento_apagar' }[b.dataset.colecao];
         b.onclick = () => { if (!acao || !confirm('Tem certeza que quer apagar este item?')) return; MB.api(acao, { id: b.dataset.id }).then(() => { if (ui.ok) ui.ok('🗑️ Apagado.'); if (ui.recarregar) ui.recarregar(); }); };
       } else if (b.dataset.prv === 'editar') {
-        const c = () => corpo();
-        b.onclick = () => ui.formulario({
-          titulo: 'Editar item',
-          campos: [
-            { nome: 'nome', label: 'Nome', valor: x.nome },
-            { nome: 'valor', label: 'Valor', tipo: 'number', valor: x.valor },
-            { nome: 'data', label: 'Data', tipo: 'date', valor: x.data }
-          ],
-          ok: (d) => {
-            if (!confirm('Confirmar as alterações neste item?')) return;
-            return MB.api('previsto_editar', { ...c(), ...d }).then(() => { if (ui.ok) ui.ok('✏️ Editado.'); if (ui.recarregar) ui.recarregar(); });
-          }
-        });
+        b.onclick = () => {
+          const row = b.closest('.item');
+          const span = row ? row.querySelector('span') : null;
+          const valorSpan = row ? row.querySelector('.v') : null;
+          const nome = span ? span.innerText.split(' ')[0] : '';
+          const valor = valorSpan ? valorSpan.innerText.replace(/[^\d,]/g, '').replace(',', '.') : '';
+          ui.formulario({
+            titulo: 'Editar item',
+            campos: [
+              { nome: 'nome', label: 'Nome', valor: nome },
+              { nome: 'valor', label: 'Valor', tipo: 'number', valor: valor },
+              { nome: 'data', label: 'Data', tipo: 'date', valor: '' }
+            ],
+            ok: (d) => {
+              if (!confirm('Confirmar as alterações neste item?')) return;
+              return MB.api('previsto_editar', { ...corpo(), ...d }).then(() => { if (ui.ok) ui.ok('✏️ Editado.'); if (ui.recarregar) ui.recarregar(); });
+            }
+          });
+        };
       } else if (b.dataset.prv === 'adiar') {
         b.onclick = () => ui.formulario({
           titulo: 'Adiar data',
