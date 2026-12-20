@@ -135,6 +135,35 @@ async function rotina(c, body) {
   } catch { res.bancos = { ok: false, erro: 'banco não respondeu' }; }
   // 3) investimentos e patrimônio pela cotação/CDI (grava a foto do dia no histórico)
   try { const p = await require('./futuro').agirFuturo('patrimonio_resumo', {}, c); res.investimentos = p && p[1] && p[1].atualizacao; } catch { res.investimentos = null; }
+
+  // 3b) Proventos (FIIs, etc) anunciados: criar receita prevista
+  try {
+    const invest = await require('./investimentos').agirInvestimentos('proventos_anunciados', {}, c);
+    if (invest && invest[1] && Array.isArray(invest[1].proventos)) {
+      for (const p of invest[1].proventos) {
+        if (!p.ativo || !p.data_pagamento || !(p.valor_total > 0)) continue;
+        const chave = `${p.ativo}|${p.data_pagamento}`;
+        const id = 'prov-' + hash(chave).slice(0, 18);
+        if (jaNoMes.has(`${sem('Proventos ' + p.ativo)}|${Math.round(p.valor_total * 100)}`)) continue;
+        
+        await col.doc(id).set({ 
+          data: p.data_pagamento, 
+          descricao: `Proventos ${p.ativo}`, 
+          estabelecimento: p.ativo, 
+          valor: r2(p.valor_total), 
+          tipo: 'receita', 
+          categoria: 'Proventos', 
+          moeda: 'BRL', 
+          perfil: 'pf',
+          documento: 'automatico', 
+          origem: 'provento', 
+          criado_em: agoraIso 
+        });
+        jaNoMes.add(`${sem('Proventos ' + p.ativo)}|${Math.round(p.valor_total * 100)}`);
+      }
+    }
+  } catch (e) { console.error('Erro ao buscar proventos:', e); }
+
   res.notificacoes_hoje = Number(cfg.notif_dia === hoje ? cfg.notif_qtd : 0) || 0;
   await cfgRef.set({ ...cfg, ultimo_dia: hoje, ultimo_resumo: res, criados });
   return [200, res];
