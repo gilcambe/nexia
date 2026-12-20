@@ -48,8 +48,15 @@ async function processarEmailFinanceiro(emailData, context) {
     return { tipo: 'boleto', lancamento };
   }
 
-  // 2. Tentar processar como fatura (integrar com doc_ler / faturas)
-  // Nota: fatura_gravar seria chamado aqui
+  // 2. Tentar processar como fatura
+  // Se não for boleto, tentamos processar via faturas.js (usando doc_ler se houver anexo)
+  if (faturas && typeof faturas.processarFatura === 'function') {
+    const resultadoFatura = await faturas.processarFatura(emailData);
+    if (resultadoFatura && resultadoFatura.ehFatura) {
+      return { tipo: 'fatura', lancamento: resultadoFatura.lancamento };
+    }
+  }
+  
   return { tipo: 'ignoravel', mensagem: 'Não identificado como boleto ou fatura processável.' };
 }
 
