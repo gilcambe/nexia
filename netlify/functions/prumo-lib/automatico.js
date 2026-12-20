@@ -162,7 +162,7 @@ async function rotina(c, body) {
         jaNoMes.add(`${sem('Proventos ' + p.ativo)}|${Math.round(p.valor_total * 100)}`);
       }
     }
-  } catch (e) { console.error('Erro ao buscar proventos:', e); }
+      } catch (e) { console.error('Erro ao buscar proventos:', e); }
 
   res.notificacoes_hoje = Number(cfg.notif_dia === hoje ? cfg.notif_qtd : 0) || 0;
   await cfgRef.set({ ...cfg, ultimo_dia: hoje, ultimo_resumo: res, criados });
