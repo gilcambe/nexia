@@ -144,13 +144,12 @@ async function agirFaturas(acao, body, c) {
     return [200, { ok: true, fatura_id: faturaId }];
   }
 
-  // fatura_gravar: regrava o total no vencimento (só quando a ação é esta — as ações de
-  // detalhar/pagar caem fora daqui e seguem abaixo).
+  // fatura_gravar: regrava o total no vencimento.
   if (acao === 'fatura_gravar') {
-    const valor = typeof body.valor === 'number' ? body.valor : Number(String(body.valor || '').replace(/[R$\s]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'));
+    const valor = typeof body.valor === 'number' ? body.valor : Number(String(body.valor || '').replace(/[R$\\s]/g, '').replace(/\\.(?=\\d{3}(\\D|$))/g, '').replace(',', '.'));
     const venc = String(body.vencimento || '').slice(0, 10);
-    if (!(valor > 0)) return [400, { error: 'Digite o total da fatura.' }];
-    if (!DATA.test(venc)) return [400, { error: 'Diga a data de vencimento da fatura.' }];
+    if (!(valor > 0)) return [400, { error: 'Digite o total da fatura (valor inválido).' }];
+    if (!DATA.test(venc)) return [400, { error: 'Diga a data de vencimento da fatura (AAAA-MM-DD).' }];
     const nome = String(body.nome || 'Cartão').trim().slice(0, 60) || 'Cartão';
     const id = `fat-${venc}-${slug(nome)}`;
     const cartaoId = String(body.cartao_id || '').slice(0, 80) || null;
