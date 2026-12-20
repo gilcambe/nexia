@@ -41,7 +41,8 @@
     try { return await lib.getDocument({ data: bytes }).promise; } catch (e) {
       if (/password/i.test(String(e && e.name) + String(e && e.message))) throw new Error('Este PDF tem senha. Abra no app do banco e tire um print da página.');
       const motivo = cab === '%PDF-' ? ((e && e.name) || 'erro') : 'não é PDF: ' + cab.replace(/[^ -~]/g, '?');
-      throw new Error('Não consegui abrir este PDF (' + motivo + ', ' + kb + ' KB). Tire um print da página.');
+      const mensagem = /password/i.test(String(e && e.name) + String(e && e.message)) ? 'Este PDF tem senha.' : 'Não consegui abrir este PDF (' + motivo + ', ' + kb + ' KB).';
+      throw new Error(mensagem + ' Tire um print da página.');
     }
   }
   async function pagina(doc, n) {
