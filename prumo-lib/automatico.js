@@ -5,6 +5,7 @@
  * Passo 3: Proventos anunciados de ativos na carteira.
  * Passo 4: Automação Financeira (E-mail Routing).
  * - Gerador de e-mail pessoal para o usuário: `fatura+<hash>@kernex.com.br`
+ * - Processamento automático de fatura (fatura_gravar) e boletos.
  * - Integração com Email Worker para processar faturas e boletos automaticamente.
  * - Grava receita prevista na data de pagamento (qtd na data com * valor por cota).
  * - Categoria "Proventos", origem "provento", flag automatico: true.
@@ -20,10 +21,8 @@
  * @returns {string} E-mail no formato fatura+<hash>@kernex.com.br
  */
 function gerarEmailPessoal(userId) {
-  // Nota: Implementação do hash deve ser consistente para sempre gerar o mesmo e-mail.
-  // Em ambiente de produção, usamos uma chave secreta no processamento.
-  // Aqui usamos um hash simples para o contrato.
-  const hash = Buffer.from(userId).toString('base64').replace(/=/g, '').slice(0, 12).toLowerCase();
+  // Hash consistente para o endereço único do usuário
+  const hash = Buffer.from(userId).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '').slice(0, 12).toLowerCase();
   return `fatura+${hash}@kernex.com.br`;
 }
 
@@ -238,5 +237,6 @@ module.exports = {
   rotinaDiaria,
   executarRotinaDiaria: rotinaDiaria,
   conciliarComExtrato,
-  calcularTotaisProventos
+  calcularTotaisProventos,
+  gerarEmailPessoal
 };
