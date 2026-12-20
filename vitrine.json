@@ -748,7 +748,7 @@
   "preco_antigo": 78.96,
   "desconto": 31,
   "nota": 4.8,
-  "vendas": 1829,
+  "vendas": 1802,
   "comissao": 0.18,
   "imagem": "https://cf.shopee.com.br/file/br-11134207-820lt-mlytypzsrzes0e",
   "vendedor": "CeFEO - Fisioterapia e Saúde",
@@ -756,8 +756,8 @@
   "link_produto": "https://shopee.com.br/product/380641757/20199188109",
   "categoria": "em-casa",
   "desde": 1792019825978,
-  "visto": 1797721569135,
-  "pontos": 38.7
+  "visto": 1797809872708,
+  "pontos": 38.6
  },
  {
   "id": "shopee-22499056874",
@@ -1622,7 +1622,7 @@
   "preco_antigo": 69.67,
   "desconto": 67,
   "nota": 4.9,
-  "vendas": 1442,
+  "vendas": 1436,
   "comissao": 0.15,
   "imagem": "https://cf.shopee.com.br/file/sg-11134201-8259r-mqwxai001xj7a0",
   "vendedor": "BEST MO",
@@ -1630,7 +1630,7 @@
   "link_produto": "https://shopee.com.br/product/569114904/16720227042",
   "categoria": "em-casa",
   "desde": 1797462359801,
-  "visto": 1797721569135,
+  "visto": 1797809872708,
   "pontos": 17.5
  },
  {
@@ -1812,7 +1812,7 @@
   "preco_antigo": 79.28,
   "desconto": 71,
   "nota": 4.9,
-  "vendas": 733,
+  "vendas": 723,
   "comissao": 0.13,
   "imagem": "https://cf.shopee.com.br/file/sg-11134201-82588-mwnzccdydfyc8b",
   "vendedor": "Dream life",
@@ -1820,7 +1820,7 @@
   "link_produto": "https://shopee.com.br/product/711871061/16426171390",
   "categoria": "em-casa",
   "desde": 1797462359801,
-  "visto": 1797721569135,
+  "visto": 1797809872708,
   "pontos": 14
  },
  {
@@ -2185,25 +2185,6 @@
   "pontos": 10.3
  },
  {
-  "id": "shopee-18198044739",
-  "loja": "shopee",
-  "titulo": "Corda de Pular Crossfit Profissional 3M - NL",
-  "preco": 16.9,
-  "preco_antigo": 29.65,
-  "desconto": 43,
-  "nota": 4.9,
-  "vendas": 357,
-  "comissao": 0.17,
-  "imagem": "https://cf.shopee.com.br/file/br-11134207-7r98o-m5ob74m7j06q71",
-  "vendedor": "Nosso Lar Utilidade",
-  "link": "https://s.shopee.com.br/2BHM04LsAy",
-  "link_produto": "https://shopee.com.br/product/1383442219/18198044739",
-  "categoria": "em-casa",
-  "desde": 1797462359801,
-  "visto": 1797721569135,
-  "pontos": 10.1
- },
- {
   "id": "shopee-22694963227",
   "loja": "shopee",
   "titulo": "Conjunto Academia Feminino Canelado Top e Legging Frente Única Fitness Luxo",
@@ -2240,6 +2221,25 @@
   "desde": 1797704954891,
   "visto": 1797704954891,
   "pontos": 10.1
+ },
+ {
+  "id": "shopee-18198044739",
+  "loja": "shopee",
+  "titulo": "Corda de Pular Crossfit Profissional 3M - NL",
+  "preco": 16.9,
+  "preco_antigo": 29.65,
+  "desconto": 43,
+  "nota": 4.9,
+  "vendas": 340,
+  "comissao": 0.17,
+  "imagem": "https://cf.shopee.com.br/file/br-11134207-7r98o-m5ob74m7j06q71",
+  "vendedor": "Nosso Lar Utilidade",
+  "link": "https://s.shopee.com.br/2BHM04LsAy",
+  "link_produto": "https://shopee.com.br/product/1383442219/18198044739",
+  "categoria": "em-casa",
+  "desde": 1797462359801,
+  "visto": 1797809872708,
+  "pontos": 10
  },
  {
   "id": "shopee-22198035118",
@@ -2515,7 +2515,7 @@
   "preco_antigo": 29.77,
   "desconto": 53,
   "nota": 4.9,
-  "vendas": 2535,
+  "vendas": 2490,
   "comissao": 0.11,
   "imagem": "https://cf.shopee.com.br/file/br-11134207-7r98o-m5hs0m8ec8lh30",
   "vendedor": "Star Shop Digital",
@@ -2523,7 +2523,7 @@
   "link_produto": "https://shopee.com.br/product/983290979/22393669273",
   "categoria": "em-casa",
   "desde": 1797462359801,
-  "visto": 1797721569135,
+  "visto": 1797809872708,
   "pontos": 7.7
  },
  {
@@ -3351,7 +3351,7 @@
   "preco_antigo": 24.98,
   "desconto": 44,
   "nota": 4.9,
-  "vendas": 1348,
+  "vendas": 1306,
   "comissao": 0.07,
   "imagem": "https://cf.shopee.com.br/file/sg-11134201-8261a-mj8j95zdi1aba6",
   "vendedor": "ViraVira",
@@ -3359,7 +3359,7 @@
   "link_produto": "https://shopee.com.br/product/1424310457/58252929048",
   "categoria": "em-casa",
   "desde": 1797462359801,
-  "visto": 1797721569135,
+  "visto": 1797809872708,
   "pontos": 4.2
  },
  {
@@ -3462,10 +3462,10 @@
   "loja": "shopee",
   "titulo": "Cordas de Pular Profissionais Ajustáveis PVC 280cm - Versatilidade e Durabilidade！",
   "preco": 10.8,
-  "preco_antigo": 27,
-  "desconto": 60,
+  "preco_antigo": 26.34,
+  "desconto": 59,
   "nota": 4.8,
-  "vendas": 1454,
+  "vendas": 1434,
   "comissao": 0.08,
   "imagem": "https://cf.shopee.com.br/file/br-11134207-820ma-mqbaxflj67swf3",
   "vendedor": "LIFE STYLE 1",
@@ -3473,7 +3473,7 @@
   "link_produto": "https://shopee.com.br/product/1512084630/22899360289",
   "categoria": "em-casa",
   "desde": 1797462359801,
-  "visto": 1797721569135,
+  "visto": 1797809872708,
   "pontos": 4
  },
  {
@@ -3522,7 +3522,7 @@
   "preco_antigo": null,
   "desconto": 0,
   "nota": 4.8,
-  "vendas": 544,
+  "vendas": 530,
   "comissao": 0.09,
   "imagem": "https://cf.shopee.com.br/file/sg-11134201-82625-mjsgymu1r4ea83",
   "vendedor": "Toque.de.luxo.",
@@ -3530,7 +3530,7 @@
   "link_produto": "https://shopee.com.br/product/380014456/58203831331",
   "categoria": "em-casa",
   "desde": 1797462359801,
-  "visto": 1797721569135,
+  "visto": 1797809872708,
   "pontos": 3.8
  },
  {
@@ -3807,7 +3807,7 @@
   "preco_antigo": null,
   "desconto": 0,
   "nota": 4.8,
-  "vendas": 1203,
+  "vendas": 1196,
   "comissao": 0.07,
   "imagem": "https://cf.shopee.com.br/file/sg-11134201-8262h-mjsgz0psudj85d",
   "vendedor": "LOJA EPIKOS",
@@ -3815,7 +3815,7 @@
   "link_produto": "https://shopee.com.br/product/916890597/58203831358",
   "categoria": "em-casa",
   "desde": 1797462359801,
-  "visto": 1797721569135,
+  "visto": 1797809872708,
   "pontos": 3.4
  },
  {
@@ -3826,7 +3826,7 @@
   "preco_antigo": 16,
   "desconto": 32,
   "nota": 4.8,
-  "vendas": 1368,
+  "vendas": 1359,
   "comissao": 0.08,
   "imagem": "https://cf.shopee.com.br/file/br-11134207-7r98o-m6xdm4kuj3onae",
   "vendedor": "Novelty Department Store",
@@ -3834,7 +3834,7 @@
   "link_produto": "https://shopee.com.br/product/1087983137/22093767320",
   "categoria": "em-casa",
   "desde": 1797462359801,
-  "visto": 1797721569135,
+  "visto": 1797809872708,
   "pontos": 3.3
  },
  {
@@ -3895,25 +3895,6 @@
   "pontos": 3.2
  },
  {
-  "id": "shopee-58255774136",
-  "loja": "shopee",
-  "titulo": "Kit 1/2/3 Cordas de Pular Profissional Ajustavel de PVC280cm - Para treino diário e competição profissional！",
-  "preco": 10.8,
-  "preco_antigo": 27,
-  "desconto": 60,
-  "nota": 4.8,
-  "vendas": 294,
-  "comissao": 0.08,
-  "imagem": "https://cf.shopee.com.br/file/br-11134207-820lf-mllqt4qv8xs771",
-  "vendedor": "BomCompraBR",
-  "link": "https://s.shopee.com.br/W9810SDYc",
-  "link_produto": "https://shopee.com.br/product/1654808008/58255774136",
-  "categoria": "em-casa",
-  "desde": 1797462359801,
-  "visto": 1797721569135,
-  "pontos": 3.2
- },
- {
   "id": "shopee-58219696924",
   "loja": "shopee",
   "titulo": "Coqueteleira Ou Kit Caipirinha Inox Barman Profissional Bartender 4 Opções",
@@ -3931,6 +3912,25 @@
   "desde": 1797637478010,
   "visto": 1797637478010,
   "pontos": 3.2
+ },
+ {
+  "id": "shopee-58255774136",
+  "loja": "shopee",
+  "titulo": "Kit 1/2/3 Cordas de Pular Profissional Ajustavel de PVC280cm - Para treino diário e competição profissional！",
+  "preco": 10.8,
+  "preco_antigo": 25.71,
+  "desconto": 58,
+  "nota": 4.8,
+  "vendas": 307,
+  "comissao": 0.08,
+  "imagem": "https://cf.shopee.com.br/file/br-11134207-820lf-mllqt4qv8xs771",
+  "vendedor": "BomCompraBR",
+  "link": "https://s.shopee.com.br/W9810SDYc",
+  "link_produto": "https://shopee.com.br/product/1654808008/58255774136",
+  "categoria": "em-casa",
+  "desde": 1797462359801,
+  "visto": 1797809872708,
+  "pontos": 3.1
  },
  {
   "id": "shopee-18499254227",
@@ -4225,7 +4225,7 @@
   "preco_antigo": 199.9,
   "desconto": 90,
   "nota": 4.9,
-  "vendas": 735,
+  "vendas": 725,
   "comissao": 0.03,
   "imagem": "https://cf.shopee.com.br/file/br-11134207-7r98o-m676qqwd5xlcb3",
   "vendedor": "Jia Importados",
@@ -4233,7 +4233,7 @@
   "link_produto": "https://shopee.com.br/product/406078491/22193727607",
   "categoria": "em-casa",
   "desde": 1797462359801,
-  "visto": 1797721569135,
+  "visto": 1797809872708,
   "pontos": 2.8
  },
  {
@@ -4396,7 +4396,7 @@
   "preco_antigo": 21.8,
   "desconto": 50,
   "nota": 4.8,
-  "vendas": 1154,
+  "vendas": 1126,
   "comissao": 0.03,
   "imagem": "https://cf.shopee.com.br/file/66e74bc1a5f055d13819ef1344e628bc",
   "vendedor": "ShopMuvuca",
@@ -4404,7 +4404,7 @@
   "link_produto": "https://shopee.com.br/product/415714371/14013316143",
   "categoria": "em-casa",
   "desde": 1797721569135,
-  "visto": 1797721569135,
+  "visto": 1797809872708,
   "pontos": 2.1
  },
  {
@@ -4427,25 +4427,6 @@
   "pontos": 2.1
  },
  {
-  "id": "shopee-58213924416",
-  "loja": "shopee",
-  "titulo": "Corda de Pular com Rolamento 360° e Cabo de Aço Ajustável até 3 m para Academia e Treino",
-  "preco": 21.99,
-  "preco_antigo": null,
-  "desconto": 0,
-  "nota": 4.9,
-  "vendas": 1202,
-  "comissao": 0.03,
-  "imagem": "https://cf.shopee.com.br/file/br-11134207-820lp-mqevyaxo9clc5d",
-  "vendedor": "Turma do Lucky",
-  "link": "https://s.shopee.com.br/BWHcOTUEW",
-  "link_produto": "https://shopee.com.br/product/1768484381/58213924416",
-  "categoria": "em-casa",
-  "desde": 1797721569135,
-  "visto": 1797721569135,
-  "pontos": 2
- },
- {
   "id": "shopee-58252612760",
   "loja": "shopee",
   "titulo": "Soft Flask 250ml ou 500ml Garrafa Dobrável para Corrida Academia Bike Trekking",
@@ -4463,6 +4444,25 @@
   "desde": 1797769611503,
   "visto": 1797769611503,
   "pontos": 2
+ },
+ {
+  "id": "shopee-58213924416",
+  "loja": "shopee",
+  "titulo": "Corda de Pular com Rolamento 360° e Cabo de Aço Ajustável até 3 m para Academia e Treino",
+  "preco": 21.99,
+  "preco_antigo": null,
+  "desconto": 0,
+  "nota": 4.9,
+  "vendas": 1166,
+  "comissao": 0.03,
+  "imagem": "https://cf.shopee.com.br/file/br-11134207-820lp-mqevyaxo9clc5d",
+  "vendedor": "Turma do Lucky",
+  "link": "https://s.shopee.com.br/BWHcOTUEW",
+  "link_produto": "https://shopee.com.br/product/1768484381/58213924416",
+  "categoria": "em-casa",
+  "desde": 1797721569135,
+  "visto": 1797809872708,
+  "pontos": 1.9
  },
  {
   "id": "shopee-22092872132",
@@ -4544,11 +4544,11 @@
   "id": "shopee-58204611165",
   "loja": "shopee",
   "titulo": "Corda de Pular Profissional Ajustável 3M para Exercícios",
-  "preco": 15.99,
-  "preco_antigo": 29.07,
-  "desconto": 45,
+  "preco": 17.99,
+  "preco_antigo": 29.02,
+  "desconto": 38,
   "nota": 4.8,
-  "vendas": 224,
+  "vendas": 206,
   "comissao": 0.03,
   "imagem": "https://cf.shopee.com.br/file/br-11134207-820m5-muflp7papbeo6b",
   "vendedor": "HOVER IMPERIAL",
@@ -4556,7 +4556,7 @@
   "link_produto": "https://shopee.com.br/product/1126942121/58204611165",
   "categoria": "em-casa",
   "desde": 1797721569135,
-  "visto": 1797721569135,
+  "visto": 1797809872708,
   "pontos": 1.6
  }
 ]
