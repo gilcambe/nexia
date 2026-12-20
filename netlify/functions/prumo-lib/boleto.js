@@ -79,10 +79,19 @@ async function agirBoleto(acao, body, c) {
   const col = c.base.collection('lancamentos'); const id = D.idDe(v.item);
   const ja = await col.doc(id).get();
   if (ja && ja.exists) return [409, { error: 'Esse boleto já foi lançado.' }];
-  // Integração Email: status 'conferir' se vier de 'email'
+
+  const origem = body.origem === 'email' ? 'email' : 'boleto';
   const status = body.origem === 'email' ? 'conferir' : prv.statusInicial(data, hoje);
-  await col.doc(id).set({ ...v.item, id, boleto: { codigo_barras: r.codigo_barras, banco: r.banco || null }, status, origem: body.origem || 'boleto', criado_em: c.agoraIso });
-  return [200, { ok: true, id, valor, vencimento: data, descricao }];
+
+  await col.doc(id).set({ 
+    ...v.item, 
+    id, 
+    boleto: { codigo_barras: r.codigo_barras, banco: r.banco || null }, 
+    status, 
+    origem, 
+    criado_em: c.agoraIso 
+  });
+  return [200, { ok: true, id, valor, vencimento: data, descricao, origem, status }];
 }
 
 module.exports = { agirBoleto, lerBoleto, mod10, mod11, vencimentoDoFator };
