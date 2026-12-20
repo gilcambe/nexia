@@ -193,12 +193,12 @@ async function agirAutomatico(acao, body, c) {
 
     const statusGeral = cfg.status || {};
     const itens = [
-      { id: 'rotina', nome: 'Rotina Diária', data: statusGeral.rotina?.ultima || null },
-      { id: 'pluggy', nome: 'Bancos (Pluggy)', data: (pl && pl[1] && pl[1].ultima_sincronizacao) || null },
-      { id: 'notificacao', nome: 'Captura Notificação', data: cData?.ultima || null },
-      { id: 'cotacao', nome: 'Cotações', data: statusGeral.cotacao?.ultima || null },
-      { id: 'email', nome: 'E-mail Diário', data: statusGeral.email?.ultima || null },
-      { id: 'robo', nome: 'Robôs Pregão', data: statusGeral.robo?.ultima || null }
+      { id: 'rotina', nome: 'Rotina Diária', data: statusGeral.rotina?.ultima || null, pode_rodar: true },
+      { id: 'pluggy', nome: 'Bancos (Pluggy)', data: (pl && pl[1] && pl[1].ultima_sincronizacao) || null, pode_rodar: true },
+      { id: 'notificacao', nome: 'Captura Notificação', data: cData?.ultima || null, pode_rodar: false },
+      { id: 'cotacao', nome: 'Cotações', data: statusGeral.cotacao?.ultima || null, pode_rodar: true },
+      { id: 'email', nome: 'E-mail Diário', data: statusGeral.email?.ultima || null, pode_rodar: true },
+      { id: 'robo', nome: 'Robôs Pregão', data: statusGeral.robo?.ultima || null, pode_rodar: true }
     ];
 
     return [200, itens.map(i => ({ ...i, ...avaliarStatus(i.id, i.data) }))];
