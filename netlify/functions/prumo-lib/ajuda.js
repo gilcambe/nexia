@@ -6,7 +6,7 @@
  * - Autorizar o suporte por um prazo (acesso excepcional), sempre registrado em auditoria.
  * - Limite de leituras de documento/print por mês, conforme o plano que o master define.
  */
-const COLECOES = ['auditoria', 'conversa', 'mei', 'notas', 'mei_receitas', 'mei_das', 'vales', 'lotes', 'carteira', 'cartoes', 'cofres', 'conexoes', 'config', 'contas', 'dividas', 'dividendos', 'gastos', 'historico', 'holerites',
+const COLECOES = ['auditoria', 'conversa', 'mei', 'notas', 'mei_receitas', 'mei_das', 'vales', 'lotes', 'carteira', 'cartoes', 'cofres', 'conexoes', 'config', 'config_automatico', 'status_automacoes', 'contas', 'dividas', 'dividendos', 'gastos', 'historico', 'holerites',
   'lancamentos', 'lancamentos_arquivados', 'limites', 'listas', 'milhas_compras', 'milhas_promos', 'objetivos', 'orcamento', 'pontos', 'mensagens', 'config_automatico', 'status_automacoes',
   'documentos', 'investimentos', 'familia', 'impostos', 'alertas', 'bancos', 'milhas', 'pagamentos', 'folhas_ponto', 'viagens', 'robos', 'robos_disparos', 'aposentadoria', 'scores', 'cortes_status', 'lixeira', 'horas_clientes', 'horas_sessoes', 'carteira_evolucao', 'leiloes', 'leiloes_vendidos', 'cofres_moeda', 'cashback_regras', 'cupons', 'promos_cartao', 'afiliado_cliques', 'vendas_itens', 'desafios', 'voos_rotas'];
 const PLANOS = { gratis: 60, pro: 600, master: Infinity };
