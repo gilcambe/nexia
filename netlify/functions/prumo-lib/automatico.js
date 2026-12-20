@@ -182,6 +182,22 @@ async function agirAutomatico(acao, body, c) {
     await aRef.set({ ...ad, notif_dia: hoje, notif_qtd: (ad.notif_dia === hoje ? Number(ad.notif_qtd) || 0 : 0) + 1 }).catch(() => null);
     return [200, { ok: true, id, lancamento: l }];
   }
+  if (acao === 'verificar_saude') {
+    const a = await c.base.collection('config').doc('automatico').get().catch(() => null);
+    const cfg = (a && a.exists && a.data()) || {};
+    const pl = await require('./pluggy').agirPluggy('pluggy_status', {}, c).catch(() => null);
+    const cap = await c.base.collection('config').doc('captura').get().catch(() => null);
+    const cData = cap && cap.exists && cap.data();
+
+    const itens = [
+      { id: 'rotina', nome: 'Rotina Diária', data: cfg.em || null },
+      { id: 'pluggy', nome: 'Bancos (Pluggy)', data: (pl && pl[1] && pl[1].ultima_sincronizacao) || null },
+      { id: 'notificacao', nome: 'Captura Notificação', data: cData && cData.ultima },
+      { id: 'cotacao', nome: 'Cotações', data: cfg.em || null }
+    ];
+
+    return [200, itens.map(i => ({ ...i, ...avaliarStatus(i.id, i.data) }))];
+  }
   return null;
 }
 
