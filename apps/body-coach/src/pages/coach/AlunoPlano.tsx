@@ -99,7 +99,8 @@ export default function AlunoPlano() {
 
       {p && aba === 'treino' && !pode.ficha && <FichaLeitura ficha={p.ficha} quem={p.equipe?.nome ?? 'o outro profissional'} />}
       {p && aba === 'dieta' && !pode.dieta && <DietaLeitura plano={p.plano} quem={p.equipe?.nome ?? 'o outro profissional'} />}
-      {p && aba === 'treino' && pode.ficha && uid && <AjusteIA uid={uid} nome={nome} ficha={p.ficha} onAprovar={(f) => salvarFicha(uid, f).then(() => { setP((x) => (x ? { ...x, ficha: f } : x)); setVersao((v) => v + 1); })} />}
+      {/* Sem ficha ainda: primeiro montar (modelos abaixo); o ajuste da IA só faz sentido com ficha (22/12/2026). */}
+      {p && p.ficha && aba === 'treino' && pode.ficha && uid && <AjusteIA uid={uid} nome={nome} ficha={p.ficha} onAprovar={(f) => salvarFicha(uid, f).then(() => { setP((x) => (x ? { ...x, ficha: f } : x)); setVersao((v) => v + 1); })} />}
       {p && aba === 'treino' && pode.ficha && <ImportarFicha onFicha={(f) => { usarModelo('ficha', f); setOk('Ficha lida do arquivo. Confira e toque em enviar.'); }} />}
       {p && aba === 'treino' && pode.ficha && (
         <FichaEditor
