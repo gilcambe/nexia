@@ -2,6 +2,17 @@
 // Dono 03/12: "Tudooo deve ser automaticamente". Como Mobills/Organizze/Copilot: o que se repete entra sozinho e o que
 // vem do banco entra sem digitar. Tudo grátis e sem senha de banco.
 // 1) rotina_automatica (1x por dia, ao abrir o app e pelo GitHub Actions às 6h): contas fixas/assinaturas do mês viram
+// Adição: registro de saúde para automações (última vez, último erro).
+async function atualizarSaude(db, uid, automacao, status, erro = null) {
+  const ref = db.collection('config_automatico').doc(uid);
+  const data = {
+    [`${automacao}.ultima`]: new Date(),
+    [`${automacao}.status`]: status,
+    [`${automacao}.erro`]: erro,
+    updatedAt: new Date()
+  };
+  await ref.set(data, { merge: true });
+}
 //    "previsto" na data de sempre; bancos (Meu Pluggy, se ligado) sincronizam; investimentos andam pela cotação/CDI.
 // 2) Captura das notificações do banco (Automate grátis no Android / Atalhos no iPhone mandam o texto para o link pessoal): gasto e Pix entram
 //    sozinhos, marcados "conferir". O link usa um código secreto só da pessoa (guardado só o hash).
