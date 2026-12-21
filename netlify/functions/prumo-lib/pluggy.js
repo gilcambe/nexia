@@ -75,8 +75,10 @@ async function agirPluggy(acao, body, c) {
     const doc = require('./documentos');
     const regras = await doc.lerRegras(base);
     const col = base.collection('lancamentos');
-    const existentes = new Set((await c.listar(col)).map((x) => x.id));
-    let novos = 0; const contasPara = []; const faturas = [];
+    const cc = require('./conciliar');
+    const lista = await c.listar(col); // #4651: para conciliar com notificação e conta prevista
+    const existentes = new Set([...lista.map((x) => x.id), ...cc.idsConciliados(lista)]);
+    let novos = 0; let conciliados = 0; let duvidas = 0; const contasPara = []; const faturas = [];
     for (const itemId of itens) {
       const contas = (await chamar(cfg, chave, '/accounts?itemId=' + encodeURIComponent(itemId))).results || [];
       for (const conta of contas) {
@@ -86,7 +88,11 @@ async function agirPluggy(acao, body, c) {
           const lista = pg.results || [];
           const prontos = lista.map((t) => ({ t, l: paraLancamento(t, conta, hoje, agoraIso) })).filter((x) => x.l && !existentes.has('pg-' + x.t.id));
           doc.aplicarRegras(prontos.map((x) => x.l), regras);
-          for (const { t, l } of prontos) { await col.doc('pg-' + t.id).set(l); existentes.add('pg-' + t.id); novos++; }
+          for (const { t, l } of prontos) {
+            const r = await cc.gravarConciliando(col, l, 'pg-' + t.id, lista, agoraIso);
+            existentes.add('pg-' + t.id);
+            if (r === 'conciliado') conciliados++; else { novos++; if (r === 'duvida') duvidas++; }
+          }
           const nx = pg.next ? String(pg.next) : '';
           cursor = !nx ? null : nx.startsWith(BASE) ? nx.slice(BASE.length) : nx.startsWith('/') ? nx : `/v2/transactions?accountId=${encodeURIComponent(conta.id)}&cursor=${encodeURIComponent(nx)}`;
         }
@@ -100,7 +106,7 @@ async function agirPluggy(acao, body, c) {
     // Saldo por último: o que entrou antes dele já está no saldo (não soma de novo no "Tenho").
     for (const k of contasPara) await base.collection('contas').doc('pg-' + k.id).set({ nome: String(k.name || k.marketingName || 'Conta').slice(0, 60), tipo: /saving|poupan/i.test(String(k.subtype || '')) ? 'poupanca' : 'corrente', saldo: r2(k.balance), moeda: k.currencyCode || 'BRL', instituicao: null, origem: 'openfinance', atualizado_em: new Date(Date.parse(agoraIso) + 1000).toISOString() });
     await ref.set({ ...atual, itens, ultima_sync: agoraIso });
-    return [200, { ok: true, novos, contas: contasPara.length, faturas: faturas.length }];
+    return [200, { ok: true, novos, conciliados, duvidas, contas: contasPara.length, faturas: faturas.length }];
   } catch (e) {
     // Diz em qual passo falhou, sem nunca mostrar a chave: 'auth' = Client ID/Secret; outro = permissão da aplicação.
     const negado = e.status === 400 || e.status === 401 || e.status === 403;
