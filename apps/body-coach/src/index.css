@@ -222,3 +222,6 @@ html.alto-contraste .text-foreground-500,
 html.alto-contraste .text-foreground-600 { color: oklch(var(--foreground-800)); }
 html.alto-contraste .border-background-200,
 html.alto-contraste .border-background-100 { border-color: oklch(var(--foreground-400)); }
+
+/* Modo treino (22/12/2026): durante a série o rodapé some (menos toque sem querer, mais tela). */
+body[data-treinando] .bc-barra { display: none; }

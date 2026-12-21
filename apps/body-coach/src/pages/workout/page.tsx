@@ -253,6 +253,12 @@ function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSes
   const [cardioFeito, setCardioFeito] = useState<CardioAtividade[]>(() => inicial?.cardioFeito ?? []);
   const [extras, setExtras] = useState<Extra[]>(() => inicial?.extras ?? []);
   const [controles, setControles] = useState(controlesLigados);
+  // Modo treino: esconde o rodapé enquanto o treino está rolando.
+  useEffect(() => {
+    const ativo = phase !== 'PRE_SESSION' && phase !== 'SESSION_COMPLETE';
+    if (ativo) document.body.dataset.treinando = '1'; else delete document.body.dataset.treinando;
+    return () => { delete document.body.dataset.treinando; };
+  }, [phase]);
   const [extraModo, setExtraModo] = useState<ModoExtra | null>(null);
 
   useEffect(() => {

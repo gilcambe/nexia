@@ -162,7 +162,7 @@ export default function SetEntry({
         </>
         )}
         {!tempo && <>
-        <p className="mt-2 text-sm font-semibold text-foreground-600">Quantas ainda dava?{metaSobra != null && <span className="font-normal text-foreground-500"> (meta: {metaSobra})</span>}</p>
+        <p className="mt-2 text-sm font-semibold text-foreground-600">Faria mais quantas?{metaSobra != null && <span className="font-normal text-foreground-500"> (meta: {metaSobra})</span>}</p>
         <div className="mt-1 grid grid-cols-4 gap-1.5" role="radiogroup" aria-label="Quantas repetições ainda dava">
           {SOBRA.map((o) => (
             <button key={o.rir} type="button" role="radio" aria-checked={rir === o.rir} aria-label={o.nome} onClick={() => setRir(o.rir)}
