@@ -33,6 +33,7 @@ export default function ConvidarAmigo({ onFechar }: { onFechar: () => void }) {
   const [msg, setMsg] = useState('');
   const [dono, setDono] = useState(false);
   const [criando, setCriando] = useState<TipoConvite | ''>('');
+  const codigoEquipe = dono ? '' : codigoCoach;
   const nome = (profile?.nickname || profile?.full_name || user?.email?.split('@')[0] || '').split(' ')[0];
 
   useEffect(() => {
@@ -45,7 +46,9 @@ export default function ConvidarAmigo({ onFechar }: { onFechar: () => void }) {
     setMsg(''); setCriando(tipo);
     try {
       const { cupom: novo } = await criarConvite(tipo, valor);
-      const link = linkConvite(window.location.origin, import.meta.env.BASE_URL, codigoCoach, novo.codigo, '');
+      // Dono: o convite do app não leva o código de personal dele (quem entrava virava aluno dele sem querer).
+      // Para chamar aluno de verdade, o coach usa Convidar alunos.
+      const link = linkConvite(window.location.origin, import.meta.env.BASE_URL, codigoEquipe, novo.codigo, '');
       await mandarConvite(recadoConvite(nome, link, novo.pct, novo.diasGratis ?? 0));
       setMsg(`Convite ${novo.codigo} criado (1 uso, vale 30 dias).`);
     } catch (e) { setMsg((e as Error).message); } finally { setCriando(''); }
@@ -58,7 +61,7 @@ export default function ConvidarAmigo({ onFechar }: { onFechar: () => void }) {
     if (c) {
       try { pct = (await verCupom(c)).pct; } catch (e) { setMsg((e as Error).message); return null; }
     }
-    const link = linkConvite(window.location.origin, import.meta.env.BASE_URL, codigoCoach, c, user ? codigoIndicacao(user.id) : '');
+    const link = linkConvite(window.location.origin, import.meta.env.BASE_URL, codigoEquipe, c, user ? codigoIndicacao(user.id) : '');
     return { link, texto: recadoConvite(nome, link, pct) };
   };
   const zap = async () => { const r = await preparar(); if (r) window.open(`https://wa.me/?text=${encodeURIComponent(r.texto)}`, '_blank', 'noopener'); };
@@ -74,7 +77,7 @@ export default function ConvidarAmigo({ onFechar }: { onFechar: () => void }) {
         <h2 className="font-heading text-base font-semibold text-foreground-950"><i className="ri-user-add-line mr-1"></i>Convidar um amigo</h2>
         <button type="button" onClick={onFechar} aria-label="Fechar" className="text-foreground-500"><i className="ri-close-line text-xl"></i></button>
       </div>
-      <p className="mt-1 text-sm text-foreground-700">{codigoCoach ? 'Quem entrar pelo seu link entra na sua equipe.' : 'Mande o seu link por WhatsApp.'} Tem cupom de desconto? Coloque abaixo e ele vai junto no link.</p>
+      <p className="mt-1 text-sm text-foreground-700">{codigoEquipe ? 'Quem entrar pelo seu link entra na sua equipe.' : 'Mande o seu link por WhatsApp.'} Tem cupom de desconto? Coloque abaixo e ele vai junto no link.</p>
       {dono && (
         <div className="mt-2 grid grid-cols-2 gap-2" aria-label="Convite com desconto">
           {OPCOES_CONVITE.map((o) => (

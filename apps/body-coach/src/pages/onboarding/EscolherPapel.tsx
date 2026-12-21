@@ -6,8 +6,9 @@ import { esquecerPapel, virarCoach } from '@/lib/papelCoach';
 // Primeira pergunta do cadastro: o tipo de conta decide quais telas a pessoa vê.
 export default function EscolherPapel({ nome, onAluno }: { nome: string; onAluno: () => void }) {
   const navigate = useNavigate();
-  const [codigo, setCodigo] = useState('');
-  const [comCoach, setComCoach] = useState(false);
+  // Veio por um link de convite de personal: o código já aparece em "Tenho um personal".
+  const [codigo, setCodigo] = useState(() => { try { return localStorage.getItem('bc_convite') ?? ''; } catch { return ''; } });
+  const [comCoach, setComCoach] = useState(() => !!codigo);
   const [erro, setErro] = useState('');
   const [salvando, setSalvando] = useState(false);
 
@@ -15,10 +16,14 @@ export default function EscolherPapel({ nome, onAluno }: { nome: string; onAluno
     setErro(''); setSalvando(true);
     try {
       // coach: só vai para as telas de coach se o servidor confirmou (antes ia mesmo sem virar e voltava como aluno)
-      if (tipo === 'coach') { if (await virarCoach(nome)) navigate('/coach/alunos', { replace: true }); setSalvando(false); return; }
-      await chatApi({ acao: 'perfil', papel: 'aluno', nome });
+      if (tipo === 'coach') { try { localStorage.removeItem('bc_convite'); localStorage.removeItem('bc_convite_extra'); } catch { /* sem armazenamento */ } if (await virarCoach(nome)) navigate('/coach/alunos', { replace: true }); setSalvando(false); return; }
+      await chatApi({ acao: 'perfil', papel: 'aluno', nome, ...(tipo === 'sozinho' ? { sozinho: true } : {}) });
       esquecerPapel();
-      if (tipo === 'aluno') { try { localStorage.setItem('bc_convite', codigo.trim().toUpperCase()); } catch { /* sem armazenamento */ } }
+      try {
+        if (tipo === 'aluno') localStorage.setItem('bc_convite', codigo.trim().toUpperCase());
+        // Treinar sozinho é escolha da pessoa: o convite guardado de um link não a põe na equipe de ninguém.
+        else { localStorage.removeItem('bc_convite'); localStorage.removeItem('bc_convite_extra'); }
+      } catch { /* sem armazenamento */ }
       onAluno();
     } catch (e) { setErro((e as Error).message); }
     setSalvando(false);
