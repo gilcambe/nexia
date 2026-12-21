@@ -78,8 +78,9 @@ export default function Onboarding() {
   const [preenchido, setPreenchido] = useState(false);
   const [saving, setSaving] = useState(false);
   const [pronto, setPronto] = useState(false);
-  // Quem chegou por link de convite ou já é coach/aluno de coach não precisa escolher ("nenhum" é o padrão de conta nova).
-  const [tipoOk, setTipoOk] = useState(() => { try { const g = papelGuardado(); return !!localStorage.getItem('bc_convite') || g === 'coach' || g === 'aluno'; } catch { return false; } });
+  // Quem já é coach/aluno de coach não precisa escolher ("nenhum" é o padrão de conta nova).
+  // 21/12/2026: quem chegou por link de convite também escolhe (pode treinar sozinho); o código já vem preenchido.
+  const [tipoOk, setTipoOk] = useState(() => { try { const g = papelGuardado(); return g === 'coach' || g === 'aluno'; } catch { return false; } });
 
   // Refazendo o questionário: começa com as respostas que já existem.
   useEffect(() => {

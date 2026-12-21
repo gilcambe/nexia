@@ -335,7 +335,9 @@ async function executar(body, uid, db, ctx = {}) {
       return [409, { error: `Você está na equipe de ${c.nome || 'um coach'}. Para virar coach, confirme que quer sair dessa equipe.`, precisaSair: true, coachNome: c.nome || '' }];
     }
     const papelFinal = pedeCoach ? 'coach' : (atual.papel || papel);
-    const sai = pedeCoach && !!atual.coachUid;
+    // "Vou treinar sozinho" no cadastro (21/12/2026): sai da equipe que um link de convite tenha posto (o dono via alunos que não eram dele).
+    const sozinho = body.sozinho === true && papelFinal === 'aluno';
+    const sai = (pedeCoach || sozinho) && !!atual.coachUid;
     const novo = { papel: papelFinal, nome, foto: typeof body.foto === 'string' && body.foto.length < 40000 ? body.foto : (atual.foto || ''), coachUid: sai ? '' : (atual.coachUid || ''), codigo: atual.codigo || (papelFinal === 'coach' ? codigoNovo() : ''), ...(sai ? { parceiroUid: '', parceiroParte: '' } : {}) };
     await dir.doc(uid).set(novo, { merge: true });
     return [200, { perfil: novo }];
