@@ -20,6 +20,7 @@ import { planilhaHistorico, type AvaliacaoBase, type TreinoBase } from '@/lib/gr
 import { CORES, corGuardada, definirCor, definirTema, temaGuardado, TEMAS } from '@/lib/tema';
 import { confirmar } from '../../lib/dialogo';
 import Abas, { useAba } from '@/components/base/Abas';
+import VersaoApp from './components/VersaoApp';
 
 const ABAS = [
   { id: 'voce', label: 'Você', icone: 'ri-user-3-line' },
@@ -233,6 +234,7 @@ export default function Profile() {
   return (
     <div className="tela tela-fim">
       <h1 className="font-heading text-xl font-bold text-foreground-950">Perfil</h1>
+      <VersaoApp />
 
       {/* Redesign A10: o Perfil substitui o menu lateral (Loja, Avisos, Guia, Ferramentas, Feedback, Sair…). */}
       <MenuDoPerfil />
