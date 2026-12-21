@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import InstallButton from '@/components/feature/InstallButton';
 import { LINK_APP, LINK_PLAY, qualAparelho } from '@/lib/instalar';
+import { TESTADOR, marcarPassoTestador } from '@/lib/testador';
 
 // /instalar: leva cada aparelho ao jeito certo de ter o app. Android: pelo Chrome (Instalar app), porque na
 // Play Store o app ainda está em teste fechado e só os testadores o encontram.
@@ -32,6 +33,20 @@ export default function Instalar() {
             <li>Abra o Body Coach pelo ícone novo: ele abre em tela cheia, como app.</li>
           </ol>
           <p className="text-xs text-foreground-500">É testador da Play Store? <a href={LINK_PLAY} target="_blank" rel="noopener noreferrer" className="underline">Baixe pela loja</a>.</p>
+        </section>
+      )}
+
+      {/* #4649: quem chega pelo convite no Android já vira testador da Play Store em 2 toques (o Google só libera o app com 12 testadores por 14 dias). */}
+      {aparelho === 'android' && (
+        <section className="space-y-2 rounded-2xl border border-emerald-300 bg-emerald-50 p-4" data-testid="instalar-testador">
+          <p className="font-semibold text-foreground-950"><i className="ri-google-play-line mr-1 text-emerald-700"></i>Prefere pela Play Store? Ajude a liberar o app</p>
+          <a href={TESTADOR.grupo} target="_blank" rel="noopener noreferrer" onClick={() => marcarPassoTestador('grupo')} className="flex min-h-[48px] items-center gap-3 rounded-xl bg-background-50 px-3 text-sm font-semibold text-foreground-900">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-xs font-bold text-white">1</span>Entrar no grupo de testadores<i className="ri-external-link-line ml-auto text-emerald-700"></i>
+          </a>
+          <a href={TESTADOR.ativarTeste} target="_blank" rel="noopener noreferrer" onClick={() => marcarPassoTestador('teste')} className="flex min-h-[48px] items-center gap-3 rounded-xl bg-background-50 px-3 text-sm font-semibold text-foreground-900">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-xs font-bold text-white">2</span>Aceitar o teste e instalar<i className="ri-external-link-line ml-auto text-emerald-700"></i>
+          </a>
+          <p className="text-xs text-foreground-600">Use o mesmo Gmail da Play Store. <Link to="/testador" className="font-semibold underline">Ganhe {TESTADOR.diasPremium} dias de Premium</Link> testando.</p>
         </section>
       )}
 

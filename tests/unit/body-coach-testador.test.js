@@ -85,3 +85,26 @@ test('testador: dias abertos pelo app da Play contam 1x por dia e dão bônus co
   const [, lista] = await acoesAcesso({ acao: 'acesso_testadores' }, 'adm', db, { master: true });
   assert.equal(lista.testadores[0].dias, 11);
 });
+
+test('#4649: tocar em "Entrar no grupo"/"Aceitar o teste" guarda o e-mail e o passo, sem dar Premium', async () => {
+  const db = fakeDb();
+  db.dados['bc_acesso'] = { cal: { inicio: 0, gratisAte: 1, pagoAte: 0, email: 'cal@gmail.com' } };
+  const [st, out] = await executar({ acao: 'acesso_testador_passo', passo: 'grupo' }, 'cal', db, { email: 'Cal@Gmail.com' });
+  assert.equal(st, 200); assert.equal(out.ja, false);
+  await executar({ acao: 'acesso_testador_passo', passo: 'teste' }, 'cal', db, { email: 'cal@gmail.com' });
+  const [, de_novo] = await executar({ acao: 'acesso_testador_passo', passo: 'teste' }, 'cal', db, { email: 'cal@gmail.com' });
+  assert.equal(de_novo.ja, true);
+  const reg = db.dados['bc_testadores'].cal;
+  assert.equal(reg.email, 'cal@gmail.com');
+  assert.equal(reg.semPremio, true);
+  assert.ok(reg.passos.grupo && reg.passos.teste);
+  assert.equal(db.dados['bc_acesso'].cal.pagoAte, 0, 'só o passo final dá Premium');
+  const [bad] = await executar({ acao: 'acesso_testador_passo', passo: 'xx' }, 'cal', db, { email: 'cal@gmail.com' });
+  assert.equal(bad, 400);
+  // depois de terminar os 3 passos, ainda ganha o Premium normalmente
+  const [, fim] = await executar({ acao: 'acesso_testador' }, 'cal', db, { email: 'cal@gmail.com' });
+  assert.equal(fim.jaGanhou, false);
+  const [, lista] = await acoesAcesso({ acao: 'acesso_testadores' }, 'adm', db, { master: true });
+  assert.ok(lista.testadores[0].passos.grupo);
+  assert.equal(lista.testadores[0].premio, true);
+});

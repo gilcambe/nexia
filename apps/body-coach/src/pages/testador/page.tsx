@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '@/components/feature/AuthContext';
 import { verAcesso, dataCurta } from '@/lib/acesso';
 import { avisar } from '@/lib/dialogo';
-import { TESTADOR, marcarTestadorOk, pedirPremioTestador } from '@/lib/testador';
+import { TESTADOR, marcarPassoTestador, marcarTestadorOk, pedirPremioTestador, type PassoTestador } from '@/lib/testador';
 
 const PASSOS = [
-  { n: 1, titulo: 'Entre no grupo de testadores', texto: 'Use o mesmo Gmail da sua Play Store.', botao: 'Entrar no grupo', icone: 'ri-group-line', url: TESTADOR.grupo },
-  { n: 2, titulo: 'Ative o teste', texto: 'Toque em "Torne-se um testador".', botao: 'Ativar o teste', icone: 'ri-checkbox-circle-line', url: TESTADOR.ativarTeste },
-  { n: 3, titulo: 'Instale o app', texto: 'Baixe o Body Coach pela Play Store.', botao: 'Instalar o app', icone: 'ri-google-play-line', url: TESTADOR.instalar },
+  { n: 1, titulo: 'Entre no grupo de testadores', texto: 'Use o mesmo Gmail da sua Play Store.', botao: 'Entrar no grupo', icone: 'ri-group-line', url: TESTADOR.grupo, passo: 'grupo' as PassoTestador },
+  { n: 2, titulo: 'Ative o teste', texto: 'Toque em "Torne-se um testador".', botao: 'Ativar o teste', icone: 'ri-checkbox-circle-line', url: TESTADOR.ativarTeste, passo: 'teste' as PassoTestador },
+  { n: 3, titulo: 'Instale o app', texto: 'Baixe o Body Coach pela Play Store.', botao: 'Instalar o app', icone: 'ri-google-play-line', url: TESTADOR.instalar, passo: 'instalar' as PassoTestador },
 ];
 
 // Seja testador do app Android: 3 passos no Google Play e, no fim, 30 dias de Premium (uma vez por conta).
@@ -60,7 +60,7 @@ export default function Testador() {
                 <p className="text-sm text-foreground-600">{p.texto}</p>
               </div>
             </div>
-            <a href={p.url} target="_blank" rel="noopener noreferrer" className="mt-3 flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-primary-500 px-4 text-base font-semibold text-background-50 transition hover:bg-primary-600">
+            <a href={p.url} target="_blank" rel="noopener noreferrer" onClick={() => marcarPassoTestador(p.passo)} className="mt-3 flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-primary-500 px-4 text-base font-semibold text-background-50 transition hover:bg-primary-600">
               <i className={`${p.icone} text-xl`}></i>{p.botao}<i className="ri-external-link-line"></i>
             </a>
           </li>
