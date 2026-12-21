@@ -126,7 +126,7 @@ test('risco de desistir usa check-in e hábitos; tela Hoje ligada em Alunos', ()
   assert.match(g, /relatou dor no check-in/);
   assert.match(g, /hábitos em \$\{s\.habitos7\}% na semana/);
   const m = src('pages/coach/MeusAlunos.tsx');
-  assert.match(m, /<HojeCoach dados=\{hoje\} \/>/);
+  assert.match(m, /<HojeCoach dados=\{hoje\} semFicha=/);
   assert.match(m, /riscoDesistir\(a, p\?\.cobra !== false, hoje\?\.sinais\[a\.uid\]\)/);
   assert.match(src('pages/coach/components/HojeCoach.tsx'), /data-testid="coach-hoje"/);
   assert.match(fs.readFileSync(path.join(__dirname, '../../netlify/functions/body-coach/lembretes.js'), 'utf8'), /rodarPendencias\(db, t, s\)/);

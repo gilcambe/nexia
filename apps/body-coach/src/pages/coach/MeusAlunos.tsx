@@ -67,7 +67,7 @@ export default function MeusAlunos() {
 
       {alunos.length > 0 && (
         <>
-          <HojeCoach dados={hoje} />
+          <HojeCoach dados={hoje} semFicha={alunos.filter((a) => !a.temFicha)} />
           <AgenteCarteira alunos={alunos} />
           <GradeConstancia />
           {emRisco.length > 0 && (

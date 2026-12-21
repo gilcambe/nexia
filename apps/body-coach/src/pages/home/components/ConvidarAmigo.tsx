@@ -3,6 +3,7 @@ import { useAuth } from '@/components/feature/AuthContext';
 import { chatApi } from '@/lib/chat';
 import { criarConvite, OPCOES_CONVITE, verAcesso, verCupom, type TipoConvite } from '@/lib/acesso';
 import { codigoIndicacao } from '@/lib/ferramentas/cartao';
+import { primeiroNome } from '@/lib/nome';
 
 // Monta o link curto de convite (com cupom, se houver) e a mensagem pronta para o WhatsApp.
 // Coach: link curto da equipe. Aluno comum: link de indicação (quem indicou ganha 1 mês quando o amigo assina).
@@ -34,7 +35,7 @@ export default function ConvidarAmigo({ onFechar }: { onFechar: () => void }) {
   const [dono, setDono] = useState(false);
   const [criando, setCriando] = useState<TipoConvite | ''>('');
   const codigoEquipe = dono ? '' : codigoCoach;
-  const nome = (profile?.nickname || profile?.full_name || user?.email?.split('@')[0] || '').split(' ')[0];
+  const nome = primeiroNome(profile, user, '');
 
   useEffect(() => {
     chatApi<{ papel: string; codigo?: string }>({ acao: 'contatos' }).then((r) => { if (r.papel === 'coach' && r.codigo) setCodigoCoach(r.codigo); }).catch(() => { /* sem coach: link comum */ });

@@ -12,6 +12,7 @@ import GravarAudio, { BolhaAudio } from '@/components/feature/GravarAudio';
 import EstadoVazio from '@/components/base/EstadoVazio';
 import { perguntar } from '@/lib/coachAI';
 import { registrarRota } from '@/lib/dicasApp';
+import { nomeCompleto } from '@/lib/nome';
 
 function BolhaVideo({ id, onCorrigir }: { id: string; onCorrigir?: (video: string) => void }) {
   const [src, setSrc] = useState('');
@@ -82,7 +83,7 @@ export default function Chat() {
   const [params] = useSearchParams();
   const comParam = params.get('com');
   const textoParam = params.get('texto'); // mensagem pronta vinda de "Quem precisa de atenção hoje"
-  const nome = profile?.nickname || profile?.full_name || user?.email?.split('@')[0] || 'Aluno';
+  const nome = profile?.nickname || nomeCompleto(profile, user, 'Aluno');
 
   const carregarContatos = useCallback(async () => {
     try {

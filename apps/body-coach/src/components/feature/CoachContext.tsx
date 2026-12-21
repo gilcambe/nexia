@@ -17,6 +17,7 @@ import { respostaLocal } from '@/lib/respostaLocal';
 import { DIVISOES, objetivosDe, sexoDe } from '@/lib/dayPlan';
 import { fichaDoPerfil } from '@/lib/ficha';
 import { resumoFicha, resumoTreinos } from '@/lib/coach/contextoTreino';
+import { primeiroNome } from '@/lib/nome';
 
 export interface CoachContextSnapshot {
   name: string;
@@ -50,7 +51,7 @@ export function useCoach() {
 type MensagemCoach = CoachMessage & { local?: boolean };
 
 function buildGreeting(name: string): string {
-  return `Olá, ${name}! Sou seu coach no Body Coach. Me conta o que fez (ex.: "fiz 12 com 70"), como está se sentindo, ou pergunte do seu treino e da sua dieta.`;
+  return `Olá, ${name}! Sou a IA do Body Coach (se você tem personal, ele continua no comando do seu treino). Me conta o que fez (ex.: "fiz 12 com 70"), como está se sentindo, ou pergunte do seu treino e da sua dieta.`;
 }
 
 export function CoachProvider({ children }: { children: ReactNode }) {
@@ -63,7 +64,7 @@ export function CoachProvider({ children }: { children: ReactNode }) {
 
   // O coach chama o aluno pelo apelido que ele escolheu no Perfil.
   const firstName =
-    profile?.nickname?.trim() || profile?.full_name?.split(' ')[0] || user?.email?.split('@')[0] || 'atleta';
+    primeiroNome(profile, user, 'atleta');
 
   // A conversa fica guardada neste aparelho: ao sair da página (ou fechar o app) e voltar, o histórico continua.
   const chave = user?.id ? `bc_coach_${user.id}` : null;

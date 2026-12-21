@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from './AuthContext';
 import { usePapel } from '@/lib/usePapel';
 import { marcarTourVisto, passosTour, tourVisto } from '@/lib/guia';
@@ -9,6 +9,7 @@ export default function TourGuiado() {
   const { user, profile } = useAuth();
   const papel = usePapel(false);
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const [aberto, setAberto] = useState(false);
   const [i, setI] = useState(0);
   const passos = passosTour(papel); // 4 telas; o guia completo fica em "Guia do app"
@@ -17,8 +18,10 @@ export default function TourGuiado() {
     if (!user || !papel) return;
     // aluno vê o tour depois das perguntas iniciais; o coach, na primeira entrada
     if (papel !== 'coach' && !profile?.onboarding) return;
+    // Nunca por cima do treino ou do questionário (22/12/2026): espera a pessoa estar na tela inicial.
+    if (papel !== 'coach' && pathname !== '/') return;
     if (!tourVisto(papel, user.id)) { setI(0); setAberto(true); }
-  }, [user, papel, profile?.onboarding]);
+  }, [user, papel, profile?.onboarding, pathname]);
   useEffect(() => {
     const abrir = () => { setI(0); setAberto(true); };
     window.addEventListener('bc-tour', abrir);

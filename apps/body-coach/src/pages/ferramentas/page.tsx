@@ -71,7 +71,7 @@ export const FERRAMENTAS = [
   { id: 'gemeo', grupo: 'Evolução', nome: 'Gêmeo digital', desc: 'E se eu dormir mais, cortar o açúcar, treinar 4x? Veja o efeito no seu corpo', icone: 'ri-user-shared-line', el: Gemeo },
   { id: 'antes-depois', grupo: 'Evolução', nome: 'Antes e depois', desc: 'Duas fotos viram um post pronto, com o que a IA viu mudar', icone: 'ri-contrast-2-line', el: AntesDepois },
   { id: 'dor', grupo: 'Treino', nome: 'Doeu? Fala comigo', desc: 'Conte onde dói: a IA troca os exercícios de hoje e avisa o seu coach', icone: 'ri-first-aid-kit-line', el: AgenteLesao },
-  { id: 'hyrox', grupo: 'Treino', nome: 'Hyrox', desc: 'Simulado cronometrado, a prova explicada e plano de 8 semanas', icone: 'ri-fire-line', el: Hyrox },
+  { id: 'hyrox', grupo: 'Treino', nome: 'Simulado Hyrox', desc: 'Simulado cronometrado, a prova explicada e plano de 8 semanas', icone: 'ri-fire-line', el: Hyrox },
   { id: 'idade-corpo', grupo: 'Evolução', nome: 'Idade do corpo', desc: 'Quantos anos tem o seu corpo e como rejuvenescer', icone: 'ri-hourglass-2-line', el: IdadeCorpo },
   { id: 'personais', grupo: 'Loja e comunidade', nome: 'Encontre um personal', desc: 'Profissionais por cidade e especialidade', icone: 'ri-user-search-line', el: Personais },
   { id: 'aula', grupo: 'Loja e comunidade', nome: 'Aula ao vivo', desc: 'O coach dá aula em vídeo para todos os alunos', icone: 'ri-live-line', el: AulaAoVivo },
@@ -136,9 +136,10 @@ const TREINOS_EXTRAS = ['audios', 'hyrox', 'desafio7', 'desafio30', 'viagem', 'p
 
 const ABAS_FERRAMENTAS = [
   { id: 'treinos', label: 'Treinos' },
-  { id: 'treino', label: 'Academia' },
+  // Nomes das abas = o que tem dentro (22/12/2026: "Academia" tinha TV e desafios; "Saúde" tinha comida).
+  { id: 'treino', label: 'No treino' },
   { id: 'evolucao', label: 'Evolução' },
-  { id: 'saude', label: 'Saúde' },
+  { id: 'saude', label: 'Comida e saúde' },
   { id: 'mais', label: 'Loja e mais' },
 ] as const;
 const GRUPOS_DA_ABA = { treinos: [], treino: ['Treino'], evolucao: ['Evolução'], saude: ['Nutrição', 'Saúde'], mais: ['Loja e comunidade', 'Conta'] } as const;
