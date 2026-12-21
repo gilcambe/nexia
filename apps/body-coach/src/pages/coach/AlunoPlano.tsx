@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { prescricaoDo, salvarDieta, salvarFicha, type Prescricao } from '@/lib/coach/alunos';
 import FichaEditor from './components/FichaEditor';
 import DietaEditor, { type Plano } from './components/DietaEditor';
-import { SalvarComoModelo, UsarModelo } from './components/ModeloUtil';
+import { CopiarParaAluno, SalvarComoModelo, UsarModelo } from './components/ModeloUtil';
 import ExportarPlano from '@/components/feature/ExportarPlano';
 import ImportarFicha from '@/components/feature/ImportarFicha';
 import HabitosAluno from './components/HabitosAluno';
@@ -27,6 +27,17 @@ export default function AlunoPlano() {
   const usarModelo = (tipo: 'ficha' | 'dieta', dados: FichaCoach | Plano) => { setDoModelo(tipo === 'ficha' ? { ficha: dados as FichaCoach } : { dieta: dados as Plano }); setVersao((v) => v + 1); setOk(''); };
 
   useEffect(() => { prescricaoDo(uid).then(setP).catch((e: Error) => setErro(e.message)); }, [uid]);
+
+  // Veio de "Copiar para outro aluno": abre o editor com a cópia (ainda não enviada) e limpa o aviso da navegação.
+  const local = useLocation();
+  const navegar = useNavigate();
+  useEffect(() => {
+    const copia = (local.state as { copia?: { tipo: 'ficha' | 'dieta'; dados: FichaCoach | Plano } } | null)?.copia;
+    if (!copia) return;
+    usarModelo(copia.tipo, copia.dados);
+    setOk('Cópia aberta. Adapte para este aluno e toque em enviar. O plano do outro aluno não muda.');
+    navegar(`${local.pathname}${local.search}`, { replace: true, state: null });
+  }, [local.key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const enviar = async (fazer: () => Promise<unknown>, msg: string, depois: (x: Prescricao) => Prescricao) => {
     setSalvando(true); setErro(''); setOk('');
@@ -98,7 +109,7 @@ export default function AlunoPlano() {
           inicial={doModelo?.ficha ?? p.ficha}
           podeRemover={!!p.ficha}
           extraVazio={<UsarModelo tipo="ficha" onUsar={(d) => usarModelo('ficha', d)} />}
-          extraRodape={(f) => <div className="space-y-2 border-t border-background-200 pt-3"><ExportarPlano ficha={f} aluno={nome} /><SalvarComoModelo tipo="ficha" dados={f} nomePadrao={f.nome} /></div>}
+          extraRodape={(f) => <div className="space-y-2 border-t border-background-200 pt-3"><ExportarPlano ficha={f} aluno={nome} /><SalvarComoModelo tipo="ficha" dados={f} nomePadrao={f.nome} /><CopiarParaAluno tipo="ficha" dados={f} uidAtual={uid} /></div>}
           salvando={salvando}
           onSalvar={(f) => void enviar(() => salvarFicha(uid, f), `Ficha enviada! ${nome} já vê no app e recebeu um aviso na conversa.`, (x) => ({ ...x, ficha: f, fichaDia: 0 }))}
           onRemover={() => void enviar(() => salvarFicha(uid, null), 'Ficha tirada. O app volta a montar o treino sozinho.', (x) => ({ ...x, ficha: null }))}
@@ -111,7 +122,7 @@ export default function AlunoPlano() {
           inicial={doModelo?.dieta ?? p.plano}
           podeRemover={!!p.plano}
           extraVazio={<UsarModelo tipo="dieta" onUsar={(d) => usarModelo('dieta', d)} />}
-          extraRodape={(d) => <div className="space-y-2 border-t border-background-200 pt-3"><ExportarPlano plano={d} aluno={nome} /><SalvarComoModelo tipo="dieta" dados={d} nomePadrao={`Dieta ${d.totais?.kcal ? `${Math.round(d.totais.kcal)} kcal` : nome}`} /></div>}
+          extraRodape={(d) => <div className="space-y-2 border-t border-background-200 pt-3"><ExportarPlano plano={d} aluno={nome} /><SalvarComoModelo tipo="dieta" dados={d} nomePadrao={`Dieta ${d.totais?.kcal ? `${Math.round(d.totais.kcal)} kcal` : nome}`} /><CopiarParaAluno tipo="dieta" dados={d} uidAtual={uid} /></div>}
           salvando={salvando}
           onSalvar={(d) => void enviar(() => salvarDieta(uid, d), `Dieta enviada! ${nome} já vê na aba Nutrição.`, (x) => ({ ...x, plano: { arquivo: 'Plano do coach', importado_em: new Date().toISOString(), do_coach: true, ...d } }))}
           onRemover={() => void enviar(() => salvarDieta(uid, null), 'Dieta tirada do aluno.', (x) => ({ ...x, plano: null }))}

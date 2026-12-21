@@ -2,12 +2,12 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 // Dono 13/12/2026: "telas sem barra de rolagem". No celular, o conteúdo que passa da tela vira páginas
 // com abas pequenas no topo (igual ao Kernex Finance). Nada some: cada bloco fica em alguma página, e um
-// bloco que sozinho é maior que a tela (ex.: tabela de medidas) mostra o começo com um botão "Ver tudo".
+// bloco que sozinho é maior que a tela (ex.: tabela de medidas) aparece inteiro e a página rola.
+// Dono 18/12/2026 (#4647): nada de botão "Ver tudo"; as opções aparecem direto.
 // Mede depois de desenhar e de novo quando o conteúdo muda (dados chegando, gráfico trocado).
 
 const ALTURA_MENU = 130; // barra de baixo + folga
 const ALTURA_ABAS = 44;
-const ALTURA_BOTAO = 48;
 
 export type Pagina = { blocos: HTMLElement[]; altos: HTMLElement[]; rotulo: string };
 
@@ -61,28 +61,15 @@ export function montarPaginas(raiz: HTMLElement, alturaTela: number, topo: numbe
   return { paginas, max };
 }
 
-function encolher(b: HTMLElement, alt: number | null) {
-  b.style.maxHeight = alt ? `${alt}px` : '';
-  b.style.overflow = alt ? 'hidden' : '';
-  b.style.maskImage = alt ? 'linear-gradient(#000 80%, transparent)' : '';
-}
-
 export default function Paginas({ chave, children }: { chave: string; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const paginas = useRef<Pagina[]>([]);
-  const maxRef = useRef(0);
   const [rotulos, setRotulos] = useState<string[]>([]);
   const [atual, setAtual] = useState(0);
-  const [aberto, setAberto] = useState(false);
-  const [temAlto, setTemAlto] = useState(false);
 
-  const limpar = () => paginas.current.forEach((p) => p.blocos.forEach((b) => { b.style.display = ''; encolher(b, null); }));
-  const mostrar = (i: number, tudo: boolean) => {
-    paginas.current.forEach((p, n) => p.blocos.forEach((b) => {
-      b.style.display = n === i ? '' : 'none';
-      encolher(b, n === i && !tudo && p.altos.includes(b) ? Math.max(maxRef.current - ALTURA_BOTAO, 200) : null);
-    }));
-    setTemAlto(!!paginas.current[i]?.altos.length);
+  const limpar = () => paginas.current.forEach((p) => p.blocos.forEach((b) => { b.style.display = ''; }));
+  const mostrar = (i: number) => {
+    paginas.current.forEach((p, n) => p.blocos.forEach((b) => { b.style.display = n === i ? '' : 'none'; }));
   };
 
   useEffect(() => {
@@ -94,12 +81,10 @@ export default function Paginas({ chave, children }: { chave: string; children: 
       vezes += 1;
       limpar();
       const sobra = document.documentElement.scrollHeight - window.innerHeight;
-      const { paginas: novas, max } = sobra > 24 ? montarPaginas(raiz, window.innerHeight, raiz.getBoundingClientRect().top + window.scrollY) : { paginas: [], max: 0 };
-      maxRef.current = max;
-      paginas.current = novas.length > 1 || novas.some((p) => p.altos.length) ? novas : [];
+      const { paginas: novas } = sobra > 24 ? montarPaginas(raiz, window.innerHeight, raiz.getBoundingClientRect().top + window.scrollY) : { paginas: [] };
+      paginas.current = novas.length > 1 ? novas : [];
       setRotulos(paginas.current.map((p) => p.rotulo));
       setAtual((a) => Math.min(a, Math.max(paginas.current.length - 1, 0)));
-      setAberto(false);
     };
     const depois = (ms: number) => { clearTimeout(espera); espera = setTimeout(montar, ms); };
     depois(500);
@@ -121,9 +106,9 @@ export default function Paginas({ chave, children }: { chave: string; children: 
   }, [chave]);
 
   useEffect(() => { setAtual(0); }, [chave]);
-  useEffect(() => { mostrar(atual, aberto); }, [atual, aberto, rotulos]);
+  useEffect(() => { mostrar(atual); }, [atual, rotulos]);
 
-  const ir = (i: number) => { setAberto(false); setAtual(i); window.scrollTo(0, 0); };
+  const ir = (i: number) => { setAtual(i); window.scrollTo(0, 0); };
 
   return (
     <div ref={ref} className="tela" data-testid="paginas">
@@ -138,11 +123,6 @@ export default function Paginas({ chave, children }: { chave: string; children: 
         </nav>
       )}
       {children}
-      {temAlto && (
-        <button type="button" data-paginas-abas="" onClick={() => setAberto((v) => !v)} className="mx-auto rounded-full border border-background-200 px-4 py-1.5 text-xs font-semibold text-foreground-700">
-          {aberto ? 'Ver menos ▴' : 'Ver tudo ▾'}
-        </button>
-      )}
     </div>
   );
 }
