@@ -6,6 +6,7 @@
  */
 
 const { doc_ler } = require('./documentos');
+// Tenant será buscado via contexto do worker ou injeção de dependência em tempo de execução.
 
 async function fatura_gravar(dados, { usuarioId }) {
   // Validação básica e persistência (adaptar conforme esquema do firestore/D1)
