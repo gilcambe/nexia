@@ -16,7 +16,8 @@
 const { verifyBearerToken, checkRateLimit, makeHeaders } = require('./middleware');
 const { equipe, textoDoTreino, situacaoAnamnese } = require('./body-coach/equipe');
 const { acoesPush, avisarConversa } = require('./body-coach/push');
-const { negocio, lojaVer } = require('./body-coach/negocio');
+const { negocio, lojaVer, entregarCompra } = require('./body-coach/negocio');
+const { acoesVendas } = require('./body-coach/vendasExternas');
 const { meusExercicios } = require('./body-coach/meusExercicios');
 const videoBusca = require('./body-coach/videoBusca');
 const { leva3 } = require('./body-coach/leva3');
@@ -277,6 +278,28 @@ async function verCompartilhado(body, db) {
   return [200, { entradas: [atual, ...anteriores], perfil: { ...perfil, metaGordura: null, metaPeso: null }, expira: c.expira }];
 }
 
+// Grava a ficha ou a dieta no perfil do aluno e avisa na conversa (usado ao montar para um aluno e ao aplicar um modelo).
+function fazerGravarPrescricao(db, uid, eu) {
+  return async (aluno, tipo, valor) => {
+    const agora = Date.now();
+    const ficha = tipo === 'ficha';
+    // Guarda a ficha anterior como versão (o coach pode ver o que mudou e voltar).
+    if (ficha) {
+      const antiga = ((await db.collection('bodycoach_users').doc(aluno).collection('profile').doc('main').get().catch(() => null))?.data?.() || {}).ficha_coach;
+      await guardarVersao(db, aluno, antiga, eu.nome).catch(() => {});
+    }
+    await db.collection('bodycoach_users').doc(aluno).collection('profile').doc('main')
+      .set(ficha ? { ficha_coach: { ...valor, coach: eu.nome || 'Seu coach', em: agora }, ficha_coach_dia: 0 } : { plano_nutri: valor }, { merge: true });
+    const texto = ficha
+      ? `📋 Montei a sua ficha de treino "${valor.nome}" (${valor.dias.length} treino${valor.dias.length > 1 ? 's' : ''}). Já está no seu app: é só abrir Treino.`
+      : `🍽️ Montei o seu plano alimentar (${valor.refeicoes.length} refeições). Já está na aba Nutrição do seu app.`;
+    const m = { de: uid, texto, em: agora };
+    const r = await db.collection('bc_conversas').doc(par(uid, aluno)).collection('mensagens').add(m);
+    await avisarConversa(db, aluno, eu.nome, texto);
+    return { id: r.id, ...m };
+  };
+}
+
 async function executar(body, uid, db, ctx = {}) {
   const dir = db.collection('bc_diretorio');
   const eu = (await dir.doc(uid).get()).data?.() || null;
@@ -362,6 +385,8 @@ async function executar(body, uid, db, ctx = {}) {
   // Avisos no celular (Web Push grátis): ligar, desligar, escolher lembretes, testar.
   if (acao && acao.startsWith('push_')) { const r = await acoesPush(body, uid, db); if (r) return r; }
 
+  // Venda pela Hotmart/Kiwify: o coach liga e vê as vendas; o comprador resgata pelo e-mail confirmado.
+  if (['vendas_config_ver', 'vendas_config_salvar', 'vendas_resgatar'].includes(acao)) return acoesVendas(body, uid, db, eu, ctx, fazerGravarPrescricao, entregarCompra);
   // Comprar um programa na loja de um coach: quem compra pode ainda não ter escolhido aluno/coach.
   if (['compra_criar', 'compra_avisar', 'compras_minhas', 'curso_marcar'].includes(acao)) return negocio(body, uid, db, eu || {}, {});
 
@@ -387,25 +412,7 @@ async function executar(body, uid, db, ctx = {}) {
   // Grade de constância de todos os alunos (28 dias).
   { const rc = await constancia(body, uid, db, eu); if (rc) return rc; }
 
-  // Grava a ficha ou a dieta no perfil do aluno e avisa na conversa (usado ao montar para um aluno e ao aplicar um modelo).
-  const gravarPrescricao = async (aluno, tipo, valor) => {
-    const agora = Date.now();
-    const ficha = tipo === 'ficha';
-    // Guarda a ficha anterior como versão (o coach pode ver o que mudou e voltar).
-    if (ficha) {
-      const antiga = ((await db.collection('bodycoach_users').doc(aluno).collection('profile').doc('main').get().catch(() => null))?.data?.() || {}).ficha_coach;
-      await guardarVersao(db, aluno, antiga, eu.nome).catch(() => {});
-    }
-    await db.collection('bodycoach_users').doc(aluno).collection('profile').doc('main')
-      .set(ficha ? { ficha_coach: { ...valor, coach: eu.nome || 'Seu coach', em: agora }, ficha_coach_dia: 0 } : { plano_nutri: valor }, { merge: true });
-    const texto = ficha
-      ? `📋 Montei a sua ficha de treino "${valor.nome}" (${valor.dias.length} treino${valor.dias.length > 1 ? 's' : ''}). Já está no seu app: é só abrir Treino.`
-      : `🍽️ Montei o seu plano alimentar (${valor.refeicoes.length} refeições). Já está na aba Nutrição do seu app.`;
-    const m = { de: uid, texto, em: agora };
-    const r = await db.collection('bc_conversas').doc(par(uid, aluno)).collection('mensagens').add(m);
-    await avisarConversa(db, aluno, eu.nome, texto);
-    return { id: r.id, ...m };
-  };
+  const gravarPrescricao = fazerGravarPrescricao(db, uid, eu);
   const daEquipe = await equipe(body, uid, db, eu, { fichaLimpa, planoLimpo, gravarPrescricao });
   if (daEquipe) return daEquipe;
   const doNegocio = await negocio(body, uid, db, eu, { gravarPrescricao, situacaoAnamnese });
@@ -959,14 +966,14 @@ exports.handler = async (event) => {
   const auth = await verifyBearerToken(event);
   if (!auth.ok) return resposta(event, 401, { error: 'Entre na sua conta para conversar.' });
   // leituras (a tela confere a cada poucos segundos) não gastam o limite nem a cota do banco grátis
-  if (['enviar', 'perfil', 'vincular', 'video_enviar', 'demo_salvar', 'demo_apagar', 'meus_ex_salvar', 'meus_ex_apagar', 'video_sugerir', 'video_preencher', 'feedback_enviar', 'desafio_criar', 'desafio_checkin', 'comentar', 'agendar_avaliacao', 'compartilhar_criar', 'dupla_criar', 'dupla_entrar', 'pix_config', 'pagamento_avisar', 'ranking_config', 'treino_feito', 'ficha_salvar', 'dieta_salvar', 'anamnese_salvar', 'anamnese_responder', 'modelo_salvar', 'modelo_apagar', 'modelo_aplicar', 'push_assinar', 'push_prefs', 'push_testar', 'pagamento_lembrar', 'programa_salvar', 'compra_criar', 'compra_avisar', 'compra_confirmar', 'feed_postar', 'feed_curtir', 'parceiro_entrar', 'marca_salvar', 'convites_importar', 'imagem_enviar', ...ESCRITAS_ACOMPANHA].includes(body.acao)) {
+  if (['enviar', 'perfil', 'vincular', 'video_enviar', 'demo_salvar', 'demo_apagar', 'meus_ex_salvar', 'meus_ex_apagar', 'video_sugerir', 'video_preencher', 'feedback_enviar', 'desafio_criar', 'desafio_checkin', 'comentar', 'agendar_avaliacao', 'compartilhar_criar', 'dupla_criar', 'dupla_entrar', 'pix_config', 'pagamento_avisar', 'ranking_config', 'treino_feito', 'ficha_salvar', 'dieta_salvar', 'anamnese_salvar', 'anamnese_responder', 'modelo_salvar', 'modelo_apagar', 'modelo_aplicar', 'push_assinar', 'push_prefs', 'push_testar', 'pagamento_lembrar', 'programa_salvar', 'compra_criar', 'compra_avisar', 'compra_confirmar', 'vendas_config_salvar', 'vendas_resgatar', 'feed_postar', 'feed_curtir', 'parceiro_entrar', 'marca_salvar', 'convites_importar', 'imagem_enviar', ...ESCRITAS_ACOMPANHA].includes(body.acao)) {
     const rl = await checkRateLimit(auth.uid, 'body-coach-chat');
     if (!rl.ok) return resposta(event, 429, { error: 'Muitos pedidos seguidos. Aguarde um instante.' });
   }
   try {
     const { db } = require('./firebase-init');
     if (!db) return resposta(event, 503, { error: 'Conversa indisponível agora.' });
-    const [status, out] = await executar(body, auth.uid, db, { master: auth.role === 'master', email: auth.email });
+    const [status, out] = await executar(body, auth.uid, db, { master: auth.role === 'master', email: auth.email, emailVerificado: auth.emailVerificado === true });
     return resposta(event, status, out);
   } catch (e) {
     const payload = body && typeof body === 'object' && body.video ? { ...body, video: '[video]' } : body;

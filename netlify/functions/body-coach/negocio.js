@@ -76,8 +76,11 @@ function programaLimpo(b) {
     ficha: limpa(b.ficha, 60).replace(/[^a-zA-Z0-9_-]/g, ''), dieta: limpa(b.dieta, 60).replace(/[^a-zA-Z0-9_-]/g, '') || null,
     // Curso (12/12/2026): módulos com aulas em vídeo; quem compra marca o que assistiu e ganha o certificado.
     modulos: tipo === 'curso' ? modulosLimpos(b.modulos) : null,
+    // Venda também pela Hotmart/Kiwify (21/12/2026): o código do produto lá liga a venda a este programa.
+    hotmart: idExterno(b.hotmart), kiwify: idExterno(b.kiwify),
   };
 }
+const idExterno = (v) => limpa(v == null ? '' : String(v), 60).replace(/[^a-zA-Z0-9_-]/g, '');
 function modulosLimpos(lista) {
   return (Array.isArray(lista) ? lista : []).slice(0, 12).map((m) => ({
     titulo: limpa(m && m.titulo, 60),
@@ -287,34 +290,43 @@ async function negocio(body, uid, db, eu, util) {
       await avisar(db, x.comprador, { titulo: 'Compra não confirmada', corpo: `${eu.nome || 'O coach'} não encontrou o Pix de “${x.titulo}”. Fale com ele.`, url: '', tag: 'venda' }).catch(() => 0);
       return [200, { status: 'recusado' }];
     }
-    const tipoX = x.tipo || 'programa';
-    if (tipoX !== 'programa') {
-      const p = (await programas.doc(x.programa).get()).data?.() || {};
-      const extra = tipoX === 'desafio' ? { desafio: { inicio: Date.now(), fim: Date.now() + (p.dias || 30) * 86400000, meta: p.metaTreinos || 20, premio: p.premio || '' } } : {};
-      await compras.doc(id).set({ status: 'pago', confirmadoEm: Date.now(), ...extra }, { merge: true });
-      await programas.doc(x.programa).set({ vendas: (p.vendas || 0) + 1 }, { merge: true });
-      const corpo = tipoX === 'desafio' ? `Inscrição confirmada no desafio “${x.titulo}”: ${extra.desafio.meta} treinos em ${p.dias || 30} dias. Bora!` : `Pagamento confirmado: “${x.titulo}” já está em Minhas compras.`;
-      await avisar(db, x.comprador, { titulo: '🎉 Pagamento confirmado', corpo, url: 'loja', tag: 'venda' }).catch(() => 0);
-      return [200, { status: 'pago' }];
-    }
-    const comprador = (await dir.doc(x.comprador).get()).data?.() || null;
-    if (comprador && comprador.coachUid && comprador.coachUid !== uid) return [409, { error: 'O comprador entrou na equipe de outro coach. Devolva o Pix.' }];
-    if (comprador && comprador.papel === 'coach') return [409, { error: 'O comprador é uma conta de coach.' }];
-    // entra na equipe (a conversa passa a funcionar) e recebe a ficha e a dieta do programa
-    await dir.doc(x.comprador).set({ papel: 'aluno', nome: (comprador && comprador.nome) || x.nome, coachUid: uid, programa: { id: x.programa, titulo: x.titulo, em: Date.now() } }, { merge: true });
-    const p = (await programas.doc(x.programa).get()).data?.() || {};
-    const mf = p.ficha ? (await db.collection('bc_modelos').doc(p.ficha).get()).data?.() : null;
-    if (mf && mf.coachUid === uid) await util.gravarPrescricao(x.comprador, 'ficha', { ...mf.dados, nome: x.titulo });
-    const md = p.dieta ? (await db.collection('bc_modelos').doc(p.dieta).get()).data?.() : null;
-    if (md && md.coachUid === uid) await util.gravarPrescricao(x.comprador, 'dieta', { ...md.dados, arquivo: `Plano de ${eu.nome || 'seu coach'}`, importado_em: new Date().toISOString(), do_coach: true });
-    await compras.doc(id).set({ status: 'pago', confirmadoEm: Date.now() }, { merge: true });
-    await programas.doc(x.programa).set({ vendas: (p.vendas || 0) + 1 }, { merge: true });
-    const texto = `🎉 Pagamento confirmado! O programa “${x.titulo}” já está no seu app. Qualquer dúvida, é só falar aqui.`;
-    await db.collection('bc_conversas').doc(par(uid, x.comprador)).collection('mensagens').add({ de: uid, texto, em: Date.now() });
-    await avisarConversa(db, x.comprador, eu.nome, texto);
-    return [200, { status: 'pago' }];
+    return entregarCompra(db, util, uid, eu, id, x);
   }
   return null;
 }
 
-module.exports = { negocio, lojaVer, rodarCobrancas, situacaoMes };
+// Entrega uma compra paga (Pix confirmado pelo coach ou venda aprovada na Hotmart/Kiwify):
+// libera o conteúdo; no tipo "programa" o comprador entra na equipe e recebe ficha e dieta.
+async function entregarCompra(db, util, uid, eu, id, x) {
+  const dir = db.collection('bc_diretorio');
+  const programas = db.collection('bc_programas');
+  const compras = db.collection('bc_compras');
+  const tipoX = x.tipo || 'programa';
+  if (tipoX !== 'programa') {
+    const p = (await programas.doc(x.programa).get()).data?.() || {};
+    const extra = tipoX === 'desafio' ? { desafio: { inicio: Date.now(), fim: Date.now() + (p.dias || 30) * 86400000, meta: p.metaTreinos || 20, premio: p.premio || '' } } : {};
+    await compras.doc(id).set({ status: 'pago', confirmadoEm: Date.now(), ...extra }, { merge: true });
+    await programas.doc(x.programa).set({ vendas: (p.vendas || 0) + 1 }, { merge: true });
+    const corpo = tipoX === 'desafio' ? `Inscrição confirmada no desafio “${x.titulo}”: ${extra.desafio.meta} treinos em ${p.dias || 30} dias. Bora!` : `Pagamento confirmado: “${x.titulo}” já está em Minhas compras.`;
+    await avisar(db, x.comprador, { titulo: '🎉 Pagamento confirmado', corpo, url: 'loja', tag: 'venda' }).catch(() => 0);
+    return [200, { status: 'pago' }];
+  }
+  const comprador = (await dir.doc(x.comprador).get()).data?.() || null;
+  if (comprador && comprador.coachUid && comprador.coachUid !== uid) return [409, { error: 'O comprador entrou na equipe de outro coach. Devolva o pagamento.' }];
+  if (comprador && comprador.papel === 'coach') return [409, { error: 'O comprador é uma conta de coach.' }];
+  // entra na equipe (a conversa passa a funcionar) e recebe a ficha e a dieta do programa
+  await dir.doc(x.comprador).set({ papel: 'aluno', nome: (comprador && comprador.nome) || x.nome, coachUid: uid, programa: { id: x.programa, titulo: x.titulo, em: Date.now() } }, { merge: true });
+  const p = (await programas.doc(x.programa).get()).data?.() || {};
+  const mf = p.ficha ? (await db.collection('bc_modelos').doc(p.ficha).get()).data?.() : null;
+  if (mf && mf.coachUid === uid) await util.gravarPrescricao(x.comprador, 'ficha', { ...mf.dados, nome: x.titulo });
+  const md = p.dieta ? (await db.collection('bc_modelos').doc(p.dieta).get()).data?.() : null;
+  if (md && md.coachUid === uid) await util.gravarPrescricao(x.comprador, 'dieta', { ...md.dados, arquivo: `Plano de ${eu.nome || 'seu coach'}`, importado_em: new Date().toISOString(), do_coach: true });
+  await compras.doc(id).set({ status: 'pago', confirmadoEm: Date.now() }, { merge: true });
+  await programas.doc(x.programa).set({ vendas: (p.vendas || 0) + 1 }, { merge: true });
+  const texto = `🎉 Pagamento confirmado! O programa “${x.titulo}” já está no seu app. Qualquer dúvida, é só falar aqui.`;
+  await db.collection('bc_conversas').doc(par(uid, x.comprador)).collection('mensagens').add({ de: uid, texto, em: Date.now() });
+  await avisarConversa(db, x.comprador, eu.nome, texto);
+  return [200, { status: 'pago' }];
+}
+
+module.exports = { entregarCompra, negocio, lojaVer, rodarCobrancas, situacaoMes };

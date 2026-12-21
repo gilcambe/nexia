@@ -27,6 +27,7 @@ function useEhDono(logado: boolean): boolean {
 import { enviarPendentes } from '@/lib/pendentes';
 import { marcaGuardada, type Marca } from '@/lib/coach/profissionais';
 import PortaoAcesso from './PortaoAcesso';
+import ResgateVendas from './ResgateVendas';
 import AbasDoGrupo from './AbasDoGrupo';
 import { grupoDaTela, TELAS_DE_GRUPO } from '@/lib/gruposTelas';
 import TourGuiado from './TourGuiado';
@@ -469,6 +470,7 @@ function Shell() {
         {/* Coluna da altura da tela (menos o cabeçalho): cada página pode crescer até o menu de baixo, sem sobrar vazio. */}
         <div className="mx-auto flex min-h-[calc(100dvh-52px)] max-w-6xl flex-col px-3 [&>*]:w-full pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-2 sm:px-4 md:px-6 md:py-8 lg:min-h-screen lg:pb-8">
           <AbasDoGrupo coach={papelShell === 'coach'} />
+          <ResgateVendas logado={!!user} />
           <PortaoAcesso><Outlet /></PortaoAcesso>
         </div>
       </main>
