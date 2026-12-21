@@ -8,6 +8,7 @@ import { DIVISOES, FOCOS, LOCAIS_TREINO, ROTINAS, divisaoSugerida, objetivoPrinc
 import { diasPorSemana, fichaDoPerfil, treinoDaFicha } from '@/lib/ficha';
 import { papelGuardado } from '@/lib/papelCoach';
 import EscolherPapel from './EscolherPapel';
+import { nomeCompleto } from '@/lib/nome';
 
 // Primeiro acesso guiado (~30 s): 3 telas curtas e o aluno sai com treino e dieta prontos.
 // 23/11/2026: eram 5 telas e ~18 perguntas e muita gente desistia aqui. O resto (tempo, foco, modalidades,
@@ -93,9 +94,9 @@ export default function Onboarding() {
       ...(antigos.length ? { goals: antigos } : {}),
       ...(!ob.sex && /^f/i.test(String(profile.gender ?? '')) ? { sex: 'F' } : !ob.sex && /^m/i.test(String(profile.gender ?? '')) ? { sex: 'M' } : {}),
       ...Object.fromEntries(Object.entries(ob).filter(([, v]) => v !== undefined && v !== '')),
-      ...(!ob.name && profile.full_name ? { name: profile.full_name } : {}),
+      ...(!ob.name && (profile.full_name || user?.user_metadata?.full_name) ? { name: (profile.full_name || user?.user_metadata?.full_name) as string } : {}),
     }));
-  }, [profile, preenchido]);
+  }, [profile, preenchido, user]);
 
   const setVal = (key: string, v: string | string[]) => setForm((f) => ({ ...f, [key]: v }));
   const lista = (key: string) => (Array.isArray(form[key]) ? (form[key] as string[]) : form[key] ? [String(form[key])] : []);
@@ -231,7 +232,7 @@ export default function Onboarding() {
     );
   }
 
-  if (!tipoOk) return <EscolherPapel nome={profile?.nickname || profile?.full_name || user?.email?.split('@')[0] || 'Aluno'} onAluno={() => setTipoOk(true)} />;
+  if (!tipoOk) return <EscolherPapel nome={profile?.nickname || nomeCompleto(profile, user, 'Aluno')} onAluno={() => setTipoOk(true)} />;
 
   const current = steps[step];
   const isLast = step === steps.length - 1;

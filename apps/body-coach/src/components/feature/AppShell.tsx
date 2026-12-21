@@ -34,6 +34,7 @@ import { grupoDaTela, TELAS_DE_GRUPO } from '@/lib/gruposTelas';
 import TourGuiado from './TourGuiado';
 import DicaDoApp from './DicaDoApp';
 import { guardarUltimaTela, telaParaVoltar } from '@/lib/ultimaTela';
+import { nomeCompleto } from '@/lib/nome';
 
 // Menu enxuto: só as telas principais. As outras (Respirar, Equipe, Exames, Anti-Doping...) ficam em Ferramentas.
 const navItems = [
@@ -216,9 +217,9 @@ function BottomTabs() {
           <span className={bola}><i className="ri-play-fill text-2xl"></i></span>Treino
         </button>
         <NavLink to="/evolution" className={tab}><i className="ri-line-chart-line text-xl"></i>Progresso</NavLink>
-        <button onClick={() => setOpen(true)} className="relative flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[11px] font-semibold text-white/55 active:scale-95" aria-label="Abrir coach">
+        <button onClick={() => setOpen(true)} className="relative flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[11px] font-semibold text-white/55 active:scale-95" aria-label="Abrir a IA do Body Coach">
           <span className="relative"><i className="ri-robot-2-line text-xl"></i>{unread > 0 && <span className="absolute -right-2 -top-1 h-2.5 w-2.5 rounded-full bg-accent-500"></span>}</span>
-          Coach
+          Coach IA
         </button>
       </div>
     </nav>
@@ -230,7 +231,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const navigate = useNavigate();
   const { profile, user, signOut } = useAuth();
 
-  const displayName = profile?.full_name || user?.email?.split('@')[0] || 'Atleta';
+  const displayName = nomeCompleto(profile, user);
   // Coach vê só o menu de coach; aluno ganha "Minha equipe" (o papel fica guardado no aparelho).
   const papel = usePapel(!!user);
   const ehCoach = papel === 'coach';
@@ -296,7 +297,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           className="mt-1 flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-foreground-600 transition hover:bg-background-100"
         >
           <i className="ri-mic-line text-lg"></i>
-          Falar com o Coach
+          Falar com a IA
         </button>}
 
         <FeedbackLink onNavigate={onNavigate} />
@@ -335,7 +336,7 @@ export function MenuDoPerfil() {
   const papel = usePapel(!!user);
   const ehCoach = papel === 'coach';
   const ehAdmin = useEhDono(!!user);
-  const nome = profile?.nickname || profile?.full_name || user?.email?.split('@')[0] || 'Você';
+  const nome = profile?.nickname || nomeCompleto(profile, user, 'Você');
   const naBarra = ehCoach ? ['/coach/alunos', '/coach/agenda', '/chat', '/coach/financeiro', '/profile'] : ['/', '/nutrition', '/evolution', '/profile'];
   const base = ehCoach
     ? coachItems

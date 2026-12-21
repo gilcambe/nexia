@@ -19,6 +19,7 @@ import ProximaReavaliacao from './components/ProximaReavaliacao';
 import ConviteTestador from './components/ConviteTestador';
 import BaixarApp from '@/components/feature/BaixarApp';
 import { semanaAtual } from '@/lib/semanaTreinos';
+import { primeiroNome } from '@/lib/nome';
 
 // Tela Hoje (redesign 2, blueprint A1 de 09/12/2026): responde "o que eu faço agora?".
 // Saudação com avatar, faixa da semana, o treino do dia em destaque (ficha do coach quando houver),
@@ -32,6 +33,8 @@ export default function Home() {
   const { profile, user, loading } = useAuth();
   const { hasCheckedToday, result } = useReadiness();
   const { totals, targets, water, waterGoal, addWater } = useNutrition();
+  // Sem o questionário o app não sabe peso nem objetivo: não mostra meta inventada (2.850 kcal, 3,1 L).
+  const semPlano = !loading && !profile?.onboarding;
   const navigate = useNavigate();
   // Chegou por convite de disputa antes de entrar na conta: leva direto para a disputa.
   useEffect(() => { try { if (localStorage.getItem('bc_disputa_pendente')) navigate('/ferramentas/disputas'); } catch { /* sem armazenamento */ } }, [navigate]);
@@ -59,7 +62,7 @@ export default function Home() {
 
   const now = new Date();
   const dateStr = now.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
-  const firstName = profile?.nickname || profile?.full_name?.split(' ')[0] || user?.email?.split('@')[0] || 'Atleta';
+  const firstName = primeiroNome(profile, user);
   const hora = now.getHours();
   const saudacao = hora < 5 ? 'Boa noite' : hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite';
   const semana = user?.id ? semanaAtual(user.id, now) : [];
@@ -106,13 +109,13 @@ export default function Home() {
         <Link to="/nutrition" className={tile}>
           <span className="flex items-center gap-1.5 text-xs font-semibold text-foreground-600"><i className="ri-restaurant-line text-primary-600"></i>Comida</span>
           <span className="font-heading text-xl font-extrabold leading-none text-foreground-950">{kcal.toLocaleString('pt-BR')}</span>
-          <span className="-mt-1 truncate text-[11px] text-foreground-500">de {targets.calories.toLocaleString('pt-BR')} kcal</span>
-          <Barra pct={(kcal / Math.max(1, targets.calories)) * 100} cor="bg-primary-500" />
+          <span className="-mt-1 truncate text-[11px] text-foreground-500" data-testid="meta-kcal">{semPlano ? 'sem meta ainda' : `de ${targets.calories.toLocaleString('pt-BR')} kcal`}</span>
+          {!semPlano && <Barra pct={(kcal / Math.max(1, targets.calories)) * 100} cor="bg-primary-500" />}
         </Link>
         <div className={tile}>
           <span className="flex items-center gap-1.5 text-xs font-semibold text-foreground-600"><i className="ri-drop-line text-sky-500"></i>Água</span>
-          <span className="font-heading text-xl font-extrabold leading-none text-foreground-950">{water.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}<span className="text-xs font-medium text-foreground-500"> / {waterGoal.toLocaleString('pt-BR')} L</span></span>
-          <Barra pct={(water / Math.max(0.1, waterGoal)) * 100} cor="bg-sky-500" />
+          <span className="font-heading text-xl font-extrabold leading-none text-foreground-950">{water.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}<span className="text-xs font-medium text-foreground-500">{semPlano ? ' L' : ` / ${waterGoal.toLocaleString('pt-BR')} L`}</span></span>
+          {!semPlano && <Barra pct={(water / Math.max(0.1, waterGoal)) * 100} cor="bg-sky-500" />}
           <button type="button" onClick={() => addWater(0.25)} aria-label="Bebi um copo de água (250 ml)" className="rounded-lg bg-sky-50 py-1 text-xs font-bold text-sky-700">+ copo</button>
         </div>
         <button type="button" onClick={() => setFazendoCheckin((v) => !v)} aria-expanded={fazendoCheckin} className={`${tile} text-left`} data-testid="tile-checkin">

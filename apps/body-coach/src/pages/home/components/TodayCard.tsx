@@ -68,6 +68,8 @@ export default function TodayCard() {
   // Rótulo do herói: deixa claro de quem é o treino (a ficha do coach vem antes da do app).
   const rotulo = andamento ? 'Treino em andamento' : sessaoCoach && fc ? `Treino de hoje · Ficha ${fc.coach ? `de ${fc.coach}` : 'do coach'}` : 'Treino de hoje · Plano do app';
   const semFichaDoCoach = papel === 'aluno' && !fc && !andamento;
+  // Sem treino nenhum ainda: o botão já leva ao questionário (antes passava por uma tela que só pedia ele).
+  const semTreino = !andamento && !(sessaoCoach && fc) && !(treino && ficha);
 
   return (
     <section className="relative overflow-hidden rounded-[24px] bg-gradient-to-br from-primary-400 via-primary-500 to-primary-700 p-4 text-white shadow-xl shadow-primary-700/30" data-testid="heroi-treino">
@@ -87,11 +89,12 @@ export default function TodayCard() {
       )}
 
       <button
-        onClick={() => navigate('/workout')}
+        onClick={() => navigate(semTreino ? '/onboarding' : '/workout')}
+        data-testid="heroi-botao"
         className="relative mt-2.5 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#ffffff] py-3 text-base font-extrabold text-[#c2410c] shadow-lg transition active:scale-[0.98]"
       >
-        <i className="ri-play-fill text-lg"></i>
-        {andamento ? 'Continuar treino' : 'Iniciar treino'}
+        <i className={semTreino ? 'ri-magic-line text-lg' : 'ri-play-fill text-lg'}></i>
+        {andamento ? 'Continuar treino' : semTreino ? 'Montar meu treino (1 min)' : 'Iniciar treino'}
       </button>
 
       {opcoes.length > 1 && !andamento && (

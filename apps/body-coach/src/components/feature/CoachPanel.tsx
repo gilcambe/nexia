@@ -5,6 +5,7 @@ import { useAuth } from './AuthContext';
 import { useReadiness } from './ReadinessContext';
 import { useNutrition } from './NutritionContext';
 import { useProgressData } from '@/hooks/useProgressData';
+import { primeiroNome } from '@/lib/nome';
 
 function getRecognition(): any | null {
   const w = window as any;
@@ -30,7 +31,7 @@ export default function CoachPanel() {
 
   const snapshot: CoachContextSnapshot = useMemo(
     () => ({
-      name: profile?.nickname?.trim() || profile?.full_name?.split(' ')[0] || user?.email?.split('@')[0] || 'atleta',
+      name: primeiroNome(profile, user, 'atleta'),
       readinessScore: result?.score ?? null,
       readinessStatus: result?.status ?? null,
       latestWeight: latest?.weight_kg ?? null,
