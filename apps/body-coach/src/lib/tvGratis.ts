@@ -6,6 +6,10 @@
 // - Filmes: domínio público também no Brasil (lei 9.610, art. 44: audiovisual 70 anos após a divulgação → antes de 1955),
 //   do acervo do Internet Archive.
 // - Mais TV grátis: serviços com direitos (Pluto TV, Samsung TV Plus...) só abrem no site/app deles.
+// - Globo, SBT, Record, Band e RedeTV completos: só no app/site oficial de cada uma (grátis, alguns pedem
+//   cadastro). Listas m3u "grátis" com esses canais (e SporTV, Combate, Premiere...) retransmitem sem
+//   autorização: pirataria, não entram. Do YouTube oficial entram os canais de notícia e esporte deles.
+//   Conferido em 21/12/2026: todos com "playableInEmbed": true; CNN, JP News, SBT News, Record News e CazéTV ao vivo.
 
 export interface CanalAoVivo { id: string; nome: string; desc: string; hls: string; site: string }
 export interface CanalYoutube { id: string; nome: string; desc: string; canal: string; site: string }
@@ -20,6 +24,13 @@ export const AO_VIVO: CanalAoVivo[] = [
 ];
 
 export const YOUTUBE: CanalYoutube[] = [
+  { id: 'cazetv', nome: 'CazéTV', desc: 'Esporte ao vivo (jogos e programas)', canal: 'UCZiYbVptd3PVPf4f6eR6UaQ', site: 'https://www.youtube.com/@cazetv' },
+  { id: 'sbt-news', nome: 'SBT News', desc: 'Notícias do SBT ao vivo', canal: 'UC376n347Ob5Lwzq2WGzF1AA', site: 'https://www.youtube.com/@SBTNews' },
+  { id: 'record-news', nome: 'Record News', desc: 'Notícias da Record ao vivo', canal: 'UCuiLR4p6wQ3xLEm15pEn1Xw', site: 'https://www.youtube.com/@recordnews' },
+  { id: 'band-jornalismo', nome: 'Band Jornalismo', desc: 'Jornais da Band (quando estiver ao vivo)', canal: 'UCoa-D_VfMkFrCYodrOC9-mA', site: 'https://www.youtube.com/@bandjornalismo' },
+  { id: 'redetv', nome: 'RedeTV!', desc: 'Programas ao vivo da RedeTV! (quando estiver ao vivo)', canal: 'UCd7VVhgnd2eCv9JEghvR_1w', site: 'https://www.redetv.uol.com.br/ao-vivo/' },
+  { id: 'cnn-brasil', nome: 'CNN Brasil', desc: 'Notícias 24 horas', canal: 'UCvdwhh_fDyWccR42-rReZLw', site: 'https://www.cnnbrasil.com.br/ao-vivo/' },
+  { id: 'jovem-pan-news', nome: 'Jovem Pan News', desc: 'Notícias e debates ao vivo', canal: 'UCP391YRAjSOdM_bwievgaZA', site: 'https://www.youtube.com/@jovempannews' },
   { id: 'tv-senado', nome: 'TV Senado', desc: 'Senado Federal (quando estiver ao vivo)', canal: 'UCLgti7NuK0RuW9wty-fxPjQ', site: 'https://www12.senado.leg.br/tv' },
 ];
 
@@ -31,6 +42,16 @@ export const FILMES: Filme[] = [
   { id: 'chaplin-venice', nome: 'Corrida de Automóveis para Meninos (Carlitos)', ano: 1914, desc: 'Charlie Chaplin, curta de 11 minutos', arquivo: 'CC_1914_02_07_KidsAutoRaceAtVenice' },
   { id: 'his-girl-friday', nome: 'Jejum de Amor (His Girl Friday)', ano: 1940, desc: 'Comédia com Cary Grant (em inglês)', arquivo: 'his_girl_friday' },
   { id: 'scarlet-street', nome: 'Almas Perversas (Scarlet Street)', ano: 1945, desc: 'Filme noir de Fritz Lang (em inglês)', arquivo: 'ScarletStreet' },
+];
+
+// Canais abertos completos: no app/site oficial (grátis; Globo ao vivo só em algumas cidades).
+export const ABERTOS: ServicoGratis[] = [
+  { nome: 'Globo', desc: 'Globoplay: Globo ao vivo grátis (algumas cidades)', url: 'https://globoplay.globo.com/agora-na-tv/', icone: 'ri-global-line' },
+  { nome: 'SBT', desc: '+SBT: SBT ao vivo grátis', url: 'https://mais.sbt.com.br/', icone: 'ri-tv-line' },
+  { nome: 'Record', desc: 'RecordPlus: Record ao vivo (cadastro grátis)', url: 'https://www.recordplus.com/', icone: 'ri-tv-line' },
+  { nome: 'Band', desc: 'Bandplay: Band ao vivo grátis', url: 'https://bandplay.com/', icone: 'ri-tv-line' },
+  { nome: 'RedeTV!', desc: 'Site oficial ao vivo', url: 'https://www.redetv.uol.com.br/ao-vivo/', icone: 'ri-tv-line' },
+  { nome: 'ge (Globo Esporte)', desc: 'Lances e jogos liberados', url: 'https://ge.globo.com/', icone: 'ri-football-line' },
 ];
 
 export const SERVICOS: ServicoGratis[] = [

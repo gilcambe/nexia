@@ -3,8 +3,24 @@
 // controle de mídia da tela de bloqueio mostra o exercício e o descanso, com botões
 // (pular descanso, +15 s, -15 s). Assim o bip e a voz do fim do descanso tocam com a tela apagada.
 // Liga sozinho ao iniciar o treino; o aluno só desliga se quiser (fica lembrado).
+//
+// Música de outros apps (21/12/2026): um <audio> tocando toma o "foco de áudio" do Android e PAUSA
+// Spotify, Deezer e YouTube. Por isso o padrão agora é o "modo música": o mesmo tom inaudível sai
+// pelo Web Audio, que mantém a página viva sem tomar o foco (a música do aluno continua).
+// Os botões na tela de bloqueio só existem com <audio>: ficam como opção ("Controles na tela"),
+// avisando que pausam a música de outros apps.
 
 const CHAVE = 'bc_treino_bloqueado';
+const CHAVE_CONTROLES = 'bc_bloqueio_controles';
+let fundoWa: OscillatorNode | null = null;
+
+// Controles na tela de bloqueio (pausa a música de outros apps). Padrão: desligado.
+export function controlesLigados(): boolean {
+  try { return localStorage.getItem(CHAVE_CONTROLES) === '1'; } catch { return false; }
+}
+export function definirControles(ligar: boolean): void {
+  try { localStorage.setItem(CHAVE_CONTROLES, ligar ? '1' : '0'); } catch { /* sem armazenamento */ }
+}
 let audio: HTMLAudioElement | null = null;
 let ctx: AudioContext | null = null;
 let urlFundo = '';
@@ -13,7 +29,28 @@ export function bloqueadoLigado(): boolean {
   try { return localStorage.getItem(CHAVE) !== '0'; } catch { return true; }
 }
 
-export const bloqueadoAtivo = () => !!audio && !audio.paused;
+export const bloqueadoAtivo = () => (!!audio && !audio.paused) || (!!fundoWa && ctx?.state === 'running');
+
+// Modo música: tom de fundo pelo Web Audio (não pausa Spotify/YouTube/Deezer).
+async function ligarFundoWebAudio(): Promise<boolean> {
+  const c = contexto();
+  if (!c) return false;
+  if (c.state === 'suspended') await c.resume().catch(() => undefined);
+  if (!fundoWa) {
+    const osc = c.createOscillator();
+    const g = c.createGain();
+    osc.frequency.value = FUNDO_HZ;
+    g.gain.value = FUNDO_AMPLITUDE / 32767;
+    osc.connect(g).connect(c.destination);
+    osc.start();
+    fundoWa = osc;
+  }
+  return c.state === 'running';
+}
+function desligarFundoWebAudio(): void {
+  try { fundoWa?.stop(); fundoWa?.disconnect(); } catch { /* ok */ }
+  fundoWa = null;
+}
 
 // WAV de 10 s (8 kHz, 16 bits), gerado na hora: nada para baixar.
 // - 10 s: o Chrome do Android ignora som com menos de 5 s (não põe o controle na tela de bloqueio).
@@ -67,6 +104,11 @@ export function bipe(): void {
 // Precisa ser chamado dentro de um toque (o navegador só deixa tocar áudio assim).
 export async function ligarBloqueado(): Promise<boolean> {
   try { localStorage.setItem(CHAVE, '1'); } catch { /* sem armazenamento */ }
+  if (!controlesLigados()) {
+    try { audio?.pause(); } catch { /* ok */ }
+    try { return await ligarFundoWebAudio(); } catch { return false; }
+  }
+  desligarFundoWebAudio();
   try {
     audio = audio ?? new Audio(wavFundo());
     audio.loop = true;
@@ -87,6 +129,7 @@ export async function ligarBloqueado(): Promise<boolean> {
 export function desligarBloqueado(lembrar = true): void {
   if (lembrar) { try { localStorage.setItem(CHAVE, '0'); } catch { /* ok */ } }
   try { audio?.pause(); } catch { /* ok */ }
+  desligarFundoWebAudio();
   controlesTelaBloqueada(null);
   try { if (navigator.mediaSession) { navigator.mediaSession.metadata = null; navigator.mediaSession.playbackState = 'none'; } } catch { /* ok */ }
 }
