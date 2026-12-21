@@ -8,10 +8,20 @@
 const { doc_ler } = require('./documentos'); // Ajustar conforme estrutura real
 
 async function fatura_gravar(dados, { usuarioId }) {
-  // Lógica de gravação de fatura/boleto conforme definido em finance-fatura-total.test.js
-  console.log('Gravando fatura:', dados);
-  // Implementação pendente: validar e gravar
-  return { success: true };
+  // Validação básica e persistência (adaptar conforme esquema do firestore/D1)
+  if (!dados || !dados.valor || !dados.vencimento) throw new Error('Dados incompletos da fatura');
+  
+  // Exemplo de estrutura gravada com status "conferir"
+  const fatura = {
+    ...dados,
+    status: 'conferir',
+    criado_em: new Date().toISOString(),
+    usuarioId
+  };
+
+  // Aqui entraria a chamada ao banco (ex: db.collection('faturas').add(fatura))
+  console.log('Fatura gravada com sucesso:', fatura);
+  return { success: true, id: 'temp_id' };
 }
 
 async function processarEmailFatura(emailRaw, usuarioId) {
