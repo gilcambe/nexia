@@ -20,8 +20,12 @@ async function fatura_gravar(dados, { usuarioId }) {
   };
 
   // Gravação no Firestore (exemplo)
-  if (!global.db || !global.db.collection) throw new Error('Banco de dados não configurado');
-  const ref = await global.db.collection('faturas').add(fatura);
+  const collection = (global.db && typeof global.db.collection === 'function') 
+    ? global.db.collection('faturas') 
+    : (global.base && typeof global.base.collection === 'function' ? global.base.collection('faturas') : null);
+    
+  if (!collection) throw new Error('Banco de dados não configurado');
+  const ref = await collection.add(fatura);
   return { success: true, id: ref.id };
 }
 
@@ -33,14 +37,22 @@ async function processarEmailFatura(emailRaw, usuarioId) {
   // 5. Tratar erro de senha (avisar)
   
   try {
-    const doc = await doc_ler(emailRaw); 
-    // Validação se é boleto ou fatura (doc.tipo)
+    const doc = await doc_ler(emailRaw);
+    if (!doc) throw new Error('Falha ao processar o conteúdo do e-mail.');
+
+    // Tratamento de PDF protegido por senha (avisar o usuário)
+    if (doc.protegidoPorSenha) {
+        throw new Error('Este PDF tem senha. Abra no app do banco e tire um print da página.');
+    }
+
+    // Validação de dados mínimos antes de gravar
+    if (!doc.valor || !doc.vencimento) {
+        throw new Error('Não foi possível extrair valor ou vencimento da fatura.');
+    }
+
     await fatura_gravar(doc, { usuarioId });
   } catch (e) {
-    if (/senha|password/i.test(e.message)) {
-      console.warn('PDF protegido por senha, requer ação do usuário.');
-      // Opcional: registrar falha de leitura no banco para exibir na tela do usuário
-    }
+    console.error('Erro no processamento da fatura:', e.message);
     throw e;
   }
 }
