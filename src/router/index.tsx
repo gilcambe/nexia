@@ -34,8 +34,11 @@ const CookiesPage = lazy(() => import("../pages/legais/cookies/page"));
 const LGPDPage = lazy(() => import("../pages/legais/lgpd/page"));
 const FinanceAutomatico = lazy(() => import("../pages/finance/automatico/page"));
 
+const FinanceAutomatico = lazy(() => import("../pages/finance/automatico/page"));
+
 const routes: RouteObject[] = [
   { path: "/", element: <Home /> },
+  { path: "/finance/automatico", element: <RotaProtegida><FinanceAutomatico /></RotaProtegida> },
   { path: "/sentinel", element: <RotaProtegida><Sentinel /></RotaProtegida> },
   { path: "/pipeline", element: <RotaProtegida><Pipeline /></RotaProtegida> },
   { path: "/codigo", element: <RotaProtegida><Codigo /></RotaProtegida> },
