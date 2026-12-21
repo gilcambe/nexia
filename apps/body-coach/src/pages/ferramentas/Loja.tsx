@@ -266,7 +266,7 @@ export default function Loja() {
         : <EstadoVazio icone="ri-user-heart-line" texto="Responda o questionário e registre seus exames para ver indicações para você." testId="loja-voce-vazio" />)}
 
       {parte === 'catalogo' && (
-        // role="group": a Paginas não separa os filtros dos produtos; o que passa da tela fica em "Ver tudo".
+        // role="group": a Paginas não separa os filtros dos produtos; o catálogo aparece inteiro e a página rola.
         <section role="group" aria-label="Catálogo">
           <div className="-mx-1 mb-2 flex gap-1.5 overflow-x-auto px-1 pb-1">
             {cats.map((c) => <button key={c} type="button" onClick={() => setCat(c)} className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${cat === c ? 'bg-primary-500 text-background-50 dark:text-foreground-950' : 'border border-background-200 bg-background-50 text-foreground-600'}`}>{c}</button>)}

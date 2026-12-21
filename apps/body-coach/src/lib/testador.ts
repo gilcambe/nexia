@@ -66,5 +66,8 @@ export function lembrarAbrirPelaPlay(): boolean {
 export interface PremioTestador { ok: boolean; jaGanhou: boolean; dias?: number; pagoAte?: number; em?: number }
 export const pedirPremioTestador = () => chatApi<PremioTestador>({ acao: 'acesso_testador' });
 
-export interface Testador { uid: string; email: string; nome: string; em: number; dias?: number; ultimo?: number }
+export interface Testador { uid: string; email: string; nome: string; em: number; dias?: number; ultimo?: number; passos?: Partial<Record<PassoTestador, number>>; premio?: boolean; primeiroDia?: string }
+export type PassoTestador = 'grupo' | 'teste' | 'instalar';
+// Avisa o servidor que a pessoa tocou num passo (o dono vê no painel). Sem conta ou sem rede: ignora.
+export const marcarPassoTestador = (passo: PassoTestador) => { void chatApi({ acao: 'acesso_testador_passo', passo }).catch(() => {}); };
 export const listarTestadores = () => chatApi<{ testadores: Testador[] }>({ acao: 'acesso_testadores' });

@@ -63,7 +63,7 @@ test('telas sem rolagem: Progresso e Perfil viram páginas com abas no celular (
   const p = fs.readFileSync(path.join(__dirname, '../../apps/body-coach/src/components/feature/Paginas.tsx'), 'utf8');
   assert.match(p, /window\.innerWidth >= 900\) return;/, 'só no celular');
   assert.match(p, /b\.style\.display = n === i \? '' : 'none';/, 'esconde só o que é de outra página');
-  assert.match(p, /\{aberto \? 'Ver menos ▴' : 'Ver tudo ▾'\}/, 'bloco maior que a tela tem Ver tudo');
+  assert.doesNotMatch(p, /'Ver tudo|maxHeight/, 'dono 18/12 (#4647): sem Ver tudo, bloco alto aparece inteiro');
   assert.match(p, /new MutationObserver/, 'refaz quando o conteúdo muda');
   const evo = fs.readFileSync(path.join(__dirname, '../../apps/body-coach/src/pages/evolution/page.tsx'), 'utf8');
   assert.match(evo, /<Paginas chave=\{aba === 'graficos' \? aba \+ grafico : aba\}>/);

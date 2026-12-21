@@ -45,7 +45,7 @@ export default function EvolutionMini() {
           onClick={() => navigate('/evolution')}
           className="inline-flex items-center gap-1 text-xs font-medium text-primary-600 hover:text-primary-700"
         >
-          Ver tudo
+          Abrir evolução
           <i className="ri-arrow-right-line"></i>
         </button>
       </div>
