@@ -59,9 +59,12 @@ const Personais = carregar(() => import('./Personais'));
 const AulaAoVivo = carregar(() => import('./AulaAoVivo'));
 const Desafio7 = carregar(() => import('./Desafio7'));
 const AudiosGuiados = carregar(() => import('./AudiosGuiados'));
+const TvCardio = carregar(() => import('./TvCardio'));
 
 // Ferramentas extras do Body Coach, todas grátis e feitas no próprio aparelho.
 export const FERRAMENTAS = [
+  // TV no cardio (21/12/2026): TV e filmes grátis e legais para assistir na esteira (para todos).
+  { id: 'tv', grupo: 'Treino', nome: 'TV no cardio', desc: 'TV ao vivo e filmes grátis para assistir na esteira ou bike', icone: 'ri-tv-2-line', el: TvCardio },
   // Superpoderes (09/12/2026): o que só o Body Coach faz. Ficam no topo de cada aba e na tela Hoje.
   { id: 'disputas', grupo: 'Treino', nome: 'Disputas com amigos', desc: 'Quem treina mais em 30 dias: placar, feed com km e calorias e palmas', icone: 'ri-trophy-line', el: Disputas },
   { id: 'cidade', grupo: 'Treino', nome: 'Desafio da cidade', desc: 'Quem treina mais na sua cidade neste mês', icone: 'ri-building-4-line', el: DesafioCidade },
