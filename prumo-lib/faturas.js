@@ -5,7 +5,7 @@
  * Integração com Email Routing (Cloudflare).
  */
 
-const { doc_ler } = require('./documentos'); // Ajustar conforme estrutura real
+const { doc_ler } = require('./documentos');
 
 async function fatura_gravar(dados, { usuarioId }) {
   // Validação básica e persistência (adaptar conforme esquema do firestore/D1)
@@ -19,9 +19,10 @@ async function fatura_gravar(dados, { usuarioId }) {
     usuarioId
   };
 
-  // Aqui entraria a chamada ao banco (ex: db.collection('faturas').add(fatura))
-  console.log('Fatura gravada com sucesso:', fatura);
-  return { success: true, id: 'temp_id' };
+  // Gravação no Firestore (exemplo)
+  if (!global.db || !global.db.collection) throw new Error('Banco de dados não configurado');
+  const ref = await global.db.collection('faturas').add(fatura);
+  return { success: true, id: ref.id };
 }
 
 async function processarEmailFatura(emailRaw, usuarioId) {
@@ -33,11 +34,12 @@ async function processarEmailFatura(emailRaw, usuarioId) {
   
   try {
     const doc = await doc_ler(emailRaw); 
+    // Validação se é boleto ou fatura (doc.tipo)
     await fatura_gravar(doc, { usuarioId });
   } catch (e) {
-    if (e.message.includes('senha')) {
-      // Registrar pendência no banco para o usuário saber
-      console.warn('PDF com senha:', e.message);
+    if (/senha|password/i.test(e.message)) {
+      console.warn('PDF protegido por senha, requer ação do usuário.');
+      // Opcional: registrar falha de leitura no banco para exibir na tela do usuário
     }
     throw e;
   }
