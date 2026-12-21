@@ -5,7 +5,8 @@ import 'remixicon/fonts/remixicon.css';
 import './index.css'
 import App from './App.tsx'
 import ErroGeral from './components/feature/ErroGeral'
-import { mostrarAbertura } from './abertura'
+import { DURACAO_ABERTURA_MS, mostrarAbertura } from './abertura'
+import { mostrarEsculpir } from './esculpir'
 import { aplicarMarca, marcaGuardada } from './lib/coach/profissionais'
 import { aplicarContraste, aplicarLetra } from './lib/letra'
 import { aplicarCor, aplicarTema } from './lib/tema'
@@ -51,3 +52,5 @@ if ('serviceWorker' in navigator && !import.meta.env.DEV) {
 
 // Abertura NEXIA (assinatura da marca): ~3 s, uma vez a cada abertura do app. Ver src/abertura.ts.
 mostrarAbertura();
+// Logo esculpindo o corpo logo depois da KERNEX, voando para o canto do topo (src/esculpir.ts).
+mostrarEsculpir(DURACAO_ABERTURA_MS - 300);
