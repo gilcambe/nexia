@@ -2,6 +2,7 @@
 /**
  * Kernex Finance, fase 15 (lado do usuário): aba Ajuda, LGPD e limite de leituras por plano.
  * - Mensagens usuário↔administração em prumo_users/{uid}/mensagens.
+ * - Endereço de e-mail pessoal para faturas/boletos em config/{uid}/email_pessoal (só o hash no banco).
  * - Exportar e apagar MEUS dados (só do próprio uid; nunca de outra pessoa).
  * - Autorizar o suporte por um prazo (acesso excepcional), sempre registrado em auditoria.
  * - Limite de leituras de documento/print por mês, conforme o plano que o master define.
