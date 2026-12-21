@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import VendasExternas from './components/VendasExternas';
 import { apagarPrograma, linkDaLoja, listarProgramas, marcarPremio, participantesDesafio, salvarPrograma, TIPOS_VENDA, type Participante, type Programa, type TipoVenda } from '@/lib/coach/negocio';
 import { listarModelos, type ModeloResumo } from '@/lib/coach/equipe';
 import { reais } from '@/lib/ferramentas/pix';
@@ -57,6 +58,8 @@ export default function Programas() {
         </div>
       )}
 
+      <VendasExternas />
+
       {!editando && (
         <button type="button" onClick={() => { setEditando({ ...VAZIO, ficha: fichas[0]?.id || '' }); setMsg(''); }} className="w-full rounded-xl bg-primary-500 px-4 py-3 text-sm font-semibold text-background-50 disabled:opacity-50 dark:text-foreground-950"><i className="ri-add-line mr-1"></i>Novo programa, aula, vídeo ou desafio</button>
       )}
@@ -78,6 +81,10 @@ export default function Programas() {
           <label className="block text-xs font-semibold text-foreground-600">Ficha de treino{(editando.tipo || 'programa') !== 'programa' ? ' (opcional)' : ''}<select value={editando.ficha} onChange={(e) => setEditando({ ...editando, ficha: e.target.value })} className={`${campo} mt-1`}>{(editando.tipo || 'programa') !== 'programa' && <option value="">Sem ficha</option>}{fichas.map((m) => <option key={m.id} value={m.id}>{m.nome} ({m.resumo})</option>)}</select></label>
           <label className="block text-xs font-semibold text-foreground-600">Dieta (opcional)<select value={editando.dieta ?? ''} onChange={(e) => setEditando({ ...editando, dieta: e.target.value || null })} className={`${campo} mt-1`}><option value="">Sem dieta</option>{dietas.map((m) => <option key={m.id} value={m.id}>{m.nome} ({m.resumo})</option>)}</select></label>
           <label className="flex items-center gap-2 text-sm text-foreground-800"><input type="checkbox" checked={editando.ativo !== false} onChange={(e) => setEditando({ ...editando, ativo: e.target.checked })} className="h-4 w-4 accent-primary-500" />À venda na loja</label>
+          <div className="grid grid-cols-2 gap-2" data-testid="codigos-externos">
+            <label className="text-xs font-semibold text-foreground-600">Código na Hotmart (opcional)<input value={editando.hotmart || ''} onChange={(e) => setEditando({ ...editando, hotmart: e.target.value })} maxLength={60} placeholder="ex.: 1234567" className={`${campo} mt-1`} /></label>
+            <label className="text-xs font-semibold text-foreground-600">Código na Kiwify (opcional)<input value={editando.kiwify || ''} onChange={(e) => setEditando({ ...editando, kiwify: e.target.value })} maxLength={60} placeholder="ex.: a1b2c3" className={`${campo} mt-1`} /></label>
+          </div>
           <div className="grid grid-cols-2 gap-2 pt-1">
             <button type="button" disabled={salvando} onClick={() => void salvar()} className="rounded-xl bg-primary-500 px-3 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{salvando ? 'Salvando...' : 'Salvar programa'}</button>
             <button type="button" onClick={() => setEditando(null)} className="rounded-xl border border-background-200 px-3 py-2.5 text-sm font-semibold text-foreground-700">Cancelar</button>

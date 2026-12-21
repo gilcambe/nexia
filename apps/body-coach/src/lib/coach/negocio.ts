@@ -10,10 +10,10 @@ export interface Financeiro { hoje: string; pix: PixCoach | null; historico: Mes
 export type TipoVenda = 'programa' | 'aula' | 'video' | 'desafio' | 'curso';
 export interface ModuloCurso { titulo: string; aulas: { titulo: string; video: string }[] }
 export const TIPOS_VENDA: Record<TipoVenda, string> = { programa: 'Programa (ficha e dieta)', aula: 'Aula avulsa em vídeo', video: 'Vídeo / conteúdo pago', desafio: 'Desafio pago com prêmio', curso: 'Curso em módulos (com certificado)' };
-export interface Programa { id: string; tipo?: TipoVenda; modulos?: ModuloCurso[] | null; video?: string | null; dias?: number | null; metaTreinos?: number | null; premio?: string; titulo: string; descricao: string; preco: number; semanas: number; ficha: string; dieta: string | null; ativo: boolean; vendas?: number; apagado?: boolean }
+export interface Programa { id: string; tipo?: TipoVenda; modulos?: ModuloCurso[] | null; video?: string | null; dias?: number | null; metaTreinos?: number | null; premio?: string; titulo: string; descricao: string; preco: number; semanas: number; ficha: string; dieta: string | null; ativo: boolean; vendas?: number; apagado?: boolean; hotmart?: string; kiwify?: string }
 export interface Participante { compra: string; nome: string; feitos: number; meta: number; completou: boolean; acabou: boolean; premioEntregue: boolean }
 export interface ProgramaPublico { id: string; tipo?: TipoVenda; modulos?: { titulo: string; aulas: number }[]; dias?: number | null; metaTreinos?: number | null; premio?: string; temVideo?: boolean; titulo: string; descricao: string; preco: number; semanas: number; resumo: string; temDieta: boolean; vendas: number }
-export interface Compra { id: string; programa: string; tipo?: TipoVenda; curso?: { modulos: ModuloCurso[]; feitas: string[]; total: number; coach: string; concluido: number | null }; titulo: string; preco: number; status: 'pendente' | 'avisou' | 'pago' | 'recusado'; video?: string | null; desafio?: { inicio: number; fim: number; meta: number; premio: string; feitos: number } }
+export interface Compra { id: string; programa: string; tipo?: TipoVenda; curso?: { modulos: ModuloCurso[]; feitas: string[]; total: number; coach: string; concluido: number | null }; titulo: string; preco: number; status: 'pendente' | 'avisou' | 'pago' | 'recusado' | 'reembolsado'; video?: string | null; desafio?: { inicio: number; fim: number; meta: number; premio: string; feitos: number } }
 
 export const verFinanceiro = () => chatApi<Financeiro>({ acao: 'financeiro_ver' });
 export const lembrarPagamento = (aluno?: string) => chatApi<{ lembrados: number }>(aluno ? { acao: 'pagamento_lembrar', aluno } : { acao: 'pagamento_lembrar', todos: true });
@@ -28,6 +28,14 @@ export const comprar = (programa: string) => chatApi<{ compra: Compra; pix: Omit
 export const avisarCompra = (id: string) => chatApi<{ status: string }>({ acao: 'compra_avisar', id });
 export const marcarAula = (compra: string, aula: string, feita: boolean) => chatApi<{ feitas: string[]; total: number; concluido: number | null }>({ acao: 'curso_marcar', compra, aula, feita });
 export const minhasCompras = () => chatApi<{ compras: Compra[] }>({ acao: 'compras_minhas' }).then((r) => r.compras);
+// Venda pela Hotmart/Kiwify (21/12/2026): endereço de aviso do coach e as vendas que chegaram.
+export interface VendaExterna { id: string; plataforma: 'hotmart' | 'kiwify'; produto: string; titulo: string; nome: string; email: string; status: 'aprovado' | 'sem_programa' | 'reembolsado' | 'conflito'; entregue: boolean; em: number }
+export interface VendasConfig { caminho: string; temHottok: boolean; vendas: VendaExterna[] }
+export const verVendasConfig = () => chatApi<VendasConfig>({ acao: 'vendas_config_ver' });
+export const salvarHottok = (hottok: string) => chatApi<VendasConfig>({ acao: 'vendas_config_salvar', hottok });
+// Quem comprou lá recebe aqui ao entrar com o mesmo e-mail (precisa ser e-mail confirmado).
+export const resgatarVendas = () => chatApi<{ liberadas: string[]; precisaConfirmar: boolean }>({ acao: 'vendas_resgatar' });
+export const enderecoAviso = (caminho: string) => `${(import.meta.env.VITE_NEXIA_API_URL as string | undefined) || location.origin}${caminho}`;
 export const pendencias = () => chatApi<{ coach: string | null; anamnese: 'pendente' | 'respondida' | null; mensalidade: { valor: number; vencimento: number; dias: number; avisou: boolean } | null }>({ acao: 'aluno_pendencias' });
 
 // Página pública do coach (o que ele escolheu mostrar).

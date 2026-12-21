@@ -323,7 +323,7 @@ async function verifyBearerToken(event) {
     } catch (e) { console.error('[verifyBearerToken] perfil:', e && e.message); }
   }
   const role = resolveRole(decoded, profile);
-  return { ok: true, uid: decoded.uid, email: decoded.email, role, tenantSlug: decoded.tenantSlug || (profile && profile.tenantSlug) || null };
+  return { ok: true, uid: decoded.uid, email: decoded.email, emailVerificado: decoded.email_verified === true, role, tenantSlug: decoded.tenantSlug || (profile && profile.tenantSlug) || null };
 }
 
 /**
