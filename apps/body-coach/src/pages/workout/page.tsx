@@ -45,7 +45,7 @@ import { definirVoz, falar, fraseExercicio, fraseFim, fraseSerie, vozDisponivel,
 import { feedbackAposSerie, type FeedbackSerie } from '@/lib/feedbackSerie';
 import { efeitoTecnica, rotuloTecnica } from '@/lib/tecnicas';
 import { resumoDoTreino } from '@/lib/volumeGrupo';
-import { bloqueadoLigado, desligarBloqueado, ligarBloqueado, mostrarNaTelaBloqueada } from '@/lib/treinoBloqueado';
+import { bloqueadoLigado, controlesLigados, definirControles, desligarBloqueado, ligarBloqueado, mostrarNaTelaBloqueada } from '@/lib/treinoBloqueado';
 import { duplaAtual, enviarStatusDupla } from '@/lib/ferramentas/social';
 import { confirmar } from '../../lib/dialogo';
 import Confete from '@/components/feature/Confete';
@@ -252,6 +252,7 @@ function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSes
   const [cardioDone, setCardioDone] = useState(false);
   const [cardioFeito, setCardioFeito] = useState<CardioAtividade[]>(() => inicial?.cardioFeito ?? []);
   const [extras, setExtras] = useState<Extra[]>(() => inicial?.extras ?? []);
+  const [controles, setControles] = useState(controlesLigados);
   const [extraModo, setExtraModo] = useState<ModoExtra | null>(null);
 
   useEffect(() => {
@@ -588,6 +589,13 @@ function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSes
             aria-label={bloqueado ? 'Desligar treino com a tela bloqueada' : 'Continuar o treino com a tela bloqueada'} data-testid="tela-bloqueada">
             <i className={bloqueado ? 'ri-lock-line text-base' : 'ri-lock-unlock-line text-base'}></i>{bloqueado ? 'Bloqueio ligado' : 'Bloquear tela'}
           </button>
+          {bloqueado && (
+            <button type="button" onClick={() => { const n = !controles; definirControles(n); setControles(n); void ligarBloqueado().then(setBloqueado); }} aria-pressed={controles} data-testid="controles-tela"
+              title={controles ? 'Botões do treino na tela de bloqueio (pausa Spotify, YouTube e Deezer)' : 'Sua música de outros apps continua tocando'}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold ${controles ? 'bg-accent-500 text-background-50' : 'border border-background-200 bg-background-50 text-foreground-700'}`}>
+              <i className={controles ? 'ri-remote-control-line text-base' : 'ri-music-2-line text-base'}></i>{controles ? 'Controles na tela (pausa música)' : 'Sua música continua'}
+            </button>
+          )}
           {temMicrofone() && (
             <button type="button" onClick={() => void falarSerie()} aria-pressed={ouvindo} data-testid="falar-serie" aria-label="Falar a série (ex.: 12 com 30 quilos)"
               className={`inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold ${ouvindo ? 'animate-pulse bg-red-500 text-background-50' : 'border border-background-200 bg-background-50 text-foreground-700'}`}>

@@ -28,6 +28,7 @@ import { enviarPendentes } from '@/lib/pendentes';
 import { marcaGuardada, type Marca } from '@/lib/coach/profissionais';
 import PortaoAcesso from './PortaoAcesso';
 import ResgateVendas from './ResgateVendas';
+import MiniTv from './MiniTv';
 import AbasDoGrupo from './AbasDoGrupo';
 import { grupoDaTela, TELAS_DE_GRUPO } from '@/lib/gruposTelas';
 import TourGuiado from './TourGuiado';
@@ -475,6 +476,7 @@ function Shell() {
         </div>
       </main>
 
+      <MiniTv />
       <CoachFab />
       <BottomTabs />
       <CoachPanel />
