@@ -1,11 +1,11 @@
 // Player da TV no cardio, fixo no AppShell: continua tocando enquanto o aluno navega pelo app.
 // Dois jeitos (o aluno escolhe): "Dividir tela" (vídeo no topo, o app embaixo) e "Mini janela"
 // (canto da tela, por cima do app). Trocar de jeito não reinicia o vídeo: é o mesmo elemento.
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { fecharTv, modoTv, useTv, videoAoVivo } from '@/lib/tvPlayer';
 import type { CanalAoVivo } from '@/lib/tvGratis';
 
-function VideoHls({ canal, onErro, videoRef }: { canal: CanalAoVivo; onErro: (m: string) => void; videoRef: React.RefObject<HTMLVideoElement | null> }) {
+function VideoHls({ canal, onErro, videoRef }: { canal: CanalAoVivo; onErro: (m: string) => void; videoRef: RefObject<HTMLVideoElement | null> }) {
   useEffect(() => {
     const v = videoRef.current;
     if (!v) return;
