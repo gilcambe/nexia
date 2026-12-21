@@ -154,6 +154,7 @@ export default function Home() {
           <i className="ri-shopping-bag-3-fill text-base"></i>Loja
           <span className="absolute -right-0.5 -top-0.5 flex h-2.5 w-2.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-yellow-300 opacity-75"></span><span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-yellow-300"></span></span>
         </Link>
+        <Link to="/ferramentas/tv" data-testid="home-tv" className="rounded-full border border-background-200 bg-background-50 px-3 py-1.5 text-xs font-semibold text-foreground-700"><i className="ri-tv-2-line mr-1"></i>TV</Link>
         <Link to="/ferramentas" className="rounded-full border border-background-200 bg-background-50 px-3 py-1.5 text-xs font-semibold text-foreground-700"><i className="ri-apps-2-line mr-1"></i>Ferramentas</Link>
         <Link to="/ferramentas?aba=mais" className="rounded-full border border-background-200 bg-background-50 px-3 py-1.5 text-xs font-semibold text-foreground-700"><i className="ri-user-add-line mr-1"></i>Convidar</Link>
       </nav>
