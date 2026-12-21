@@ -49,3 +49,11 @@ test('coach: "tudo em dia" só sem aluno sem ficha; água e Ferramentas', () => 
   assert.match(f, /label: 'Comida e saúde'/);
   assert.doesNotMatch(f, /label: 'Academia'/);
 });
+
+test('aluno com personal: aba "Personal" no rodapé e IA no topo', () => {
+  const a = ler('components/feature/AppShell.tsx');
+  assert.match(a, /useTemPersonal\(user\?\.id, papel !== 'coach'\)/);
+  assert.match(a, /data-testid="aba-personal"/);
+  assert.match(a, /papelShell !== 'coach' && <BotaoIA \/>/);
+  assert.match(ler('lib/temPersonal.ts'), /sessionStorage/, 'uma chamada por sessão');
+});

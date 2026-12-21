@@ -35,6 +35,7 @@ import TourGuiado from './TourGuiado';
 import DicaDoApp from './DicaDoApp';
 import { guardarUltimaTela, telaParaVoltar } from '@/lib/ultimaTela';
 import { nomeCompleto } from '@/lib/nome';
+import { useTemPersonal } from '@/lib/temPersonal';
 
 // Menu enxuto: só as telas principais. As outras (Respirar, Equipe, Exames, Anti-Doping...) ficam em Ferramentas.
 const navItems = [
@@ -157,12 +158,25 @@ const CRIAR = [
   { to: '/ferramentas/aula', label: 'Aula ao vivo', desc: 'Vídeo para todos os alunos', icon: 'ri-live-line' },
 ];
 
+// IA no topo (aluno/solo): sempre à mão, mesmo quando o rodapé mostra "Personal".
+function BotaoIA() {
+  const { setOpen } = useCoach();
+  return (
+    <button type="button" onClick={() => setOpen(true)} className="flex h-9 w-9 items-center justify-center rounded-lg text-foreground-700 hover:bg-background-100" aria-label="Abrir a IA do Body Coach" data-testid="topo-ia">
+      <i className="ri-robot-2-line text-xl"></i>
+    </button>
+  );
+}
+
 function BottomTabs() {
   const { setOpen, unread } = useCoach();
   const navigate = useNavigate();
   const papel = usePapel(false);
   const [criando, setCriando] = useState(false);
   const { pathname } = useLocation();
+  const { user } = useAuth();
+  // Aluno com personal: a última aba é a conversa com ele; a IA vai para o botão do topo.
+  const temPersonal = useTemPersonal(user?.id, papel !== 'coach');
   // A aba de baixo acende em qualquer tela do mesmo assunto (ex.: Check-in acende "Alunos").
   const grupo = grupoDaTela(pathname, papel === 'coach')?.id;
   const tabG = (id: string) => ({ isActive }: { isActive: boolean }) => tab({ isActive: isActive || grupo === id });
@@ -218,10 +232,12 @@ function BottomTabs() {
           <span className={bola}><i className="ri-play-fill text-2xl"></i></span>Treino
         </button>
         <NavLink to="/evolution" className={tab}><i className="ri-line-chart-line text-xl"></i>Progresso</NavLink>
-        <button onClick={() => setOpen(true)} className="relative flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[11px] font-semibold text-white/55 active:scale-95" aria-label="Abrir a IA do Body Coach">
+        {temPersonal
+          ? <NavLink to="/chat" className={tab} data-testid="aba-personal"><i className="ri-user-star-line text-xl"></i>Personal</NavLink>
+          : <button onClick={() => setOpen(true)} className="relative flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[11px] font-semibold text-white/55 active:scale-95" aria-label="Abrir a IA do Body Coach">
           <span className="relative"><i className="ri-robot-2-line text-xl"></i>{unread > 0 && <span className="absolute -right-2 -top-1 h-2.5 w-2.5 rounded-full bg-accent-500"></span>}</span>
           Coach IA
-        </button>
+        </button>}
       </div>
     </nav>
   );
@@ -463,6 +479,7 @@ function Shell() {
           </div>
           <div className="flex items-center gap-2">
             <InstallButton compact />
+            {papelShell !== 'coach' && <BotaoIA />}
             {location.pathname !== '/profile' && <AvatarPerfil />}
           </div>
         </header>
