@@ -78,6 +78,8 @@ function programaLimpo(b) {
     modulos: tipo === 'curso' ? modulosLimpos(b.modulos) : null,
     // Venda também pela Hotmart/Kiwify (21/12/2026): o código do produto lá liga a venda a este programa.
     hotmart: idExterno(b.hotmart), kiwify: idExterno(b.kiwify),
+    // Responsável técnico (21/12/2026): nome e CREF de quem assina o treino vendido (aparece na loja).
+    responsavel: limpa(b.responsavel, 80),
   };
 }
 const idExterno = (v) => limpa(v == null ? '' : String(v), 60).replace(/[^a-zA-Z0-9_-]/g, '');
@@ -89,7 +91,7 @@ function modulosLimpos(lista) {
 }
 const totalAulas = (p) => ((p && p.modulos) || []).reduce((n, m) => n + m.aulas.length, 0);
 const chavesAulas = (p) => ((p && p.modulos) || []).flatMap((m, i) => m.aulas.map((_, j) => `${i}-${j}`));
-const publico = (id, p, modelos) => ({ id, tipo: p.tipo || 'programa', dias: p.dias || null, metaTreinos: p.metaTreinos || null, premio: p.premio || '', temVideo: !!p.video, titulo: p.titulo, descricao: p.descricao, preco: p.preco, semanas: p.semanas, resumo: (modelos[p.ficha] && modelos[p.ficha].resumo) || '', temDieta: !!p.dieta, vendas: p.vendas || 0, ...(p.tipo === 'curso' ? { modulos: (p.modulos || []).map((m) => ({ titulo: m.titulo, aulas: m.aulas.length })) } : {}) });
+const publico = (id, p, modelos) => ({ id, tipo: p.tipo || 'programa', dias: p.dias || null, metaTreinos: p.metaTreinos || null, premio: p.premio || '', temVideo: !!p.video, titulo: p.titulo, descricao: p.descricao, responsavel: p.responsavel || '', preco: p.preco, semanas: p.semanas, resumo: (modelos[p.ficha] && modelos[p.ficha].resumo) || '', temDieta: !!p.dieta, vendas: p.vendas || 0, ...(p.tipo === 'curso' ? { modulos: (p.modulos || []).map((m) => ({ titulo: m.titulo, aulas: m.aulas.length })) } : {}) });
 
 /** Treinos feitos (dias diferentes) entre dois instantes, para o desafio pago. */
 async function treinosEntre(db, uid, inicio, fim) {

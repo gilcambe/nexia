@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import VendasExternas from './components/VendasExternas';
 import { apagarPrograma, linkDaLoja, listarProgramas, marcarPremio, participantesDesafio, salvarPrograma, TIPOS_VENDA, type Participante, type Programa, type TipoVenda } from '@/lib/coach/negocio';
-import { listarModelos, type ModeloResumo } from '@/lib/coach/equipe';
+import { listarModelos, salvarModelo, type ModeloResumo } from '@/lib/coach/equipe';
+import { descricaoDoPronto, fichaDoPronto, PROGRAMAS_PRONTOS, type ProgramaPronto } from '@/lib/coach/programasProntos';
 import { reais } from '@/lib/ferramentas/pix';
 import { confirmar } from '../../lib/dialogo';
 import ModulosCurso from './components/ModulosCurso';
@@ -20,6 +21,7 @@ export default function Programas() {
   const [erro, setErro] = useState('');
   const [msg, setMsg] = useState('');
   const [salvando, setSalvando] = useState(false);
+  const [prontos, setProntos] = useState(false);
   const [participantes, setParticipantes] = useState<{ id: string; premio: string; lista: Participante[] } | null>(null);
   const verParticipantes = (id: string) => participantesDesafio(id).then((r) => setParticipantes({ id, premio: r.premio, lista: r.participantes })).catch((e: Error) => setErro(e.message));
   const carregar = useCallback(() => listarProgramas().then((r) => { setLista(r.programas.filter((p) => !p.apagado)); setCodigo(r.codigo); setRecebePix(r.recebePix); }).catch((e: Error) => setErro(e.message)), []);
@@ -33,6 +35,18 @@ export default function Programas() {
     setSalvando(true); setErro('');
     try { await salvarPrograma(editando); setEditando(null); setMsg(`${editando.tipo === 'aula' ? 'Aula salva' : editando.tipo === 'video' ? 'Vídeo salvo' : editando.tipo === 'desafio' ? 'Desafio salvo' : editando.tipo === 'curso' ? 'Curso salvo' : 'Programa salvo'}. Já aparece na sua loja.`); await carregar(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
     catch (e) { setErro((e as Error).message); } finally { setSalvando(false); }
+  };
+
+  // Programa pronto KERNEX: copia a ficha para os modelos do coach e abre o formulário já preenchido.
+  const usarPronto = async (p: ProgramaPronto) => {
+    setErro(''); setSalvando(true);
+    try {
+      const m = await salvarModelo('ficha', p.ficha.nome, fichaDoPronto(p));
+      setModelos(await listarModelos());
+      setEditando({ ...VAZIO, titulo: p.titulo, descricao: descricaoDoPronto(p), preco: p.preco, semanas: p.semanas, ficha: m.id, responsavel: '' });
+      setProntos(false);
+      setMsg('Programa pronto copiado para a sua conta. Revise, coloque o nome e o CREF de quem assina e salve.');
+    } catch (e) { setErro((e as Error).message); } finally { setSalvando(false); }
   };
 
   return (
@@ -63,6 +77,27 @@ export default function Programas() {
       {!editando && (
         <button type="button" onClick={() => { setEditando({ ...VAZIO, ficha: fichas[0]?.id || '' }); setMsg(''); }} className="w-full rounded-xl bg-primary-500 px-4 py-3 text-sm font-semibold text-background-50 disabled:opacity-50 dark:text-foreground-950"><i className="ri-add-line mr-1"></i>Novo programa, aula, vídeo ou desafio</button>
       )}
+      {!editando && (
+        <div className="rounded-2xl border border-background-200 bg-background-50 p-3" data-testid="programas-prontos">
+          <button type="button" onClick={() => setProntos(!prontos)} className="flex w-full items-center justify-between text-left">
+            <span><span className="block text-sm font-semibold text-foreground-950">Usar um programa pronto KERNEX</span>
+              <span className="block text-xs text-foreground-500">8 semanas, já com treinos. Você revisa, assina com seu CREF e vende.</span></span>
+            <i className={`ri-arrow-${prontos ? 'up' : 'down'}-s-line text-lg text-foreground-500`}></i>
+          </button>
+          {prontos && (
+            <ul className="mt-3 space-y-2">
+              {PROGRAMAS_PRONTOS.map((p) => (
+                <li key={p.chave} className="rounded-xl bg-background-100 p-3">
+                  <p className="text-sm font-semibold text-foreground-950">{p.titulo}</p>
+                  <p className="mt-0.5 text-xs text-foreground-600">{p.promessa}</p>
+                  <p className="mt-1 text-xs text-foreground-500">{p.semanas} semanas · {p.ficha.dias.length} treinos · sugestão {reais(p.preco)}</p>
+                  <button type="button" disabled={salvando} onClick={() => void usarPronto(p)} className="mt-2 rounded-lg bg-primary-500 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50">Usar este programa</button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
       {!fichas.length && <p className="text-center text-xs text-foreground-500">Para vender um programa, primeiro crie uma ficha modelo em <Link to="/coach/modelos" className="font-semibold text-primary-600">Modelos</Link>.</p>}
 
       {editando && (
@@ -81,6 +116,7 @@ export default function Programas() {
           <label className="block text-xs font-semibold text-foreground-600">Ficha de treino{(editando.tipo || 'programa') !== 'programa' ? ' (opcional)' : ''}<select value={editando.ficha} onChange={(e) => setEditando({ ...editando, ficha: e.target.value })} className={`${campo} mt-1`}>{(editando.tipo || 'programa') !== 'programa' && <option value="">Sem ficha</option>}{fichas.map((m) => <option key={m.id} value={m.id}>{m.nome} ({m.resumo})</option>)}</select></label>
           <label className="block text-xs font-semibold text-foreground-600">Dieta (opcional)<select value={editando.dieta ?? ''} onChange={(e) => setEditando({ ...editando, dieta: e.target.value || null })} className={`${campo} mt-1`}><option value="">Sem dieta</option>{dietas.map((m) => <option key={m.id} value={m.id}>{m.nome} ({m.resumo})</option>)}</select></label>
           <label className="flex items-center gap-2 text-sm text-foreground-800"><input type="checkbox" checked={editando.ativo !== false} onChange={(e) => setEditando({ ...editando, ativo: e.target.checked })} className="h-4 w-4 accent-primary-500" />À venda na loja</label>
+          <label className="block text-xs font-semibold text-foreground-600">Responsável técnico (nome e CREF de quem assina o treino)<input data-testid="responsavel" value={editando.responsavel || ''} onChange={(e) => setEditando({ ...editando, responsavel: e.target.value })} maxLength={80} placeholder="ex.: Nome Sobrenome · CREF 000000-G/UF" className={`${campo} mt-1`} /><span className="font-normal text-foreground-500">Aparece na sua loja. Treino vendido ao público precisa de um profissional com CREF.</span></label>
           <div className="grid grid-cols-2 gap-2" data-testid="codigos-externos">
             <label className="text-xs font-semibold text-foreground-600">Código na Hotmart (opcional)<input value={editando.hotmart || ''} onChange={(e) => setEditando({ ...editando, hotmart: e.target.value })} maxLength={60} placeholder="ex.: 1234567" className={`${campo} mt-1`} /></label>
             <label className="text-xs font-semibold text-foreground-600">Código na Kiwify (opcional)<input value={editando.kiwify || ''} onChange={(e) => setEditando({ ...editando, kiwify: e.target.value })} maxLength={60} placeholder="ex.: a1b2c3" className={`${campo} mt-1`} /></label>

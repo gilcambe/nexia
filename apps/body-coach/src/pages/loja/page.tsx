@@ -57,6 +57,7 @@ export default function LojaPage() {
                 {p.tipo === 'curso' && p.modulos && <p className="mt-1 text-xs font-semibold text-accent-700">🎓 {p.modulos.length} módulo{p.modulos.length === 1 ? '' : 's'} · {p.modulos.reduce((n, m) => n + m.aulas, 0)} aulas · certificado ao concluir</p>}
                 {p.tipo === 'desafio' && p.premio && <p className="mt-1 text-xs font-semibold text-accent-700">🏆 Prêmio de quem completar: {p.premio}</p>}
                 {p.descricao && <p className="mt-2 whitespace-pre-line text-sm text-foreground-700">{p.descricao}</p>}
+                {p.responsavel && <p className="mt-1 text-xs text-foreground-500" data-testid="responsavel"><i className="ri-shield-user-line mr-1"></i>Responsável técnico: {p.responsavel}</p>}
                 <div className="mt-3 flex items-center justify-between gap-3">
                   <p className="font-heading text-2xl font-bold text-foreground-950">{reais(p.preco)}</p>
                   {minha?.status === 'pago' && minha.video
