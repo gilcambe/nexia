@@ -36,6 +36,7 @@ import DicaDoApp from './DicaDoApp';
 import { guardarUltimaTela, telaParaVoltar } from '@/lib/ultimaTela';
 import { nomeCompleto } from '@/lib/nome';
 import { useTemPersonal } from '@/lib/temPersonal';
+import { sexoGuardado } from '@/esculpir';
 
 // Menu enxuto: só as telas principais. As outras (Respirar, Equipe, Exames, Anti-Doping...) ficam em Ferramentas.
 const navItems = [
@@ -112,7 +113,7 @@ function BrandMark({ size = 'md' }: { size?: 'md' | 'sm' }) {
       {marca?.logo ? (
         <img src={marca.logo} alt="" className={`${caixa} object-contain`} />
       ) : (
-        <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" className={caixa} />
+        <img src={`${import.meta.env.BASE_URL}logo-${sexoGuardado()}.webp`} alt="" className={`${caixa} object-cover`} data-logo-alvo />
       )}
       <div className="min-w-0 leading-none">
         <p className="max-w-[11rem] truncate font-heading font-bold tracking-tight text-foreground-950">
@@ -427,6 +428,12 @@ function Shell() {
   // Entrou por um link de indicação: grava no perfil quem indicou (uma vez só, nunca a si mesmo).
   const { user, profile } = useAuth();
   const papelShell = usePapel(!!user);
+  // Abertura e logo do topo na versão do sexo da pessoa (homem ou mulher esculpindo o corpo).
+  useEffect(() => {
+    const sx = String((profile?.onboarding as { sex?: string } | null | undefined)?.sex ?? profile?.gender ?? '');
+    if (!sx) return;
+    try { localStorage.setItem('bc_sexo', /^f/i.test(sx) ? 'f' : 'm'); } catch { /* sem armazenamento */ }
+  }, [profile]);
   // O dono usa o app no dia a dia como quem treina sozinho (e troca a visão no Painel do dono).
   const ehDono = useEhDono(!!user);
   useEffect(() => { if (ehDono && !verComo()) mudarVerComo('nenhum'); }, [ehDono]);
@@ -471,6 +478,7 @@ function Shell() {
       {location.pathname !== '/' && (
         <header className="sticky top-0 z-30 flex items-center justify-between bg-[oklch(var(--page)/0.9)] px-3 py-1.5 backdrop-blur lg:hidden">
           <div className="flex items-center gap-2">
+            {RAIZES.includes(location.pathname) && <img src={`${import.meta.env.BASE_URL}logo-${sexoGuardado()}.webp`} alt="Body Coach" className="h-9 w-9 rounded-xl object-cover" data-logo-alvo data-testid="logo-topo" />}
             {!RAIZES.includes(location.pathname) && (
               <button onClick={() => navigate(-1)} className="flex h-9 w-9 items-center justify-center rounded-lg text-foreground-600 hover:bg-background-100" aria-label="Voltar">
                 <i className="ri-arrow-left-line text-xl"></i>
