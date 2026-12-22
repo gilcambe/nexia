@@ -5,6 +5,7 @@ import { sendPasswordResetEmail } from 'firebase/auth';
 import { getFirebase } from '@/lib/firebaseClient';
 import { guardarCodigoDigitado } from '@/lib/acesso';
 import { ehAndroid, linkParaChrome, navegadorInterno } from '@/lib/navegadorInterno';
+import { guardarSexoCadastro, sexoDoCadastro } from '@/lib/sexoCadastro';
 
 
 type Mode = 'login' | 'signup';
@@ -23,6 +24,7 @@ export default function Auth() {
 
   const [mode, setMode] = useState<Mode>(() => (ehPersonal || params.get('modo') === 'criar' ? 'signup' : 'login'));
   const [name, setName] = useState('');
+  const [sexo, setSexo] = useState(sexoDoCadastro);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   // "Tenho um convite": o mesmo código do link (cupom, dias grátis ou código do coach) digitado à mão.
@@ -43,6 +45,7 @@ export default function Auth() {
   }, [loading, user, destino, navigate, pedeCriar]);
 
   const handleGoogle = async () => {
+    if (mode === 'signup' && !sexo) { setError('Escolha Homem ou Mulher.'); return; }
     agindo.current = true;
     setError(null);
     setInfo(null);
@@ -103,6 +106,10 @@ export default function Auth() {
 
     if (!email.trim() || !password) {
       setError('Preencha e-mail e senha para continuar.');
+      return;
+    }
+    if (mode === 'signup' && !sexo) {
+      setError('Escolha Homem ou Mulher.');
       return;
     }
     if (mode === 'signup' && !name.trim()) {
@@ -190,6 +197,21 @@ export default function Auth() {
                 ? 'Crie sua conta e monte fichas e dietas para seus alunos. 3 alunos grátis para sempre.'
                 : 'Crie sua conta e tenha seus próprios dados de evolução.'}
           </p>
+
+          {mode === 'signup' && (
+            <div className="mt-5" data-testid="sexo-cadastro">
+              <p className="text-sm font-medium text-foreground-600">Você é</p>
+              <div className="mt-1.5 grid grid-cols-2 gap-2">
+                {([['M', 'Homem', 'ri-men-line'], ['F', 'Mulher', 'ri-women-line']] as const).map(([v, l, ic]) => (
+                  <button key={v} type="button" aria-pressed={sexo === v}
+                    onClick={() => { setSexo(v); guardarSexoCadastro(v); setError(null); }}
+                    className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold transition active:scale-95 ${sexo === v ? 'border-primary-300 bg-primary-500 text-background-50' : 'border-background-200 bg-background-50 text-foreground-700'}`}>
+                    <i className={ic}></i>{l}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           <button
             type="button"
