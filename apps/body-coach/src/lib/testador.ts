@@ -40,13 +40,20 @@ const hojeBR = (agora = Date.now()) => new Date(agora - 3 * 3600000).toISOString
 export function diasPlay(): string[] { try { const v = JSON.parse(ler(CHAVE_DIAS_PLAY) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } }
 
 // Uma vez por dia, quando aberto pelo app da Play: guarda o dia e avisa o servidor (que dá o bônus).
-export async function registrarDiaPlay(agora = Date.now()): Promise<DiaTestador | null> {
-  if (!abertoPelaPlay()) return null;
+// O AppShell chama em qualquer tela; o cartão do Início reaproveita o mesmo pedido. Sem rede, o dia não é marcado e tenta de novo.
+let pedidoDia: Promise<DiaTestador | null> | null = null;
+let diaPedido = '';
+export function registrarDiaPlay(agora = Date.now()): Promise<DiaTestador | null> {
+  if (!abertoPelaPlay()) return Promise.resolve(null);
   const hoje = hojeBR(agora);
-  const dias = diasPlay();
-  if (dias.includes(hoje)) return null;
-  gravar(CHAVE_DIAS_PLAY, JSON.stringify([...dias, hoje].slice(-60)));
-  try { return await chatApi<DiaTestador>({ acao: 'acesso_testador_dia' }); } catch { return null; }
+  if (pedidoDia && diaPedido === hoje) return pedidoDia;
+  if (diasPlay().includes(hoje)) return Promise.resolve(null);
+  diaPedido = hoje;
+  pedidoDia = chatApi<DiaTestador>({ acao: 'acesso_testador_dia' }).then((r) => {
+    gravar(CHAVE_DIAS_PLAY, JSON.stringify([...diasPlay(), hoje].slice(-60)));
+    return r;
+  }).catch(() => { pedidoDia = null; return null; });
+  return pedidoDia;
 }
 export interface DiaTestador { ok: boolean; dias: number; meta: number; bonus: boolean; jaTemBonus: boolean }
 

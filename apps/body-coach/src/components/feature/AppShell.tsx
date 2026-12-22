@@ -37,6 +37,8 @@ import { guardarUltimaTela, telaParaVoltar } from '@/lib/ultimaTela';
 import { nomeCompleto } from '@/lib/nome';
 import { useTemPersonal } from '@/lib/temPersonal';
 import { sexoGuardado } from '@/esculpir';
+import { avisar } from '@/lib/dialogo';
+import { TESTADOR, registrarDiaPlay } from '@/lib/testador';
 
 // Menu enxuto: só as telas principais. As outras (Respirar, Equipe, Exames, Anti-Doping...) ficam em Ferramentas.
 const navItems = [
@@ -428,6 +430,16 @@ function Shell() {
   // Entrou por um link de indicação: grava no perfil quem indicou (uma vez só, nunca a si mesmo).
   const { user, profile } = useAuth();
   const papelShell = usePapel(!!user);
+  // Aberto pelo app da Play: conta o dia de teste em qualquer tela e para qualquer papel (coach, aluno, sozinho).
+  useEffect(() => {
+    if (!user) return;
+    const contar = () => { if (document.visibilityState === 'visible') void registrarDiaPlay().then((r) => {
+      if (r?.bonus) void avisar(`Obrigado por testar! Você abriu o app ${r.dias} dias e ganhou mais ${TESTADOR.diasPremium} dias de Premium.`);
+    }); };
+    contar();
+    document.addEventListener('visibilitychange', contar); // o app costuma ficar aberto de um dia para o outro
+    return () => document.removeEventListener('visibilitychange', contar);
+  }, [user]);
   // Abertura e logo do topo na versão do sexo da pessoa (homem ou mulher esculpindo o corpo).
   useEffect(() => {
     const sx = String((profile?.onboarding as { sex?: string } | null | undefined)?.sex ?? profile?.gender ?? '');

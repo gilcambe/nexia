@@ -7,11 +7,14 @@ import App from './App.tsx'
 import ErroGeral from './components/feature/ErroGeral'
 import { DURACAO_ABERTURA_MS, mostrarAbertura } from './abertura'
 import { mostrarEsculpir } from './esculpir'
+import { abertoPelaPlay } from './lib/testador'
 import { aplicarMarca, marcaGuardada } from './lib/coach/profissionais'
 import { aplicarContraste, aplicarLetra } from './lib/letra'
 import { aplicarCor, aplicarTema } from './lib/tema'
 import { abrirVersaoNova, haVersaoNova } from './lib/atualizar'
 
+// guarda logo se abriu pelo app da Play: o sinal some quando o app se atualiza e recarrega sozinho
+abertoPelaPlay()
 // abre já com a cor do coach (a marca guardada da última vez), sem piscar o laranja padrão
 aplicarMarca(marcaGuardada())
 // e com o tamanho de letra escolhido no Perfil
