@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { avisar } from '@/lib/dialogo';
 import { TESTADOR, abertoPelaPlay, diasPlay, fecharBannerTestador, lembrarAbrirPelaPlay, mostrarBannerTestador, registrarDiaPlay } from '@/lib/testador';
 
 // Cartão do teste da Play Store (o Google só libera o app para todos com 12 testadores USANDO o app por 14 dias):
@@ -17,7 +16,6 @@ export default function ConviteTestador() {
     void registrarDiaPlay().then((r) => {
       if (!r) return;
       setDias(Math.max(diasPlay().length, r.dias));
-      if (r.bonus) void avisar(`Obrigado por testar! Você abriu o app ${r.dias} dias e ganhou mais ${TESTADOR.diasPremium} dias de Premium.`);
     });
   }, [play]);
 
