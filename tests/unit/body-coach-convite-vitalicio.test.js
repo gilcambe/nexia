@@ -22,6 +22,9 @@ function fakeDb() {
 test('convite vitalício: o dono cria convite vitalício e o usuário ganha acesso sem prazo', async () => {
   const db = fakeDb();
 
+  // Permissão: só o dono cria
+  assert.equal((await executar({ acao: 'cupom_convite', tipo: 'vitalicio' }, 'qualquer', db, {}))[0], 403);
+
   // Criar convite vitalício
   const [stCriar, rCriar] = await executar({ acao: 'cupom_convite', tipo: 'vitalicio' }, 'dono', db, { master: true });
   assert.equal(stCriar, 200);
@@ -51,6 +54,9 @@ test('convite vitalício: o dono cria convite vitalício e o usuário ganha aces
 
 test('presente vitalício: o dono presenteia vitalício existente ou pendente por e-mail', async () => {
   const db = fakeDb();
+
+  // Permissão: não admin não pode presentear
+  assert.equal((await executar({ acao: 'dono_presente', email: 'novo@teste.com', vitalicio: true }, 'qualquer', db, {}))[0], 403);
 
   // Presente vitalício para usuário que ainda não tem conta
   const [stPendente, rPendente] = await executar({ acao: 'dono_presente', email: 'novo@teste.com', vitalicio: true }, 'dono', db, { master: true });
