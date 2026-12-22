@@ -53,7 +53,7 @@ test('ferramentas: sessão Treinos por categoria; loja destacada na tela inicial
   assert.match(ler('apps/body-coach/src/pages/home/page.tsx'), /data-testid="home-loja"[^>]*bg-gradient-to-r/);
   const icone = ler('apps/body-coach/public/icon.svg');
   assert.equal(icone, ler('apps/body-coach/public/favicon.svg'));
-  assert.match(icone, /url\(#m\)/, 'figura feminina');
-  assert.match(icone, /url\(#h\)/, 'figura masculina');
+  // 21/12/2026: o dono trocou o ícone pelo atleta esculpido (mesma imagem da abertura).
+  assert.match(icone, /data:image\/webp;base64,/, 'atleta esculpido');
   assert.match(ler('afiliados/fotos-loja.js'), /'lojaCatalogo2\.ts'/);
 });
