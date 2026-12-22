@@ -81,7 +81,7 @@ export default function CardapioDoDia() {
                 <span className="whitespace-nowrap text-sm font-semibold text-foreground-900 alto:text-base">{r.nome}</span>
                 <span className="text-xs text-foreground-500">{horarios[r.nome] ?? r.horario}</span>
               </span>
-              {r.nome === proxima && <span className="shrink-0 rounded-full bg-primary-500 px-1.5 py-0.5 text-[10px] font-semibold text-white">próxima</span>}
+              {r.nome === proxima && <span className="shrink-0 rounded-full bg-primary-500 px-1.5 py-0.5 text-[11px] font-semibold text-white">próxima</span>}
               <span className="ml-auto whitespace-nowrap text-xs text-foreground-500 alto:text-sm">{kcal} kcal</span>
               <i className={`ri-arrow-${aberto ? 'up' : 'down'}-s-line text-foreground-400`}></i>
             </button>

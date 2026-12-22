@@ -191,7 +191,7 @@ export default function Ferramentas() {
                 <Link to={`/ferramentas/treinos-prontos?cat=${encodeURIComponent(c)}`} className="flex h-full flex-col items-center gap-0.5 rounded-xl border border-background-200 bg-background-50 px-1 py-2 text-center active:opacity-70">
                   <i className={`${ICONE_CATEGORIA[c] ?? 'ri-play-circle-line'} text-xl text-primary-600`}></i>
                   <span className="text-[12px] font-semibold leading-tight text-foreground-900">{c === 'Meus' ? 'Meus treinos' : c}</span>
-                  <span className="text-[10px] text-foreground-500">{c === 'Meus' ? 'monte o seu' : n ? `${n} treino${n > 1 ? 's' : ''}` : 'planos'}</span>
+                  <span className="text-[11px] text-foreground-500">{c === 'Meus' ? 'monte o seu' : n ? `${n} treino${n > 1 ? 's' : ''}` : 'planos'}</span>
                 </Link>
               </li>
             );

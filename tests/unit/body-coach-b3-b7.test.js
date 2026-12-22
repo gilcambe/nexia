@@ -40,7 +40,7 @@ test('B3: "Ver tudo" fica lembrado e a tela completa não perdeu nada', async ()
   assert.equal(m.verTudoGuardado(), false);
   const home = ler('pages/home/page.tsx');
   // Redesign (blueprint A1, 09/12/2026): herói + 3 atalhos + 1 aviso; o resto mudou para Ferramentas (nada some).
-  for (const n of ['TodayCard', 'DailyCheckIn', 'AvisoAnamnese', 'AvisoFotos']) assert.ok(home.includes(`<${n} />`), n);
+  for (const n of ['TodayCard', 'DailyCheckIn', 'AvisoAnamnese', 'AvisoFotos']) assert.ok(new RegExp(`<${n}[ /]`).test(home), n);
   assert.match(home, /data-testid="atalhos-hoje"/);
   assert.ok(home.includes('to="/profile"'));
   const ferr = ler('pages/ferramentas/page.tsx');

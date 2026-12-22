@@ -58,7 +58,7 @@ export function CalendarioAnoCard({ uid }: { uid: string | undefined }) {
               ))}
             </div>
           </div>
-          <div className="mt-2 flex items-center justify-end gap-1 text-[10px] text-foreground-500">menos {CORES.map((c) => <span key={c} className={`h-[10px] w-[10px] rounded-[3px] ${c}`} />)} mais</div>
+          <div className="mt-2 flex items-center justify-end gap-1 text-[11px] text-foreground-500">menos {CORES.map((c) => <span key={c} className={`h-[10px] w-[10px] rounded-[3px] ${c}`} />)} mais</div>
           {casa && <p className="mt-2 rounded-lg bg-background-100 px-3 py-2 text-sm text-foreground-800">{dataBR(casa.dia)}: {casa.treinos ? `${casa.treinos} treino(s), ${casa.minutos} min` : 'sem treino'}</p>}
         </>
       )}

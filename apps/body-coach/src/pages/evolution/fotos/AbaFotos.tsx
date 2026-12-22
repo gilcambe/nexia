@@ -143,7 +143,7 @@ export default function AbaFotos({
                 ) : (
                   <Silhueta pose={p.id} className="h-full w-full opacity-60" />
                 )}
-                <span className="absolute inset-x-1 top-1 truncate rounded-full bg-black/60 px-1.5 py-0.5 text-center text-[10px] font-semibold text-white">{p.label.replace('Lado ', '')}</span>
+                <span className="absolute inset-x-1 top-1 truncate rounded-full bg-black/60 px-1.5 py-0.5 text-center text-[11px] font-semibold text-white">{p.label.replace('Lado ', '')}</span>
               </div>
               <div className="mt-1 flex gap-1">
                 <button type="button" onClick={() => setCamera(p.id)} className="flex flex-1 items-center justify-center rounded-lg bg-primary-500 py-1.5 text-sm text-background-50 dark:text-foreground-950" aria-label={`${novas[p.id] ? 'Refazer' : 'Câmera'} ${p.label}`}>

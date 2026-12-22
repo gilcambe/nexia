@@ -43,7 +43,7 @@ export default function HabitosAluno({ uid, nome }: { uid: string; nome: string 
               {r.ultimos.map((d) => (
                 <div key={d.data} className="flex flex-1 flex-col items-center gap-0.5">
                   <div className="flex h-10 w-full items-end rounded bg-background-100"><div className="w-full rounded bg-primary-500" style={{ height: `${Math.round((d.feitos / max) * 100)}%` }}></div></div>
-                  <span className="text-[10px] text-foreground-500">{d.data.slice(8, 10)}</span>
+                  <span className="text-[11px] text-foreground-500">{d.data.slice(8, 10)}</span>
                 </div>
               ))}
             </div>

@@ -13,7 +13,7 @@ import { quantoCaiu, reais, useFotosLoja, type FotoLoja } from '@/lib/ferramenta
 
 // Botão Shopee sempre: link de afiliado quando o robô achou o produto, senão a busca da Shopee.
 function BotaoShopee({ link, nome, busca, grande }: { link?: string; nome: string; busca: string; grande?: boolean }) {
-  return <a href={linkShopee(busca, link)} target="_blank" rel="noreferrer sponsored" className={grande ? 'rounded-md bg-[#ee4d2d] py-1.5 text-center text-[11px] font-bold text-white' : 'shrink-0 rounded-md bg-[#ee4d2d] px-2 py-1 text-[10px] font-bold text-white'} aria-label={`Ver ${nome} na Shopee`}>Shopee</a>;
+  return <a href={linkShopee(busca, link)} target="_blank" rel="noreferrer sponsored" className={grande ? 'rounded-md bg-[#ee4d2d] py-1.5 text-center text-[11px] font-bold text-white' : 'shrink-0 rounded-md bg-[#ee4d2d] px-2 py-1 text-[11px] font-bold text-white'} aria-label={`Ver ${nome} na Shopee`}>Shopee</a>;
 }
 // Dono 14/12/2026: "sempre mostre a imagem". Foto real da Shopee; até o robô achar, a imagem da categoria (nunca fica só o link).
 function Miniatura({ src }: { src?: string }) {
@@ -28,8 +28,8 @@ function PrecoShopee({ f }: { f?: FotoLoja }) {
   return (
     <p className="mt-0.5 flex flex-wrap items-center gap-1 text-[11px] text-foreground-600" data-testid="loja-preco">
       <span>Shopee <b className="text-foreground-900">{reais(f.preco)}</b></span>
-      {caiu > 0 ? <span className="rounded bg-emerald-100 px-1 text-[10px] font-bold text-emerald-700" data-testid="loja-caiu">▼ caiu {caiu}%</span>
-        : f.desconto ? <span className="rounded bg-[#ee4d2d]/10 px-1 text-[10px] font-bold text-[#ee4d2d]">-{f.desconto}%</span> : null}
+      {caiu > 0 ? <span className="rounded bg-emerald-100 px-1 text-[11px] font-bold text-emerald-700" data-testid="loja-caiu">▼ caiu {caiu}%</span>
+        : f.desconto ? <span className="rounded bg-[#ee4d2d]/10 px-1 text-[11px] font-bold text-[#ee4d2d]">-{f.desconto}%</span> : null}
     </p>
   );
 }
@@ -40,7 +40,7 @@ function ImagemProduto({ p, foto }: { p: ProdutoLoja; foto?: string }) {
   return (
     <div className="mb-1.5 flex aspect-[4/3] w-full flex-col items-center justify-center gap-0.5 rounded-lg bg-gradient-to-br from-primary-50 via-primary-100 to-primary-200 text-primary-700" data-testid="loja-foto-categoria" aria-hidden="true">
       <i className={`${p.icone} text-3xl`}></i>
-      <span className="px-1 text-center text-[9px] font-semibold uppercase tracking-wide text-primary-600">{p.categoria}</span>
+      <span className="px-1 text-center text-[11px] font-semibold uppercase tracking-wide text-primary-600">{p.categoria}</span>
     </div>
   );
 }
@@ -64,8 +64,8 @@ function LinhaItem({ it }: { it: ItemKit }) {
       <Coracao it={it} />
       <Miniatura src={foto?.imagem} />
       <span className="min-w-0 flex-1 truncate text-xs font-medium text-foreground-900">{nome}</span>
-      <a href={linkAmazon(busca)} target="_blank" rel="noreferrer sponsored" className="shrink-0 rounded-md bg-[#ff9900] px-2 py-1 text-[10px] font-bold text-black" aria-label={`Ver ${nome} na Amazon`}>Amazon</a>
-      <a href={linkMercadoLivre(busca)} target="_blank" rel="noreferrer sponsored" className="shrink-0 rounded-md bg-[#ffe600] px-2 py-1 text-[10px] font-bold text-[#2d3277]" aria-label={`Ver ${nome} no Mercado Livre`}>M. Livre</a>
+      <a href={linkAmazon(busca)} target="_blank" rel="noreferrer sponsored" className="shrink-0 rounded-md bg-[#ff9900] px-2 py-1 text-[11px] font-bold text-black" aria-label={`Ver ${nome} na Amazon`}>Amazon</a>
+      <a href={linkMercadoLivre(busca)} target="_blank" rel="noreferrer sponsored" className="shrink-0 rounded-md bg-[#ffe600] px-2 py-1 text-[11px] font-bold text-[#2d3277]" aria-label={`Ver ${nome} no Mercado Livre`}>M. Livre</a>
       <BotaoShopee link={foto?.link} nome={nome} busca={busca} />
     </li>
   );
@@ -80,7 +80,7 @@ function DestaqueEpoca() {
     <section className="rounded-2xl bg-gradient-to-br from-primary-500 to-primary-700 p-3 text-white" data-testid="loja-destaque">
       <button type="button" onClick={() => setAberto((v) => !v)} aria-expanded={aberto} className="flex w-full items-center gap-2 text-left">
         <span className="text-3xl" aria-hidden>{d.emoji}</span>
-        <span className="min-w-0 flex-1"><span className="block font-heading text-base font-bold leading-tight">{d.titulo}</span><span className="block text-[11px] opacity-90">{d.sub}</span>{faltam !== null && <span className="mt-0.5 inline-block rounded-full bg-white/25 px-2 text-[10px] font-bold" data-testid="loja-contagem">{faltam === 0 ? 'É hoje!' : faltam === 1 ? 'Falta 1 dia' : `Faltam ${faltam} dias`}</span>}</span>
+        <span className="min-w-0 flex-1"><span className="block font-heading text-base font-bold leading-tight">{d.titulo}</span><span className="block text-[11px] opacity-90">{d.sub}</span>{faltam !== null && <span className="mt-0.5 inline-block rounded-full bg-white/25 px-2 text-[11px] font-bold" data-testid="loja-contagem">{faltam === 0 ? 'É hoje!' : faltam === 1 ? 'Falta 1 dia' : `Faltam ${faltam} dias`}</span>}</span>
         <span className="shrink-0 rounded-full bg-white px-3 py-1 text-xs font-bold text-primary-700">{aberto ? 'Fechar' : 'Ver ofertas'}</span>
       </button>
       {aberto && <ul className="mt-2 divide-y divide-white/20 rounded-xl bg-white p-2 dark:bg-background-50">{d.itens.map((it) => <LinhaItem key={it[0]} it={it} />)}</ul>}
@@ -95,7 +95,7 @@ function Kits() {
     <section data-testid="loja-kits">
       <div className="grid grid-cols-4 gap-1.5">
         {KITS.map((x) => (
-          <button key={x.id} type="button" onClick={() => setKit(x.id)} aria-pressed={kit === x.id} className={`flex flex-col items-center rounded-xl border px-1 py-1.5 text-[10px] font-semibold leading-tight ${kit === x.id ? 'border-primary-500 bg-primary-50 text-primary-700' : 'border-background-200 bg-background-50 text-foreground-600'}`}>
+          <button key={x.id} type="button" onClick={() => setKit(x.id)} aria-pressed={kit === x.id} className={`flex flex-col items-center rounded-xl border px-1 py-1.5 text-[11px] font-semibold leading-tight ${kit === x.id ? 'border-primary-500 bg-primary-50 text-primary-700' : 'border-background-200 bg-background-50 text-foreground-600'}`}>
             <span className="text-xl" aria-hidden>{x.emoji}</span>{x.titulo.replace(/^Kit /, '')}
           </button>
         ))}
@@ -114,12 +114,12 @@ function MaisLojas({ busca, nome }: { busca: string; nome: string }) {
   const [aberto, setAberto] = useState(false);
   return (
     <div className="pt-1">
-      <button type="button" onClick={() => setAberto((v) => !v)} aria-expanded={aberto} className="w-full text-center text-[10px] font-semibold text-primary-700" data-testid="loja-mais-lojas">
+      <button type="button" onClick={() => setAberto((v) => !v)} aria-expanded={aberto} className="w-full text-center text-[11px] font-semibold text-primary-700" data-testid="loja-mais-lojas">
         {aberto ? 'Menos lojas' : `+${OUTRAS_LOJAS.length} lojas`}
       </button>
       {aberto && (
         <div className="mt-1 grid grid-cols-2 gap-1">
-          {OUTRAS_LOJAS.map((l) => <a key={l.nome} href={l.link(busca)} target="_blank" rel="noreferrer" className="rounded-md border border-background-200 py-1 text-center text-[10px] font-semibold text-foreground-700" aria-label={`Ver ${nome}: ${l.nome}`}>{l.nome}</a>)}
+          {OUTRAS_LOJAS.map((l) => <a key={l.nome} href={l.link(busca)} target="_blank" rel="noreferrer" className="rounded-md border border-background-200 py-1 text-center text-[11px] font-semibold text-foreground-700" aria-label={`Ver ${nome}: ${l.nome}`}>{l.nome}</a>)}
         </div>
       )}
     </div>
@@ -159,8 +159,8 @@ function SalvosECoach() {
         <h2 className="font-heading text-sm font-bold text-foreground-950">⭐ Indicados por {coach.nome || 'seu coach'}</h2>
         <ul className="mt-1 divide-y divide-accent-200">{coach.produtos.map((p) => (
           <li key={p.nome + p.link} className="flex items-center gap-2 py-1">
-            <span className="min-w-0 flex-1 text-xs font-medium text-foreground-900">{p.nome}{p.porque && <span className="block truncate text-[10px] text-foreground-500">{p.porque}</span>}</span>
-            <a href={p.link} target="_blank" rel="noopener noreferrer sponsored" className="shrink-0 rounded-md bg-accent-600 px-2 py-1 text-[10px] font-bold text-white">Ver</a>
+            <span className="min-w-0 flex-1 text-xs font-medium text-foreground-900">{p.nome}{p.porque && <span className="block truncate text-[11px] text-foreground-500">{p.porque}</span>}</span>
+            <a href={p.link} target="_blank" rel="noopener noreferrer sponsored" className="shrink-0 rounded-md bg-accent-600 px-2 py-1 text-[11px] font-bold text-white">Ver</a>
           </li>))}</ul>
       </section>
     )}
@@ -176,9 +176,9 @@ function SalvosECoach() {
         <ul className="mt-1 divide-y divide-background-200">{salvos.map((it) => (
           <li key={it[1]} className="flex items-center gap-2 py-1">
             <Miniatura src={fotos[it[1]]?.imagem} />
-            <span className="min-w-0 flex-1 truncate text-xs font-medium text-foreground-900">{it[0]}{quantoCaiu(fotos[it[1]]) > 0 && <span className="block text-[10px] font-bold text-emerald-700">▼ caiu {quantoCaiu(fotos[it[1]])}% · {reais(fotos[it[1]]!.preco!)}</span>}</span>
-            <a href={linkAmazon(it[1])} target="_blank" rel="noreferrer sponsored" className="shrink-0 rounded-md bg-[#ff9900] px-2 py-1 text-[10px] font-bold text-black">Amazon</a>
-            <a href={linkMercadoLivre(it[1])} target="_blank" rel="noreferrer sponsored" className="shrink-0 rounded-md bg-[#ffe600] px-2 py-1 text-[10px] font-bold text-[#2d3277]">M. Livre</a>
+            <span className="min-w-0 flex-1 truncate text-xs font-medium text-foreground-900">{it[0]}{quantoCaiu(fotos[it[1]]) > 0 && <span className="block text-[11px] font-bold text-emerald-700">▼ caiu {quantoCaiu(fotos[it[1]])}% · {reais(fotos[it[1]]!.preco!)}</span>}</span>
+            <a href={linkAmazon(it[1])} target="_blank" rel="noreferrer sponsored" className="shrink-0 rounded-md bg-[#ff9900] px-2 py-1 text-[11px] font-bold text-black">Amazon</a>
+            <a href={linkMercadoLivre(it[1])} target="_blank" rel="noreferrer sponsored" className="shrink-0 rounded-md bg-[#ffe600] px-2 py-1 text-[11px] font-bold text-[#2d3277]">M. Livre</a>
             <BotaoShopee link={fotos[it[1]]?.link} nome={it[0]} busca={it[1]} />
             <button type="button" onClick={() => tirarSalvo(it[1])} aria-label={`Tirar ${it[0]}`} className="shrink-0 text-foreground-400"><i className="ri-close-line"></i></button>
           </li>))}</ul>
@@ -196,7 +196,7 @@ function Patrocinado() {
   if (!p) return null;
   return (
     <a href={p.link} target="_blank" rel="noopener noreferrer sponsored" data-testid="loja-patrocinado" className="block rounded-2xl border border-amber-300 bg-amber-50 p-3">
-      <span className="text-[10px] font-bold uppercase tracking-wide text-amber-700">Patrocinado · {p.marca}</span>
+      <span className="text-[11px] font-bold uppercase tracking-wide text-amber-700">Patrocinado · {p.marca}</span>
       {p.texto && <span className="mt-0.5 block text-sm font-semibold text-foreground-900">{p.texto}</span>}
       <span className="mt-1 inline-block text-xs font-semibold text-amber-800 underline">Ver oferta</span>
     </a>
@@ -279,7 +279,7 @@ export default function Loja() {
       </>)}
 
       {/* Aviso de parceria: exigido pela Amazon Associados e pelo Mercado Livre Afiliados (sem ele a conta é encerrada). Fica curto, no rodapé. */}
-      <p className="mt-auto text-[10px] leading-snug text-foreground-400">Como associado da Amazon e do Mercado Livre, recebemos por compras qualificadas. Suplementos: confira com seu nutricionista.</p>
+      <p className="mt-auto text-[11px] leading-snug text-foreground-400">Como associado da Amazon e do Mercado Livre, recebemos por compras qualificadas. Suplementos: confira com seu nutricionista.</p>
     </div>
   );
 }

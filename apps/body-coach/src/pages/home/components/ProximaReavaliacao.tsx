@@ -18,7 +18,7 @@ export default function ProximaReavaliacao() {
   return (
     <Link to="/profile" className="flex items-center gap-3 rounded-2xl border border-accent-300 bg-accent-50 px-3 py-2.5" data-testid="proxima-reavaliacao">
       <span className="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-xl bg-accent-500 text-background-50">
-        <span className="text-lg font-bold leading-none">{d}</span><span className="text-[9px] font-semibold uppercase">{d === 1 ? 'dia' : 'dias'}</span>
+        <span className="text-lg font-bold leading-none">{d}</span><span className="text-[11px] font-semibold uppercase">{d === 1 ? 'dia' : 'dias'}</span>
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-semibold text-foreground-950">{d === 0 ? 'Reavaliação hoje' : d === 1 ? 'Reavaliação amanhã' : `Reavaliação em ${d} dias`}</span>

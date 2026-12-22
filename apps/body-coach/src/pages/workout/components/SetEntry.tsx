@@ -85,7 +85,9 @@ export default function SetEntry({
   const base = ultima ?? sugestao ?? null;
   const pesoUsado = weight !== '' ? weight : base ? String(base.weight) : '';
   const repsUsadas = reps !== '' ? reps : String(base?.reps ?? (tempo ? 30 : topoAlvo));
-  const canSubmit = (tempo || pesoUsado !== '') && repsUsadas !== '';
+  // Sem carga digitada também registra (peso do corpo, ou quem ainda não sabe a carga): vale 0 kg.
+  const semCarga = !tempo && !(Number(pesoUsado) > 0);
+  const canSubmit = repsUsadas !== '';
   // Um toque só por série: toques repetidos em menos de 2 s não registram de novo.
   const ultimoToque = useRef(0);
   const enviar = (s: NewSet) => { if (Date.now() - ultimoToque.current < 2000) return; ultimoToque.current = Date.now(); onSubmit(s); };
@@ -150,6 +152,7 @@ export default function SetEntry({
             </span>
           </label>
         </div>
+        {!base && weight === '' && <p className="mt-2 text-xs text-foreground-600" data-testid="dica-carga">Não sabe a carga? Comece leve: um peso que dê para fazer {topoAlvo} e ainda sobrem 2 ou 3. Se for só com o corpo, deixe vazio.</p>}
         {!ajustes && tecnicaInicial && tecnica !== 'normal' && <p className="mt-2 inline-flex items-center gap-1 rounded-full bg-secondary-100 px-2.5 py-1 text-xs font-semibold text-secondary-800" data-testid="tecnica-do-coach"><i className="ri-flashlight-line"></i>Coach pediu: {TECNICAS.find((t) => t.id === tecnica)?.nome} nesta série</p>}
         {ajustes && <div className="mt-2 flex flex-wrap items-center gap-1.5" data-testid="ajustes-serie">
           <button type="button" onClick={() => mudarModo({ ...modo, porLado: !modo.porLado })} aria-pressed={modo.porLado} data-testid="carga-lado" className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${modo.porLado ? 'border-primary-500 bg-primary-100 text-primary-800' : 'border-background-300 text-foreground-600'}`}>{modo.porLado ? 'Carga de cada lado' : 'Carga total'}</button>
@@ -189,7 +192,7 @@ export default function SetEntry({
             data-testid="registrar-serie"
           >
             <i className="ri-check-line text-xl"></i>
-            <span className="truncate">{canSubmit ? (tempo ? `Registrar ${repsUsadas} s` : `Registrar ${pesoUsado} × ${repsUsadas}`) : 'Digite a carga'}</span>
+            <span className="truncate">{tempo ? `Registrar ${repsUsadas} s` : semCarga ? `Sem peso × ${repsUsadas}` : `Registrar ${pesoUsado} × ${repsUsadas}`}</span>
           </button>
           {acaoAoLado}
         </div>

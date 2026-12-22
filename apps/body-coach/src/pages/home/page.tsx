@@ -94,7 +94,7 @@ export default function Home() {
         <ol className="grid grid-cols-7 gap-1">
           {semana.map((d) => (
             <li key={d.num} className="flex flex-col items-center gap-0.5">
-              <span className="text-[10px] font-semibold text-foreground-400">{d.letra}</span>
+              <span className="text-[11px] font-semibold text-foreground-400">{d.letra}</span>
               <span className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${d.feito ? 'bg-emerald-500 text-white' : d.hoje ? 'border-2 border-primary-500 text-primary-700' : d.futuro ? 'text-foreground-400' : 'bg-background-100 text-foreground-500'}`} aria-label={`${d.num}${d.feito ? ', treinou' : ''}${d.hoje ? ', hoje' : ''}`}>
                 {d.feito ? <i className="ri-check-line text-sm"></i> : d.num}
               </span>
@@ -103,7 +103,7 @@ export default function Home() {
         </ol>
       </section>
 
-      <TodayCard />
+      <TodayCard treinouHoje={semana.some((d) => d.hoje && d.feito)} />
 
       <div className="grid grid-cols-3 gap-2" data-testid="atalhos-hoje">
         <Link to="/nutrition" className={tile}>
