@@ -24,7 +24,7 @@ const INCENTIVOS = ['Boa! Mandou bem.', 'Isso aí, série no bolso.', 'Excelente
 
 export function feedbackAposSerie(x: FeedbackSerieInput): FeedbackSerie {
   const titulo = x.recorde ? 'Recorde pessoal!' : INCENTIVOS[(x.serie + x.reps) % INCENTIVOS.length];
-  const feito = x.porTempo ? `${x.reps} s` : `${String(x.carga).replace('.', ',')} kg × ${x.reps}`;
+  const feito = x.porTempo ? `${x.reps} s` : x.carga > 0 ? `${String(x.carga).replace('.', ',')} kg × ${x.reps}` : `${x.reps} repetições`;
   const tecnica = rotuloTecnica(x.tecnica);
   const restam = Math.max(0, x.totalSeries - x.serie);
   const falta = restam > 0 ? `Falta${restam > 1 ? 'm' : ''} ${restam} ${restam > 1 ? 'séries' : 'série'}.` : 'Última série deste exercício.';

@@ -58,7 +58,7 @@ export default function Financeiro() {
         <div className="mt-1 h-24" data-testid="fin-grafico">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={dados} margin={{ top: 4, right: 4, bottom: 0, left: 4 }}>
-              <XAxis dataKey="nome" tick={{ fontSize: 10 }} interval={0} tickLine={false} axisLine={false} />
+              <XAxis dataKey="nome" tick={{ fontSize: 11 }} interval={0} tickLine={false} axisLine={false} />
               <Tooltip formatter={(v) => reais(Number(v))} />
               <Bar dataKey="Mensalidades" stackId="a" fill="#e8622c" radius={[0, 0, 0, 0]} />
               <Bar dataKey="Programas" stackId="a" fill="#16a34a" radius={[4, 4, 0, 0]} />

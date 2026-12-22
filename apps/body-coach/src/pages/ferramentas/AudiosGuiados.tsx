@@ -67,7 +67,7 @@ export default function AudiosGuiados() {
             <button key={e.id} type="button" data-testid="estilo-voz" aria-pressed={estilo === e.id}
               onClick={() => { definirEstiloVoz(e.id); setEstilo(e.id); falar(e.exemplo, true); }}
               className={`rounded-xl border px-2 py-2 text-xs font-semibold ${estilo === e.id ? 'border-primary-500 bg-primary-500 text-white' : 'border-background-200 text-foreground-700'}`}>
-              {e.nome}<span className="block text-[10px] font-normal opacity-80">{e.desc}</span>
+              {e.nome}<span className="block text-[11px] font-normal opacity-80">{e.desc}</span>
             </button>
           ))}
         </div>

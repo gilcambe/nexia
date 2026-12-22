@@ -231,6 +231,8 @@ function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSes
   const [startedAt] = useState(() => inicial?.startedAt ?? new Date().toISOString());
   // Começa direto no 1º exercício (dono, 24/11/2026: 3 telas até treinar era demais). A tela "Pronto para começar?" só volta num treino antigo salvo nela.
   const [phase, setPhase] = useState<Phase>(() => (inicial?.phase as Phase | undefined) ?? 'EXERCISE_ACTIVE');
+  // Cada etapa (resumo, parabéns) começa do topo; antes abria no meio da página.
+  useEffect(() => { window.scrollTo(0, 0); }, [phase]);
   const [ficouNoCelular, setFicouNoCelular] = useState(false);
   const [esforco, setEsforco] = useState(0); // 1 a 5, opcional
   const [comentario, setComentario] = useState('');
@@ -668,7 +670,7 @@ function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSes
               onClick={() => { zerarSessaoFC(); if (bloqueadoLigado()) void ligarBloqueado().then(setBloqueado); setPhase('EXERCISE_ACTIVE'); }}
               className="mt-6 w-full rounded-xl bg-primary-500 px-6 py-3 text-sm font-semibold text-background-50 transition hover:bg-primary-600"
             >
-              INICIAR TREINO
+              Iniciar treino
             </button>
             {/* Sem tempo hoje: mesmo treino, só o principal (4 exercícios, 2 séries, bi-sets). */}
             {!session.title.endsWith('(expresso)') && session.exercises.length > 4 && (
@@ -695,7 +697,7 @@ function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSes
               onClick={() => setPhase('EXERCISE_ACTIVE')}
               className="mt-6 w-full rounded-xl bg-primary-500 px-6 py-3 text-sm font-semibold text-background-50 transition hover:bg-primary-600"
             >
-              COMEÇAR EXERCÍCIOS
+              Começar exercícios
             </button>
           </div>
         )}
@@ -747,7 +749,7 @@ function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSes
                         Série
                       </span>
                       <span className="text-right text-base font-semibold text-foreground-950">
-                        {s.porTempo ? `${s.reps} s` : <>{s.weight}{s.porLado || exercise.weightUnit === 'kg/lado' ? ' kg cada lado' : ' kg'} × {s.reps}{s.unilateral ? ' (unilateral)' : ''}</>}
+                        {s.porTempo ? `${s.reps} s` : <>{s.weight > 0 ? <>{s.weight}{s.porLado || exercise.weightUnit === 'kg/lado' ? ' kg cada lado' : ' kg'}</> : 'Sem peso'} × {s.reps}{s.unilateral ? ' (unilateral)' : ''}</>}
                         <span className="ml-2 text-sm font-normal text-foreground-500">{s.porTempo || s.rir == null ? '' : s.falha ? 'falha' : `RIR ${s.rir}`}</span>
                         {s.tecnica && <span className="ml-1 rounded-full bg-secondary-100 px-1.5 py-0.5 text-[11px] font-semibold text-secondary-800">{rotuloTecnica(s.tecnica)}</span>}
                         {s.nota && <span className="block text-sm font-normal text-primary-700"><i className="ri-sticky-note-line mr-0.5"></i>{s.nota}</span>}
@@ -1009,7 +1011,7 @@ function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSes
                 return (
                   <div key={e.id} className="flex items-center justify-between rounded-lg bg-background-100/70 px-4 py-2.5">
                     <span className="text-sm font-medium text-foreground-800">{e.name}</span>
-                    <span className="text-sm text-foreground-500">{sets.length} séries</span>
+                    <span className="text-sm text-foreground-500">{sets.length} {sets.length === 1 ? 'série' : 'séries'}</span>
                   </div>
                 );
               })}
@@ -1022,13 +1024,13 @@ function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSes
                 onClick={() => setPhase('CARDIO')}
                 className="flex-1 rounded-xl bg-primary-500 px-6 py-3 text-sm font-semibold text-background-50 transition hover:bg-primary-600"
               >
-                SIM, FAZER CARDIO
+                Sim, fazer cardio
               </button>
               <button
                 onClick={() => { setCardioDone(true); setPhase('SESSION_REVIEW'); }}
                 className="flex-1 rounded-xl border border-background-200 bg-background-50 px-6 py-3 text-sm font-medium text-foreground-700 transition hover:bg-background-100"
               >
-                PULAR CARDIO
+                Pular cardio
               </button>
             </div>
           </div>
@@ -1071,7 +1073,7 @@ function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSes
             return {
               name: e.name,
               recorde: antes.length > 0 && ehRecorde(antes, melhores[e.name]),
-              detail: `${maxWeight}${e.weightUnit === 'kg/lado' ? ' kg/lado' : ' kg'} · ${totalReps} reps totais`
+              detail: `${maxWeight > 0 ? `${maxWeight}${e.weightUnit === 'kg/lado' ? ' kg/lado' : ' kg'}` : 'sem peso'} · ${totalReps} reps totais`
             };
           }).filter(Boolean);
 
@@ -1207,7 +1209,7 @@ function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSes
                 onClick={handleFinishSession}
                 className="mt-5 w-full rounded-xl bg-primary-500 px-6 py-3 text-sm font-semibold text-background-50 transition hover:bg-primary-600"
               >
-                FINALIZAR SESSÃO
+              Finalizar treino
               </button>
             </div>
           );
@@ -1246,7 +1248,7 @@ function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSes
               onClick={() => navigate('/')}
               className="mt-6 rounded-xl bg-primary-500 px-6 py-3 text-sm font-semibold text-background-50 transition hover:bg-primary-600"
             >
-              VOLTAR PARA O HOJE
+              Voltar para Hoje
             </button>
           </div>
         )}

@@ -9,7 +9,8 @@ import { gravarOuGuardar } from '@/lib/pendentes';
 import { lerAndamento, seriesFeitas } from '@/lib/treinoAndamento';
 import { usePapel } from '@/lib/usePapel';
 
-export default function TodayCard() {
+// treinouHoje: o treino do dia já foi feito; o cartão mostra o próximo, sem mandar treinar de novo (22/12/2026).
+export default function TodayCard({ treinouHoje = false }: { treinouHoje?: boolean }) {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [profile, setProfile] = useState<{ onboarding?: Record<string, unknown>; ficha?: Partial<Ficha>; mobility?: string[]; ficha_coach?: unknown; ficha_coach_dia?: number } | null>(null);
@@ -57,7 +58,7 @@ export default function TodayCard() {
 
   const title = andamento ? andamento.session.title : sessaoCoach ? sessaoCoach.title : dia ? dia.titulo : 'Treino de hoje';
   const subtitle = andamento
-    ? `Em andamento · ${seriesFeitas(andamento)} séries feitas`
+    ? `Em andamento · ${seriesFeitas(andamento)} ${seriesFeitas(andamento) === 1 ? 'série feita' : 'séries feitas'}`
     : sessaoCoach && fc
       ? `${sessaoCoach.exercises.length} exercícios · ~${sessaoCoach.estimatedMinutes} min`
       : treino && ficha
@@ -66,7 +67,8 @@ export default function TodayCard() {
 
   const nomesExercicios = (andamento ? andamento.session.exercises : sessaoCoach ? sessaoCoach.exercises : treino ? treino.sessao.exercises : []).map((e) => e.name);
   // Rótulo do herói: deixa claro de quem é o treino (a ficha do coach vem antes da do app).
-  const rotulo = andamento ? 'Treino em andamento' : sessaoCoach && fc ? `Treino de hoje · Ficha ${fc.coach ? `de ${fc.coach}` : 'do coach'}` : 'Treino de hoje · Plano do app';
+  const feito = treinouHoje && !andamento;
+  const rotulo = andamento ? 'Treino em andamento' : feito ? 'Treino de hoje feito ✓ · Próximo treino' : sessaoCoach && fc ? `Treino de hoje · Ficha ${fc.coach ? `de ${fc.coach}` : 'do coach'}` : 'Treino de hoje · Plano do app';
   const semFichaDoCoach = papel === 'aluno' && !fc && !andamento;
   // Sem treino nenhum ainda: o botão já leva ao questionário (antes passava por uma tela que só pedia ele).
   const semTreino = !andamento && !(sessaoCoach && fc) && !(treino && ficha);
@@ -94,7 +96,7 @@ export default function TodayCard() {
         className="relative mt-2.5 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#ffffff] py-3 text-base font-extrabold text-[#c2410c] shadow-lg transition active:scale-[0.98]"
       >
         <i className={semTreino ? 'ri-magic-line text-lg' : 'ri-play-fill text-lg'}></i>
-        {andamento ? 'Continuar treino' : semTreino ? 'Montar meu treino (1 min)' : 'Iniciar treino'}
+        {andamento ? 'Continuar treino' : semTreino ? 'Montar meu treino (1 min)' : feito ? 'Treinar de novo hoje' : 'Iniciar treino'}
       </button>
 
       {opcoes.length > 1 && !andamento && (

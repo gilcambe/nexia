@@ -271,8 +271,8 @@ export default function RegisterProgress({
           {successMsg && dicaBalanca && (
             <div className="flex items-center gap-2 rounded-lg border border-background-200 bg-background-50 px-3 py-2" data-testid="dica-balanca">
               <span className="min-w-0 flex-1 text-xs text-foreground-700">⚖️ Quer saber também sua gordura e músculo? Uma balança de bioimpedância mede em casa.</span>
-              <a href={linkAmazon('balanca bioimpedancia bluetooth')} target="_blank" rel="noreferrer sponsored" className="shrink-0 rounded-md bg-[#ff9900] px-2 py-1 text-[10px] font-bold text-black">Amazon</a>
-              <a href={linkMercadoLivre('balanca bioimpedancia bluetooth')} target="_blank" rel="noreferrer sponsored" className="shrink-0 rounded-md bg-[#ffe600] px-2 py-1 text-[10px] font-bold text-[#2d3277]">M. Livre</a>
+              <a href={linkAmazon('balanca bioimpedancia bluetooth')} target="_blank" rel="noreferrer sponsored" className="shrink-0 rounded-md bg-[#ff9900] px-2 py-1 text-[11px] font-bold text-black">Amazon</a>
+              <a href={linkMercadoLivre('balanca bioimpedancia bluetooth')} target="_blank" rel="noreferrer sponsored" className="shrink-0 rounded-md bg-[#ffe600] px-2 py-1 text-[11px] font-bold text-[#2d3277]">M. Livre</a>
               <button type="button" onClick={() => setDicaBalanca(false)} aria-label="Fechar dica" className="shrink-0 text-foreground-400"><i className="ri-close-line"></i></button>
             </div>
           )}

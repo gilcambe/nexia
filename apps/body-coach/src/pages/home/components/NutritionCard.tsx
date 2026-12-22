@@ -43,7 +43,7 @@ export default function NutritionCard({ simples = false }: { simples?: boolean }
       <div className={`grid gap-2 ${simples ? 'grid-cols-2 gap-x-4' : 'grid-cols-4'}`}>
         {macroList.map((m) => (
           <div key={m.key} className="min-w-0">
-            <p className="truncate text-[10px] text-foreground-500">{m.key}</p>
+            <p className="truncate text-[11px] text-foreground-500">{m.key}</p>
             <p className="truncate text-xs font-semibold text-foreground-900">
               {m.current.toLocaleString('pt-BR')}<span className="font-normal text-foreground-400">/{m.target.toLocaleString('pt-BR')}</span>
             </p>

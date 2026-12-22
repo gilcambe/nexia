@@ -93,7 +93,7 @@ export default function Chat() {
       const pedido = comParam ? r.contatos.find((c) => c.uid === comParam) : undefined;
       if (pedido) setAberto((a) => a ?? pedido);
       if (pedido && textoParam) setTexto((t) => t || textoParam.slice(0, 1500));
-      if (r.papel === 'aluno' && r.contatos[0]) setAberto((a) => a ?? r.contatos[0]);
+      if (r.contatos[0] && (r.papel === 'aluno' || r.contatos.length === 1)) setAberto((a) => a ?? r.contatos[0]);
       if (r.papel === 'aluno' && r.contatos[0] && textoParam) setTexto((t) => t || textoParam.slice(0, 1500));
     } catch (e) {
       const m = (e as Error).message;

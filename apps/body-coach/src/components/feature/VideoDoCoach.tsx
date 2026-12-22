@@ -21,7 +21,7 @@ function DemoPadrao({ id, nome, className, yt }: { id: string; nome: string; cla
     return (
       <div className={`relative overflow-hidden bg-black ${className}`}>
         <video src={livre} autoPlay muted loop playsInline className="h-full w-full object-contain" aria-label={`Demonstração: ${nome}`} data-testid="demo-livre" />
-        <span className="pointer-events-none absolute bottom-1 right-2 text-[10px] text-white/70">{CREDITO_VIDEOS_LIVRES}</span>
+        <span className="pointer-events-none absolute bottom-1 right-2 text-[11px] text-white/70">{CREDITO_VIDEOS_LIVRES}</span>
       </div>
     );
   }
@@ -183,7 +183,7 @@ export default function VideoDoCoach({ id, nome, className = '', gravar = true }
                 <button key={s.id} type="button" onClick={() => void usarSugestao(s)} className="overflow-hidden rounded-lg border border-background-200 text-left" data-testid="demo-robo-opcao">
                   <img src={s.thumb} alt="" loading="lazy" className="aspect-video w-full object-cover" />
                   <span className="line-clamp-2 px-1.5 pt-1 text-[11px] text-foreground-800">{s.titulo}</span>
-                  <span className="block px-1.5 pb-1 text-[10px] font-semibold text-primary-600">Usar este</span>
+                  <span className="block px-1.5 pb-1 text-[11px] font-semibold text-primary-600">Usar este</span>
                 </button>
               ))}
             </div>
