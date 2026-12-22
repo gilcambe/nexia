@@ -7,7 +7,7 @@ function Celular({ titulo, children }: { titulo: string; children: ReactNode }) 
   return (
     <figure className="w-[200px] shrink-0 snap-center">
       <div className="rounded-[28px] border-[6px] border-stone-700 bg-stone-700 shadow-xl">
-        <div className="h-[340px] overflow-hidden rounded-[22px] bg-white p-3 text-[#1c1917]">
+        <div className="h-[340px] overflow-hidden rounded-[22px] bg-[#ffffff] p-3 text-[#1c1917]">
           <div className="mx-auto mb-3 h-1.5 w-14 rounded-full bg-stone-200" />
           {children}
         </div>
