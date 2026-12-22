@@ -9,6 +9,7 @@ import { diasPorSemana, fichaDoPerfil, treinoDaFicha } from '@/lib/ficha';
 import { papelGuardado } from '@/lib/papelCoach';
 import EscolherPapel from './EscolherPapel';
 import { nomeCompleto } from '@/lib/nome';
+import { sexoDoCadastro } from '@/lib/sexoCadastro';
 
 // Primeiro acesso guiado (~30 s): 3 telas curtas e o aluno sai com treino e dieta prontos.
 // 23/11/2026: eram 5 telas e ~18 perguntas e muita gente desistia aqui. O resto (tempo, foco, modalidades,
@@ -92,7 +93,7 @@ export default function Onboarding() {
     setForm((f) => ({
       ...f,
       ...(antigos.length ? { goals: antigos } : {}),
-      ...(!ob.sex && /^f/i.test(String(profile.gender ?? '')) ? { sex: 'F' } : !ob.sex && /^m/i.test(String(profile.gender ?? '')) ? { sex: 'M' } : {}),
+      ...(!ob.sex && /^f/i.test(String(profile.gender ?? '')) ? { sex: 'F' } : !ob.sex && /^m/i.test(String(profile.gender ?? '')) ? { sex: 'M' } : !ob.sex && sexoDoCadastro() ? { sex: sexoDoCadastro() } : {}),
       ...Object.fromEntries(Object.entries(ob).filter(([, v]) => v !== undefined && v !== '')),
       ...(!ob.name && (profile.full_name || user?.user_metadata?.full_name) ? { name: (profile.full_name || user?.user_metadata?.full_name) as string } : {}),
     }));

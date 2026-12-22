@@ -18,3 +18,12 @@ test('abertura esculpindo: main chama e respeita reduzir movimento', () => {
   assert.match(esc, /prefers-reduced-motion/);
   assert.match(esc, /data-logo-alvo/);
 });
+
+test('cadastro pergunta Homem/Mulher e guarda para a abertura', () => {
+  const auth = readFileSync(`${base}src/pages/auth/page.tsx`, 'utf8');
+  assert.match(auth, /data-testid="sexo-cadastro"/);
+  assert.match(auth, /Escolha Homem ou Mulher/);
+  const lib = readFileSync(`${base}src/lib/sexoCadastro.ts`, 'utf8');
+  assert.match(lib, /bc_sexo'/);
+  assert.match(readFileSync(`${base}src/pages/onboarding/page.tsx`, 'utf8'), /sexoDoCadastro\(\)/);
+});
