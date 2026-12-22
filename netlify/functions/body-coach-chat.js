@@ -929,6 +929,7 @@ exports.handler = async (event) => {
   if (method !== 'POST') return resposta(event, 405, { error: 'Method Not Allowed' });
   let body;
   try { body = JSON.parse(event.body || '{}'); } catch { return resposta(event, 400, { error: 'Pedido inválido.' }); }
+  if (body && typeof body === 'object' && body.action && !body.acao) body.acao = body.action;
   // Link público de avaliação: o único pedido sem login (o token aleatório é a chave, e vence sozinho).
   // Loja pública do coach (vitrine dos programas): sem login, só dados públicos.
   if (body && body.acao === 'loja_ver') {

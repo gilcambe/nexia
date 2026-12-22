@@ -31,10 +31,10 @@ export default function Ferramentas({ cupons, fazer }: { cupons: Cupom[]; fazer:
     setStatusPresente(null);
     try {
       if (dias === 0) {
-        await fazer({ acao: 'dono_isentar_email', email: email.trim(), isento: true }, `Isenção vitalícia aplicada para ${email.trim()}.`);
+        await fazer({ acao: 'dono_isentar_email', action: 'dono_isentar_email', email: email.trim(), isento: true }, `Isenção vitalícia aplicada para ${email.trim()}.`);
         setStatusPresente({ dia: 0, tipo: 'ok', texto: 'Isenção vitalícia enviada com sucesso!' });
       } else {
-        await fazer({ acao: 'dono_presente', email: email.trim(), dias }, `Presente de ${dias} dias enviado para ${email.trim()}.`);
+        await fazer({ acao: 'dono_presente', action: 'dono_presente', email: email.trim(), dias }, `Presente de ${dias} dias enviado para ${email.trim()}.`);
         setStatusPresente({ dia: dias, tipo: 'ok', texto: `Presente de ${dias} dias enviado com sucesso!` });
       }
     } catch (err: unknown) {
@@ -49,7 +49,7 @@ export default function Ferramentas({ cupons, fazer }: { cupons: Cupom[]; fazer:
     setCriandoConvite(true);
     setStatusConvite(null);
     try {
-      await fazer({ acao: 'cupom_convite', dias: 0 }, 'Convite vitalício criado com sucesso.');
+      await fazer({ acao: 'cupom_convite', action: 'cupom_convite', dias: 0, tipo: 'dias', valor: 0 }, 'Convite vitalício criado com sucesso.');
       setStatusConvite({ tipo: 'ok', texto: 'Convite vitalício criado com sucesso!' });
     } catch (err: unknown) {
       const msgErro = err instanceof Error ? err.message : 'Erro ao criar convite';
@@ -95,6 +95,7 @@ export default function Ferramentas({ cupons, fazer }: { cupons: Cupom[]; fazer:
               </button>
               {statusPresente?.dia === d && (
                 <div
+                  role="status"
                   className={`flex items-center gap-1.5 text-sm font-medium ${
                     statusPresente.tipo === 'ok' ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'
                   }`}
@@ -107,6 +108,7 @@ export default function Ferramentas({ cupons, fazer }: { cupons: Cupom[]; fazer:
           ))}
           {statusPresente && statusPresente.dia === undefined && (
             <div
+              role="status"
               className={`flex items-center gap-1.5 text-sm font-medium ${
                 statusPresente.tipo === 'ok' ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'
               }`}
@@ -137,6 +139,7 @@ export default function Ferramentas({ cupons, fazer }: { cupons: Cupom[]; fazer:
           </button>
           {statusConvite && (
             <div
+              role="status"
               className={`flex items-center gap-1.5 text-sm font-medium ${
                 statusConvite.tipo === 'ok' ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'
               }`}

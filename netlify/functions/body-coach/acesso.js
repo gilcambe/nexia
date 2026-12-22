@@ -431,11 +431,12 @@ async function acoesAdmin(body, db, ctx) {
   if (acao === 'dono_resumo') return [200, await resumoDono(db, col)];
   if (acao === 'cupom_criar') {
     const codigo = limparCodigo(body.codigo);
-    const pct = Math.round(Number(body.pct));
+    const vitalicio = body.vitalicio === true || body.dias === 0 || body.dias === '0';
+    const pct = vitalicio ? 0 : Math.round(Number(body.pct));
     if (codigo.length < 3) return [400, { error: 'O código precisa de 3 a 20 letras ou números.' }];
-    if (!(pct >= 5 && pct <= 90)) return [400, { error: 'O desconto vai de 5% a 90%.' }];
-    const dias = Number(body.dias) > 0 ? Math.round(Number(body.dias)) : 30;
-    const cupom = { codigo, pct, validoAte: Date.now() + dias * DIA, maxUsos: Math.max(0, Math.round(Number(body.maxUsos) || 0)), usos: 0, criadoEm: Date.now() };
+    if (!vitalicio && !(pct >= 5 && pct <= 90)) return [400, { error: 'O desconto vai de 5% a 90%.' }];
+    const dias = Number(body.dias) > 0 ? Math.round(Number(body.dias)) : (vitalicio ? 0 : 30);
+    const cupom = { codigo, pct, ...(vitalicio ? { vitalicio: true } : {}), validoAte: vitalicio ? Date.now() + 3650 * DIA : Date.now() + dias * DIA, maxUsos: Math.max(0, Math.round(Number(body.maxUsos) || 0)), usos: 0, criadoEm: Date.now() };
     await db.collection('bc_cupons').doc(codigo).set(cupom);
     return [200, { cupom }];
   }
