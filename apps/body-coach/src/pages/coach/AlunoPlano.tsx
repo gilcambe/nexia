@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { prescricaoDo, salvarDieta, salvarFicha, type Prescricao } from '@/lib/coach/alunos';
+import { prescricaoDo, salvarDieta, salvarFicha, tirarAluno, type Prescricao } from '@/lib/coach/alunos';
 import FichaEditor from './components/FichaEditor';
 import DietaEditor, { type Plano } from './components/DietaEditor';
 import { CopiarParaAluno, SalvarComoModelo, UsarModelo } from './components/ModeloUtil';
@@ -129,6 +129,30 @@ export default function AlunoPlano() {
           onRemover={() => void enviar(() => salvarDieta(uid, null), 'Dieta tirada do aluno.', (x) => ({ ...x, plano: null }))}
         />
       )}
+      {p && !(p.equipe && p.equipe.principal) && <TirarAluno uid={uid} nome={nome} />}
+    </div>
+  );
+}
+
+// Tirar da equipe, com confirmação na própria tela.
+function TirarAluno({ uid, nome }: { uid: string; nome: string }) {
+  const navegar = useNavigate();
+  const [certeza, setCerteza] = useState(false);
+  const [tirando, setTirando] = useState(false);
+  const [erro, setErro] = useState('');
+  const tirar = async () => {
+    setTirando(true); setErro('');
+    try { await tirarAluno(uid); navegar('/coach/alunos', { replace: true }); } catch (e) { setErro((e as Error).message); setTirando(false); }
+  };
+  if (!certeza) return <button type="button" onClick={() => setCerteza(true)} className="w-full py-2 text-center text-xs font-medium text-foreground-500 underline">Tirar {nome} da minha equipe</button>;
+  return (
+    <div className="space-y-2 rounded-xl border border-red-300 p-3" data-testid="tirar-aluno">
+      <p className="text-sm text-foreground-900">Tirar {nome} da sua equipe? A conta e os treinos continuam, mas o Premium que o seu plano cobria acaba em até 3 dias. Para voltar, basta usar o seu código de novo.</p>
+      {erro && <p role="alert" className="text-sm text-red-600">{erro}</p>}
+      <div className="grid grid-cols-2 gap-2">
+        <button type="button" onClick={() => setCerteza(false)} disabled={tirando} className="rounded-lg border border-background-200 py-2 text-sm font-semibold text-foreground-900">Não</button>
+        <button type="button" onClick={() => void tirar()} disabled={tirando} className="rounded-lg bg-red-600 py-2 text-sm font-semibold text-white">{tirando ? 'Tirando...' : 'Sim, tirar'}</button>
+      </div>
     </div>
   );
 }

@@ -120,6 +120,22 @@ async function profissionais(body, uid, db, eu) {
     return [200, { ok: true }];
   }
 
+  // O coach principal tira um aluno da equipe (22/12/2026). O aluno continua com a conta, os treinos e a ficha; só deixa de ser aluno deste coach.
+  // Guarda de quem era (exCoachUid) para dar para conferir ou desfazer; o aluno volta quando quiser pelo código do coach.
+  if (acao === 'aluno_tirar') {
+    if (eu.papel !== 'coach') return [403, { error: 'Só o coach tira um aluno.' }];
+    const aluno = limpa(body.aluno, 128);
+    const a = aluno ? (await dir.doc(aluno).get()).data?.() : null;
+    const v = vinculoDe(uid, a);
+    if (!v || v.tipo !== 'principal') return [403, { error: 'Esse aluno não é da sua equipe.' }];
+    await dir.doc(aluno).set({ coachUid: '', parceiroUid: '', parceiroParte: '', exCoachUid: uid, saiuEquipeEm: Date.now() }, { merge: true });
+    // Libera a vaga dele no plano do coach.
+    const refAcesso = db.collection('bc_acesso').doc(uid);
+    const cobertos = ((await refAcesso.get()).data?.() || {}).cobertos || [];
+    if (cobertos.includes(aluno)) await refAcesso.set({ cobertos: cobertos.filter((x) => x !== aluno) }, { merge: true });
+    return [200, { ok: true }];
+  }
+
   // ── Marca do coach ──
   if (acao === 'marca_salvar') {
     if (eu.papel !== 'coach') return [403, { error: 'Só o coach muda a marca.' }];
