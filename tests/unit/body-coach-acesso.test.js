@@ -97,6 +97,9 @@ test('coach: nunca bloqueia; sem pagar cobre 3 alunos; Parceiro não cobre; alun
 
 test('acesso: dono_presente libera plano se existe, ou guarda pendente se ainda não entrou', async () => {
   const db = fakeDb();
+  // Permissão: não admin não pode presentear
+  assert.equal((await acoesAcesso({ acao: 'dono_presente', email: 'inexistente@x.com', dias: 30 }, 'bob', db, {}))[0], 403);
+
   // Sem conta ainda: em vez de 404, guarda pendente e aplica no primeiro login
   const [stPendente, resPendente] = await acoesAcesso({ acao: 'dono_presente', email: 'inexistente@x.com', dias: 30 }, 'adm', db, { master: true });
   assert.equal(stPendente, 200);
@@ -117,10 +120,20 @@ test('acesso: dono_presente libera plano se existe, ou guarda pendente se ainda 
   assert.equal(res.uid, 'user123');
   assert.equal(db.dados['bc_acesso']['user123'].presente, true);
   assert.ok(db.dados['bc_acesso']['user123'].pagoAte > Date.now());
+
+  // Presente vitalício direto para conta existente
+  const [stVit, resVit] = await acoesAcesso({ acao: 'dono_presente', email: 'contapresente@x.com', vitalicio: true }, 'adm', db, { master: true });
+  assert.equal(stVit, 200);
+  assert.equal(resVit.vitalicio, true);
+  assert.equal((await acessoDe(db, 'user123', { email: 'contapresente@x.com' }, agora)).situacao, 'isento');
 });
 
 test('acesso: isenção por e-mail para conta existente ou pendente para futuro login', async () => {
   const db = fakeDb();
+  // Permissão: não admin não pode isentar
+  assert.equal((await acoesAcesso({ acao: 'dono_isentar_email', email: 'futuro@x.com', isento: true }, 'bob', db, {}))[0], 403);
+  assert.equal((await acoesAcesso({ acao: 'acesso_isento', email: 'aluno@x.com', isento: true }, 'bob', db, {}))[0], 403);
+
   // Isenção para conta existente via e-mail
   db.dados['bc_acesso'] = { userExistente: { email: 'aluno@x.com', inicio: Date.now() } };
   const [st1] = await acoesAcesso({ acao: 'acesso_isento', email: 'aluno@x.com', isento: true }, 'adm', db, { master: true });
