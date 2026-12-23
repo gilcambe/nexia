@@ -186,4 +186,46 @@ async function acoesPush(body, uid, db) {
   return null;
 }
 
-module.exports = { horaAviso, diasLimpos, enviarUm, acoesPush, avisar, avisarConversa, criptografar, chavesVapid, prefsLimpas, horariosDe, slot, PREFS_PADRAO, deB64u, b64u, hkdf };
+// Contrato de inscrição/envio de avisos (Web Push) para o Finance.
+// Armazena as inscrições em memória e impõe o limite de 5 avisos por dia por usuário.
+const inscricoes = new Map(); // userId -> subscription
+
+function hojeIso() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+async function subscribe(sub) {
+  if (!sub || typeof sub !== 'object' || !sub.userId) {
+    throw new Error('Inscrição inválida: precisa de userId.');
+  }
+  inscricoes.set(String(sub.userId), sub);
+  return sub;
+}
+
+async function getSubscription(userId) {
+  return inscricoes.get(String(userId));
+}
+
+async function unsubscribe(userId) {
+  inscricoes.delete(String(userId));
+}
+
+async function sendPush(userId, conteudo) {
+  const sub = inscricoes.get(String(userId));
+  if (!sub) return { success: false, error: 'NAO_INSCRITO' };
+  const hoje = hojeIso();
+  if (sub.lastSent) {
+    const diaUltimo = new Date(sub.lastSent).toISOString().slice(0, 10);
+    if (diaUltimo !== hoje) {
+      sub.sentToday = 0;
+    }
+  }
+  if ((sub.sentToday || 0) >= 5) {
+    return { success: false, error: 'LIMIT_EXCEEDED' };
+  }
+  sub.sentToday = (sub.sentToday || 0) + 1;
+  sub.lastSent = Date.now();
+  return { success: true };
+}
+
+module.exports = { horaAviso, diasLimpos, enviarUm, acoesPush, avisar, avisarConversa, criptografar, chavesVapid, prefsLimpas, horariosDe, slot, PREFS_PADRAO, deB64u, b64u, hkdf, subscribe, sendPush, getSubscription, unsubscribe };
