@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Conector MCP Kernex — Integre Finance e Body Coach com assistentes de IA</title>
-  <meta name="description" content="Integre Finance e Body Coach com assistentes de IA">
-  <meta name="theme-color" content="#0066cc">
+  <title>KERNEX MCP Connector — Conecte sua IA aos dados KERNEX com segurança total</title>
+  <meta name="description" content="Conecte sua IA aos dados KERNEX com segurança total">
+  <meta name="theme-color" content="#595cd9">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700;800&amp;family=Plus+Jakarta+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <script>try{if(localStorage.getItem('nexia-theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
 </head>
@@ -17,16 +17,16 @@
   <div class="shell">
     <aside class="sidebar" id="sidebar" aria-label="Menu do sistema">
       <div class="sidebar__brand">
-        <span class="logo" aria-hidden="true">C</span>
-        <span>Conector MCP Kernex</span>
+        <span class="logo" aria-hidden="true">K</span>
+        <span>KERNEX MCP Connector</span>
       </div>
       <nav class="sidebar__nav" aria-label="Seções">
         <a href="#/painel" data-route="painel"><svg class="i" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg><span>Painel</span></a>
-        <a href="#/finance" data-route="finance"><svg class="i" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Financeiro</span></a>
-        <a href="#/bodycoach" data-route="bodycoach"><svg class="i" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Body Coach</span></a>
+        <a href="#/mcp_clients" data-route="mcp_clients"><svg class="i" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Clientes de IA</span></a>
+        <a href="#/finance_logs" data-route="finance_logs"><svg class="i" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Auditoria Financeira</span></a>
       </nav>
       <div class="sidebar__foot">
-        <p>Suporte: suporte@kernex.com.br</p>
+        <p>Suporte: dev@kernex.com.br</p>
         <p>Dados salvos neste navegador.</p>
       </div>
     </aside>
@@ -36,7 +36,7 @@
         <button class="icon-btn menu-btn" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="sidebar"><svg class="i" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
         <div class="topbar__title">
           <h1 id="view-title">Painel</h1>
-          <p id="view-sub">Integre Finance e Body Coach com assistentes de IA</p>
+          <p id="view-sub">Conecte sua IA aos dados KERNEX com segurança total</p>
         </div>
         <label class="search">
           <span class="sr-only">Buscar</span>
@@ -100,7 +100,7 @@
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script type="application/json" id="app-config">{"key":"nexia-app:sites/kernex-mcp","name":"Conector MCP Kernex","entities":[{"key":"finance","label":"Financeiro","singular":"Lançamento Financeiro","fields":[{"key":"data","label":"Data","type":"date","options":[],"required":true},{"key":"descricao","label":"Descrição","type":"text","options":[],"required":true},{"key":"categoria","label":"Categoria","type":"select","options":["Alimentação","Transporte","Saúde","Lazer","Outros"],"required":true},{"key":"valor","label":"Valor","type":"money","options":[],"required":true},{"key":"status","label":"Status","type":"select","options":["Pendente","Confirmado","Concluído"],"required":true}],"sample":[{"data":"2026-11-01","descricao":"Compra supermercado","categoria":"Alimentação","valor":"150.00","status":"Confirmado"},{"data":"2026-11-03","descricao":"Academia mensal","categoria":"Saúde","valor":"120.00","status":"Pendente"},{"data":"2026-11-05","descricao":"Passagem de ônibus","categoria":"Transporte","valor":"4.50","status":"Concluído"},{"data":"2026-11-07","descricao":"Cinema","categoria":"Lazer","valor":"45.00","status":"Confirmado"}]},{"key":"bodycoach","label":"Body Coach","singular":"Treino","fields":[{"key":"data","label":"Data","type":"date","options":[],"required":true},{"key":"atividade","label":"Atividade","type":"text","options":[],"required":true},{"key":"duracao","label":"Duração (min)","type":"number","options":[],"required":true},{"key":"calorias","label":"Calorias queimadas","type":"number","options":[],"required":true},{"key":"observacoes","label":"Observações","type":"textarea","options":[],"required":false}],"sample":[{"data":"2026-11-02","atividade":"Corrida","duracao":"30","calorias":"300","observacoes":"Boa energia"},{"data":"2026-11-04","atividade":"Yoga","duracao":"45","calorias":"180","observacoes":"Alongamento profundo"},{"data":"2026-11-06","atividade":"Treino HIIT","duracao":"20","calorias":"250","observacoes":"Intenso"},{"data":"2026-11-08","atividade":"Ciclismo","duracao":"60","calorias":"600","observacoes":"Rota ao parque"}]}]}</script>
+  <script type="application/json" id="app-config">{"key":"nexia-app:sites/kernex-mcp","name":"KERNEX MCP Connector","entities":[{"key":"mcp_clients","label":"Clientes de IA","singular":"Cliente","fields":[{"key":"app_name","label":"Nome da Aplicação","type":"text","options":[],"required":true},{"key":"client_id","label":"Client ID","type":"text","options":[],"required":true},{"key":"scopes","label":"Escopos","type":"text","options":[],"required":true},{"key":"last_access","label":"Último Acesso","type":"date","options":[],"required":true}],"sample":[{"app_name":"Claude Desktop","client_id":"claude-ai-882","scopes":"finance,bodycoach","last_access":"2023-10-25"},{"app_name":"ChatGPT Plus","client_id":"gpt-kernex-99","scopes":"finance","last_access":"2023-10-26"},{"app_name":"Meta Muse Agent","client_id":"muse-brasil-01","scopes":"finance,bodycoach","last_access":"2023-10-27"},{"app_name":"Terminal MCP","client_id":"term-test-44","scopes":"finance","last_access":"2023-10-27"}]},{"key":"finance_logs","label":"Auditoria Financeira","singular":"Log","fields":[{"key":"acao","label":"Ação","type":"text","options":[],"required":true},{"key":"origem","label":"Origem","type":"text","options":[],"required":true},{"key":"data","label":"Data","type":"date","options":[],"required":true},{"key":"status","label":"Status","type":"select","options":["sucesso","erro","bloqueado"],"required":true}],"sample":[{"acao":"finance_resumo_mes","origem":"mcp","data":"2023-10-27","status":"sucesso"},{"acao":"finance_lancar_gasto","origem":"mcp","data":"2023-10-27","status":"sucesso"},{"acao":"bodycoach_treino_feito","origem":"mcp","data":"2023-10-26","status":"sucesso"},{"acao":"finance_carteira","origem":"mcp","data":"2023-10-25","status":"bloqueado"}]}]}</script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.js" defer></script>
   <script src="app.js" defer></script>
 </body>
