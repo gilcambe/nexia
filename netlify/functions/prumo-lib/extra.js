@@ -168,6 +168,7 @@ async function agirExtra(acao, body, c) {
   if (fl) return fl;
   const sld = await require('./saldos').agirSaldos(acao, body, c); if (sld) return sld; // dono 03/12: atualizar previdência/FGTS
   const aut = await require('./automatico').agirAutomatico(acao, body, c); if (aut) return aut; // dono 03/12: tudo automático
+  const conc = await require('./conciliar').agirConciliar(acao, body, c); if (conc) return conc; // #4651: separar o que foi juntado com o banco
   const plg = await require('./pluggy').agirPluggy(acao, body, c); // dono 20/11: Open Finance pelo Meu Pluggy (grátis)
   if (plg) return plg;
   const fat = await require('./faturas').agirFaturas(acao, body, c); // dono 20/11: total da fatura no A pagar
