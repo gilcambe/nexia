@@ -10,6 +10,7 @@
 // colocam o comprador na equipe; o link do vídeo só aparece depois que o coach confirma o Pix.
 
 const { avisar, avisarConversa } = require('./push');
+const { avisarDono, liberado, precoDeVenda, siteLimpo } = require('./kernexVenda');
 
 const limpa = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const par = (a, b) => [a, b].sort().join('__');
@@ -91,7 +92,7 @@ function modulosLimpos(lista) {
 }
 const totalAulas = (p) => ((p && p.modulos) || []).reduce((n, m) => n + m.aulas.length, 0);
 const chavesAulas = (p) => ((p && p.modulos) || []).flatMap((m, i) => m.aulas.map((_, j) => `${i}-${j}`));
-const publico = (id, p, modelos) => ({ id, tipo: p.tipo || 'programa', dias: p.dias || null, metaTreinos: p.metaTreinos || null, premio: p.premio || '', temVideo: !!p.video, titulo: p.titulo, descricao: p.descricao, responsavel: p.responsavel || '', preco: p.preco, semanas: p.semanas, resumo: (modelos[p.ficha] && modelos[p.ficha].resumo) || '', temDieta: !!p.dieta, vendas: p.vendas || 0, ...(p.tipo === 'curso' ? { modulos: (p.modulos || []).map((m) => ({ titulo: m.titulo, aulas: m.aulas.length })) } : {}) });
+const publico = (id, p, modelos) => ({ id, tipo: p.tipo || 'programa', dias: p.dias || null, metaTreinos: p.metaTreinos || null, premio: p.premio || '', temVideo: !!p.video, titulo: p.titulo, descricao: p.descricao, responsavel: p.responsavel || '', preco: precoDeVenda(p), ...(p.kernex ? { link: p.linkVenda, plataforma: p.plataforma === 'kiwify' ? 'Kiwify' : 'Hotmart' } : {}), semanas: p.semanas, resumo: (modelos[p.ficha] && modelos[p.ficha].resumo) || '', temDieta: !!p.dieta, vendas: p.vendas || 0, ...(p.tipo === 'curso' ? { modulos: (p.modulos || []).map((m) => ({ titulo: m.titulo, aulas: m.aulas.length })) } : {}) });
 
 /** Treinos feitos (dias diferentes) entre dois instantes, para o desafio pago. */
 async function treinosEntre(db, uid, inicio, fim) {
@@ -108,7 +109,7 @@ async function lojaVer(body, db) {
   const c = achados.docs[0];
   if (!c || c.data().papel !== 'coach') return [404, { error: 'Loja não encontrada.' }];
   const snap = await db.collection('bc_programas').where('coachUid', '==', c.id).limit(30).get();
-  const progs = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((p) => p.ativo);
+  const progs = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((p) => p.ativo && (!p.kernex || liberado(p)));
   const modelos = {};
   // Aula, vídeo e desafio não têm ficha: o Firestore recusa doc('') e a loja inteira caía (503).
   await Promise.all(progs.filter((p) => p.ficha).map(async (p) => { const m = (await db.collection('bc_modelos').doc(p.ficha).get()).data?.(); if (m) modelos[p.ficha] = m; }));
@@ -117,7 +118,7 @@ async function lojaVer(body, db) {
   const alunos = (await db.collection('bc_diretorio').where('coachUid', '==', c.id).limit(500).get().catch(() => ({ docs: [] }))).docs.length;
   const m = d.marca && typeof d.marca === 'object' ? { nome: d.marca.nome || '', cor: d.marca.cor || 'laranja', logo: d.marca.logo || '' } : null;
   const whats = String(d.whats || '').replace(/\D/g, '');
-  const coach = { nome: d.nome || 'Coach', foto: d.foto || '', recebePix: !!d.pix, marca: m, bio: limpa(d.bio, 300), whats, alunos, codigo,
+  const coach = { nome: d.nome || 'Coach', foto: d.foto || '', recebePix: !!d.pix, marca: m, bio: limpa(d.bio, 300), whats, site: siteLimpo(d.site), alunos, codigo,
     especialidades: Array.isArray(d.especialidades) ? d.especialidades.slice(0, 6) : [], cidade: limpa(d.cidade, 60),
     depoimentos: Array.isArray(d.depoimentos) ? d.depoimentos.slice(0, 6) : [], mensalidade: Number(d.mensalidade) > 0 ? Number(d.mensalidade) : null };
   return [200, { coach, programas: progs.sort((a, b) => a.preco - b.preco).map((p) => publico(p.id, p, modelos)) }];
@@ -136,12 +137,12 @@ async function negocio(body, uid, db, eu, util) {
     const historico = meses.map((m) => ({
       mes: m,
       mensalidades: Math.round(alunos.reduce((s, a) => s + (((a.pagamentos || {})[m] || {}).pago ? valorDo(a, eu.pix) : 0), 0) * 100) / 100,
-      vendas: Math.round(compras.filter((c) => c.status === 'pago' && hojeBR(c.confirmadoEm || c.em).slice(0, 7) === m).reduce((s, c) => s + (c.preco || 0), 0) * 100) / 100,
+      vendas: Math.round(compras.filter((c) => c.status === 'pago' && hojeBR(c.confirmadoEm || c.em).slice(0, 7) === m).reduce((s, c) => s + (c.liquido ?? c.preco ?? 0), 0) * 100) / 100,
     }));
     const lista = alunos.map((a) => { const s = situacaoMes(a, eu.pix); return { uid: a.uid, nome: a.nome || 'Aluno', valor: s.valor, pago: s.pago, avisou: s.avisou, dias: s.dias, lembradoHoje: a.lembreteMensalidade === hoje }; })
       .sort((x, y) => Number(x.pago) - Number(y.pago) || x.dias - y.dias || x.nome.localeCompare(y.nome));
     const vendas = compras.filter((c) => c.status !== 'recusado').sort((a, b) => (a.status === 'pago') - (b.status === 'pago') || b.em - a.em).slice(0, 50)
-      .map((c) => ({ id: c.id, programa: c.titulo, comprador: c.nome, preco: c.preco, status: c.status, em: c.em }));
+      .map((c) => ({ id: c.id, programa: c.titulo, comprador: c.nome, preco: c.liquido ?? c.preco, status: c.status, em: c.em }));
     return [200, { hoje, pix: eu.pix || null, historico, alunos: lista, vendas, previsto: Math.round(lista.reduce((s, a) => s + a.valor, 0) * 100) / 100 }];
   }
 
@@ -187,6 +188,13 @@ async function negocio(body, uid, db, eu, util) {
     const p = programaLimpo(body);
     if (p.titulo.length < 3) return [400, { error: 'Dê um nome ao programa.' }];
     if (!(p.preco > 0)) return [400, { error: 'Coloque o preço.' }];
+    // Programa pronto KERNEX: assinado pelo próprio coach; código, link e comissão só o dono muda (kernex_config).
+    const kernex = atual ? !!atual.kernex : body.kernex === true;
+    if (kernex) {
+      if (p.tipo !== 'programa') return [400, { error: 'O programa pronto KERNEX continua sendo um programa de treino.' }];
+      if (p.responsavel.length < 5 || !/\d{4,}/.test(p.responsavel)) return [400, { error: 'Coloque o nome e o CREF de quem assina o treino.' }];
+      p.hotmart = (atual && atual.hotmart) || ''; p.kiwify = (atual && atual.kiwify) || '';
+    }
     if ((p.tipo === 'aula' || p.tipo === 'video') && !p.video) return [400, { error: 'Cole o link do vídeo (YouTube não listado, Vimeo ou Drive).' }];
     if (p.tipo === 'curso' && !totalAulas(p)) return [400, { error: 'Monte pelo menos um módulo com uma aula (título e link do vídeo).' }];
     if (p.tipo === 'desafio' && p.premio.length < 3) return [400, { error: 'Diga o prêmio de quem completar o desafio.' }];
@@ -195,11 +203,16 @@ async function negocio(body, uid, db, eu, util) {
     if (p.tipo === 'programa' && (!mf || mf.coachUid !== uid || mf.tipo !== 'ficha')) return [400, { error: 'Escolha a ficha (um modelo seu).' }];
     if (p.ficha && (!mf || mf.coachUid !== uid || mf.tipo !== 'ficha')) return [400, { error: 'Ficha inválida.' }];
     if (p.dieta) { const md = (await db.collection('bc_modelos').doc(p.dieta).get()).data?.(); if (!md || md.coachUid !== uid || md.tipo !== 'dieta') return [400, { error: 'Dieta inválida.' }]; }
-    const doc = { ...p, coachUid: uid, em: atual ? atual.em : Date.now(), atualizado: Date.now(), vendas: atual ? atual.vendas || 0 : 0 };
-    if (atual) { await programas.doc(id).set(doc, { merge: true }); return [200, { id }]; }
+    const doc = { ...p, kernex, coachUid: uid, em: atual ? atual.em : Date.now(), atualizado: Date.now(), vendas: atual ? atual.vendas || 0 : 0 };
+    if (atual) {
+      await programas.doc(id).set(doc, { merge: true });
+      if (kernex && atual.preco !== p.preco) await avisarDono(db, 'Mudou o preço de um programa', `${eu.nome || 'Coach'} mudou “${p.titulo}” para ${reais(p.preco)}. Atualize na Hotmart/Kiwify e no painel.`).catch(() => 0);
+      return [200, { id }];
+    }
     const ativos = (await programas.where('coachUid', '==', uid).limit(31).get()).docs.filter((d) => !d.data().apagado);
     if (ativos.length >= 30) return [409, { error: 'Máximo de 30 programas.' }];
     const r = await programas.add(doc);
+    if (kernex) await avisarDono(db, 'Programa pronto para vender', `${eu.nome || 'Coach'} assinou “${p.titulo}” por ${reais(p.preco)}. Crie o produto e cole o link no painel.`).catch(() => 0);
     return [200, { id: r.id }];
   }
 
@@ -208,6 +221,7 @@ async function negocio(body, uid, db, eu, util) {
     const pid = limpa(body.programa, 60).replace(/[^a-zA-Z0-9_-]/g, '');
     const p = pid ? (await programas.doc(pid).get()).data?.() : null;
     if (!p || !p.ativo) return [404, { error: 'Este programa não está mais à venda.' }];
+    if (p.kernex) return [409, { error: 'Este programa é vendido pela Hotmart ou Kiwify: use o botão Comprar da loja.' }];
     if (p.coachUid === uid) return [400, { error: 'Este programa é seu.' }];
     if (eu.papel === 'coach') return [403, { error: 'Contas de coach não compram programas. Use uma conta de aluno.' }];
     if ((p.tipo || 'programa') === 'programa' && eu.coachUid && eu.coachUid !== p.coachUid) return [409, { error: 'Você já é aluno de outro coach. Fale com ele antes de comprar.' }];

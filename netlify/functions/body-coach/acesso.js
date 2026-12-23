@@ -11,6 +11,7 @@ const MAX_APARELHOS = 2;
 // G2 (12/11): o e-mail do dono vem do segredo do Worker (MASTER_EMAIL; BODY_COACH_DONO_EMAIL se um dia for outro),
 // não fica mais no código público. Conferido por hash que MASTER_EMAIL é o e-mail do dono.
 const sempreIsentos = () => [process.env.BODY_COACH_DONO_EMAIL || process.env.MASTER_EMAIL || ''].map((e) => String(e).trim().toLowerCase()).filter(Boolean);
+const ehDonoDoApp = (ctx) => !!ctx && (!!ctx.master || sempreIsentos().includes(String(ctx.email || '').toLowerCase()));
 const diaBR = (t) => new Date(t - 3 * 3600000).toISOString().slice(0, 10);
 
 async function configAcesso(db) {
@@ -490,4 +491,4 @@ async function acoesAdmin(body, db, ctx) {
   return [400, { error: 'Ação desconhecida.' }];
 }
 
-module.exports = { resumoDono, DIAS_TESTADOR, DIAS_BONUS, diaTestador, virarTestador, passoTestador, FAIXAS, GRACA_DIAS, acessoDe, liberarAcesso, registrarAparelho, configAcesso, estaBloqueado, acoesAcesso, diaBR, LIVRES, AVISO_DIAS, MAX_APARELHOS };
+module.exports = { ehDonoDoApp, resumoDono, DIAS_TESTADOR, DIAS_BONUS, diaTestador, virarTestador, passoTestador, FAIXAS, GRACA_DIAS, acessoDe, liberarAcesso, registrarAparelho, configAcesso, estaBloqueado, acoesAcesso, diaBR, LIVRES, AVISO_DIAS, MAX_APARELHOS };

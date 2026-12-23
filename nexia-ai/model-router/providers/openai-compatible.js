@@ -38,7 +38,7 @@ const PROVIDERS = Object.freeze({
   // Desligado pelo GitHub em 30/07/2026; fora da cadeia padrão.
   github:      { url: 'https://models.github.ai/inference/chat/completions', env: 'GITHUB_MODELS_TOKEN', max_output: 4096, max_input: 8000, tools: true },
   cloudflare:  { url: (m, env) => `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(env.CLOUDFLARE_AI_ACCOUNT_ID || env.CLOUDFLARE_ACCOUNT_ID || 'sem-conta')}/ai/v1/chat/completions`,
-                 env: 'CLOUDFLARE_AI_TOKEN', max_output: 8192, tools: true },   // + CLOUDFLARE_AI_ACCOUNT_ID
+                 env: 'CLOUDFLARE_AI_TOKEN', max_output: 8192, tools: true, visionModels: /llama-4|vision/i },   // + CLOUDFLARE_AI_ACCOUNT_ID
   // Z.ai: GLM Flash grátis (só e-mail, sem cartão; ~1 pedido/seg, ~1.000/dia).
   zai:         { url: 'https://api.z.ai/api/paas/v4/chat/completions', env: 'ZAI_API_KEY', max_output: 16384, tools: true },
   // LLM7.io: sem chave (30/min, 100 mil tokens/dia); LLM7_API_KEY opcional (token grátis por e-mail) aumenta o limite.

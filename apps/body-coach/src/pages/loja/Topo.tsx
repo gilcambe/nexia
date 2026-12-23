@@ -30,6 +30,7 @@ export default function Topo({ coach, codigo }: { coach: CoachPublico; codigo: s
       {coach.bio && <p className="whitespace-pre-line text-sm text-foreground-700">{coach.bio}</p>}
       <div className="grid gap-2">
         {wa && <a href={wa} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 py-3 text-sm font-semibold text-white"><i className="ri-whatsapp-line text-lg"></i>Falar no WhatsApp</a>}
+        {coach.site && <a href={coach.site} target="_blank" rel="noopener noreferrer" data-testid="site-coach" className="flex items-center justify-center gap-2 rounded-xl border border-background-200 px-4 py-3 text-sm font-semibold text-foreground-800"><i className="ri-global-line text-lg"></i>Conhecer meu site</a>}
         <Link to={`/convite/${codigo}`} className="rounded-xl bg-primary-500 px-4 py-3 text-center text-sm font-semibold text-white">Treinar comigo</Link>
       </div>
       <div className="flex items-center gap-3 rounded-xl bg-background-50 p-3">

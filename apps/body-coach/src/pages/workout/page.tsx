@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import ProdutosFimTreino from './components/ProdutosFimTreino';
 import { marcarDiaTreino } from '@/lib/semanaTreinos';
 import { guardarMomento, listarMomentos } from '@/lib/momentos';
+import { avisar } from '@/lib/dialogo';
 import { Link, useNavigate } from 'react-router-dom';
 import { type SetLog, type Session } from '@/mocks/workout';
 import type { Answers } from '@/lib/trainingPlan';
@@ -1267,7 +1268,7 @@ function MomentoTreino() {
         <i className="ri-camera-line text-base"></i>Foto{n ? ` (${n})` : ''}
       </button>
       <input ref={ref} type="file" accept="image/*,video/*" capture="environment" className="hidden" data-testid="entrada-momento"
-        onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f && (await guardarMomento(f))) setN((x) => x + 1); }} />
+        onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; if (await guardarMomento(f)) { const l = await listarMomentos(); setN(l.length); } else void avisar('Não deu para guardar esta foto no celular. O seu treino continua salvo normalmente.'); }} />
     </>
   );
 }

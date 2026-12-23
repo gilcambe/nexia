@@ -99,3 +99,10 @@ test('BCAI-modelos-conversa. filtra anthropic, codestral e coder preservando a o
   assert.deepEqual(modelosConversa(null), []);
   assert.deepEqual(modelosConversa([]), []);
 });
+
+test('foto: além das IAs de sempre, há duas grátis a mais que enxergam (23/12/2026)', () => {
+  const { VISAO_EXTRA } = require('../../netlify/functions/body-coach-ai.js');
+  const { createOpenAICompatibleProvider } = require('../../nexia-ai/model-router/providers/openai-compatible');
+  assert.equal(VISAO_EXTRA.length, 2);
+  for (const d of VISAO_EXTRA) assert.equal(createOpenAICompatibleProvider(d.provider, { env: {} }).capabilities(d.model).vision, true, d.model);
+});

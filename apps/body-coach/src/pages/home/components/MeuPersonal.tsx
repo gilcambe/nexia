@@ -4,7 +4,7 @@ import { chatApi } from '@/lib/chat';
 
 type Personal = {
   nome: string; foto: string; logo: string; bio: string; cidade: string; especialidades: string[];
-  atendeOnline: boolean; whats: string; alunos: number; programas: number; codigo: string;
+  atendeOnline: boolean; whats: string; site?: string; alunos: number; programas: number; codigo: string;
 };
 
 // Cartão "Seu personal" para o aluno: foto, nome e um resumo do perfil (o que o personal preencheu em Minha marca).
@@ -57,10 +57,11 @@ export default function MeuPersonal() {
           {p.bio}
         </button>
       )}
-      {(p.programas > 0 || p.whats) && (
+      {(p.programas > 0 || p.whats || p.site) && (
         <div className="mt-2 flex gap-2 text-xs font-semibold">
           {p.programas > 0 && p.codigo && <Link to={`/loja/${p.codigo}`} className="rounded-lg border border-background-200 px-2.5 py-1.5 text-foreground-800">Programas ({p.programas})</Link>}
           {p.whats && <a href={`https://wa.me/${p.whats}`} target="_blank" rel="noreferrer" className="rounded-lg border border-background-200 px-2.5 py-1.5 text-emerald-700">WhatsApp</a>}
+          {p.site && <a href={p.site} target="_blank" rel="noreferrer" data-testid="site-coach" className="rounded-lg border border-background-200 px-2.5 py-1.5 text-foreground-800">Site</a>}
         </div>
       )}
     </section>

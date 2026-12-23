@@ -18,6 +18,7 @@ const { equipe, textoDoTreino, situacaoAnamnese } = require('./body-coach/equipe
 const { acoesPush, avisarConversa } = require('./body-coach/push');
 const { negocio, lojaVer, entregarCompra } = require('./body-coach/negocio');
 const { acoesVendas } = require('./body-coach/vendasExternas');
+const { kernexVenda } = require('./body-coach/kernexVenda');
 const { meusExercicios } = require('./body-coach/meusExercicios');
 const videoBusca = require('./body-coach/videoBusca');
 const { leva3 } = require('./body-coach/leva3');
@@ -31,7 +32,7 @@ const { comunidade, registrarCargas, pontosDe } = require('./body-coach/comunida
 const { inicioSemanaBR } = require('./body-coach/tempo');
 const { profissionais, vinculoDe, podeEditar, meusAlunos, marcaLimpa, marcarConvite } = require('./body-coach/profissionais');
 const presenca = require('./body-coach/presenca');
-const { acoesAcesso, estaBloqueado, LIVRES } = require('./body-coach/acesso');
+const { acoesAcesso, estaBloqueado, LIVRES, ehDonoDoApp } = require('./body-coach/acesso');
 const { acoesAvaliacoes, depoimentosPublicos } = require('./body-coach/avaliacoes');
 const { exercicios } = require('./body-coach/exercicios');
 
@@ -387,6 +388,8 @@ async function executar(body, uid, db, ctx = {}) {
   // Avisos no celular (Web Push grátis): ligar, desligar, escolher lembretes, testar.
   if (acao && acao.startsWith('push_')) { const r = await acoesPush(body, uid, db); if (r) return r; }
 
+  // Programas prontos KERNEX: o dono libera a venda e muda preço e comissão.
+  { const rk = await kernexVenda(body, uid, db, ehDonoDoApp(ctx)); if (rk) return rk; }
   // Venda pela Hotmart/Kiwify: o coach liga e vê as vendas; o comprador resgata pelo e-mail confirmado.
   if (['vendas_config_ver', 'vendas_config_salvar', 'vendas_resgatar'].includes(acao)) return acoesVendas(body, uid, db, eu, ctx, fazerGravarPrescricao, entregarCompra);
   // Comprar um programa na loja de um coach: quem compra pode ainda não ter escolhido aluno/coach.

@@ -52,6 +52,8 @@ const modelosConversa = (lista) => (Array.isArray(lista) ? lista : []).filter((d
   return true;
 });
 
+const VISAO_EXTRA = [{ provider: 'cloudflare', model: '@cf/meta/llama-4-scout-17b-16e-instruct' }, { provider: 'nvidia', model: 'meta/llama-4-maverick-17b-128e-instruct' }];
+exports.VISAO_EXTRA = VISAO_EXTRA;
 exports.TEMPO_TOTAL_MS = TEMPO_TOTAL_MS;
 exports.modelosConversa = modelosConversa;
 
@@ -122,7 +124,11 @@ exports.handler = async (event) => {
   const conversa = !importar && !ficha && !cardio && !sincera && !produto && !receita && !ajuste && !dia && !carteira && !espelho && !images;
   const router = getRouter();
   const inicio = Date.now();
-  const lista = conversa ? modelosConversa(listFor('fast')) : listFor('fast').filter((x) => x.provider !== 'anthropic');
+  const base = conversa ? modelosConversa(listFor('fast')) : listFor('fast').filter((x) => x.provider !== 'anthropic');
+  // Foto: mais duas IAs grátis que enxergam, para não ficar sem ninguém quando a cota das primeiras acaba (23/12/2026).
+  const lista = images ? [...base, ...VISAO_EXTRA] : base;
+  // Ler o painel do cardio é rápido: com menos tempo por IA cabem mais tentativas antes de desistir.
+  const tempoModelo = cardio ? 7000 : TEMPO_MODELO_MS;
 
   for (const d of lista) {
     // Nunca passa do tempo total: se já estourou, para e responde indisponível (o app já desistiu).
@@ -134,10 +140,10 @@ exports.handler = async (event) => {
       if (!cap.available || (images && !cap.vision)) continue;
       // Cada modelo tem no máximo 12 s, e nunca mais do que o tempo que ainda falta.
       const restante = TEMPO_TOTAL_MS - decorrido;
-      const limite = Math.min(TEMPO_MODELO_MS, restante);
+      const limite = Math.min(tempoModelo, restante);
       const out = await Promise.race([router.chat(d, { system, messages: mensagens, maxTokens: clone ? 400 : espelho ? 700 : raiox ? 1400 : carteira ? 1400 : aparelho || ajuste || dia ? 900 : dieta ? 3500 : importar || ficha ? 2500 : sincera || produto ? 1600 : images ? 1200 : receita ? 2000 : 700, ...(conversa ? { temperature: 0.85 } : {}), ...(images ? { images } : {}) }), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), limite))]);
       if (out && out.text) return resposta(event, 200, { reply: out.text, role, model: d.model });
     } catch { /* tenta o próximo modelo */ }
   }
-  return resposta(event, 503, { error: 'A equipe está indisponível agora. Tente de novo em alguns minutos.' });
+  return resposta(event, 503, { error: images ? 'A leitura da foto não respondeu agora.' : 'A equipe está indisponível agora. Tente de novo em alguns minutos.' });
 };

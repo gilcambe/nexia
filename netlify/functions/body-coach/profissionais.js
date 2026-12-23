@@ -7,6 +7,7 @@
 // Marca: nome, cor e logo do coach aparecem no app dos alunos dele (grátis, é só tema do próprio PWA).
 
 const { avisarConversa } = require('./push');
+const { siteLimpo } = require('./kernexVenda');
 
 const limpa = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const par = (a, b) => [a, b].sort().join('__');
@@ -148,6 +149,12 @@ async function profissionais(body, uid, db, eu) {
       if (w && (w.length < 10 || w.length > 13)) return [400, { error: 'WhatsApp inválido. Use DDD + número.' }];
       extra.whats = w;
     }
+    // Site próprio do coach (23/12/2026): aparece na página dele no app e para os alunos.
+    if (typeof body.site === 'string') {
+      const site = siteLimpo(body.site);
+      if (body.site.trim() && !site) return [400, { error: 'Endereço do site inválido. Ex.: https://seusite.com.br' }];
+      extra.site = site;
+    }
     // Encontre um personal: cidade, especialidades e se aparece na busca (só com o coach escolhendo).
     if (typeof body.cidade === 'string') extra.cidade = limpa(body.cidade, 60);
     if (Array.isArray(body.especialidades)) extra.especialidades = body.especialidades.map((e) => limpa(e, 30)).filter(Boolean).slice(0, 6);
@@ -162,7 +169,7 @@ async function profissionais(body, uid, db, eu) {
   // Dados da página pública do coach (para a tela Minha marca abrir já preenchida).
   if (acao === 'marca_ver') {
     if (eu.papel !== 'coach') return [403, { error: 'Só para coach.' }];
-    return [200, { marca: eu.marca || null, bio: eu.bio || '', whats: eu.whats || '', codigo: eu.codigo || '', cidade: eu.cidade || '', especialidades: eu.especialidades || [], buscavel: !!eu.buscavel, atendeOnline: !!eu.atendeOnline, depoimentos: eu.depoimentos || [], mensalidade: eu.mensalidade ?? null }];
+    return [200, { marca: eu.marca || null, bio: eu.bio || '', whats: eu.whats || '', site: eu.site || '', codigo: eu.codigo || '', cidade: eu.cidade || '', especialidades: eu.especialidades || [], buscavel: !!eu.buscavel, atendeOnline: !!eu.atendeOnline, depoimentos: eu.depoimentos || [], mensalidade: eu.mensalidade ?? null }];
   }
 
   // ── Convites em lote ──

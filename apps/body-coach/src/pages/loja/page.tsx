@@ -68,15 +68,18 @@ export default function LojaPage() {
                     ? <span className="rounded-xl bg-accent-50 px-3 py-2 text-sm font-semibold text-accent-800">🎓 Seu curso</span>
                     : minha?.status === 'pago'
                     ? <Link to="/workout" className="rounded-xl bg-accent-600 px-4 py-2.5 text-sm font-semibold text-white">Já é seu: treinar</Link>
+                    : p.link
+                    ? <a href={p.link} target="_blank" rel="noopener noreferrer" data-testid="comprar-fora" className="rounded-xl bg-primary-500 px-4 py-2.5 text-sm font-semibold text-white">Comprar na {p.plataforma}</a>
                     : <button type="button" disabled={!!ocupado || !loja.coach.recebePix} onClick={() => void iniciar(p)} className="rounded-xl bg-primary-500 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{ocupado === p.id ? 'Abrindo...' : minha ? 'Ver o Pix de novo' : 'Comprar com Pix'}</button>}
                 </div>
+                {p.link && minha?.status !== 'pago' && <p className="mt-2 text-xs text-foreground-500">Pagamento seguro pela {p.plataforma}. Depois, entre no app com o mesmo e-mail da compra e o treino aparece sozinho.</p>}
                 {minha?.status === 'pago' && minha.curso && <CursoAberto compra={minha} aluno={user?.user_metadata?.full_name || user?.email || 'Aluno'} />}
                 {minha && minha.status !== 'pago' && <p className="mt-2 text-xs text-secondary-800">{minha.status === 'avisou' ? '⏳ Você avisou que pagou; aguardando o coach confirmar.' : 'Pix gerado; falta pagar.'}</p>}
               </li>
             );
           })}
         </ul>
-        <p className="text-center text-xs text-foreground-400">O pagamento vai direto para o coach, sem taxa. Ao confirmar, o programa aparece no seu app Body Coach.</p>
+        {!!loja?.programas.some((p) => !p.link) && <p className="text-center text-xs text-foreground-400">No Pix, o pagamento vai direto para o coach, sem taxa. Ao confirmar, o programa aparece no seu app Body Coach.</p>}
       </div>
     </div>
   );
