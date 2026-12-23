@@ -174,7 +174,7 @@ async function estaBloqueado(db, uid, ctx = {}, agora = Date.now()) {
   cache.set(uid, { bloqueado: ac.situacao === 'bloqueado', ate: agora + 10 * 60000 });
   return ac.situacao === 'bloqueado';
 }
-const LIVRES = ['perfil', 'contatos', 'feedback_enviar', 'push_assinar', 'push_prefs', 'demo_ver', 'vendas_resgatar'];
+const LIVRES = ['perfil', 'contatos', 'feedback_enviar', 'push_assinar', 'push_prefs', 'demo_ver', 'vendas_resgatar', 'personal_pedir', 'personal_cancelar'];
 
 // Cupom de desconto (bc_cupons/{CODIGO}): vale até validoAte e até maxUsos (0 = sem limite).
 const limparCodigo = (c) => String(c || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20);

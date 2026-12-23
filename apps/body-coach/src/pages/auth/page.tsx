@@ -281,7 +281,7 @@ export default function Auth() {
             ))}
 
             <label className="flex flex-col gap-1.5">
-              <span className="text-sm font-medium text-foreground-600">E-mail ou usuário</span>
+              <span className="text-sm font-medium text-foreground-600">E-mail</span>
               <input
                 type="text"
                 inputMode="email"

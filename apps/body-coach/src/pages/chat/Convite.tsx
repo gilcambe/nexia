@@ -7,7 +7,7 @@ export default function Convite() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   useEffect(() => {
-    const c = (codigo ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10);
+    const c = (codigo ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20);
     // ?parte=dieta|treino: link de um profissional parceiro; ?c=: convite da planilha do coach (marca que a pessoa entrou)
     const parte = params.get('parte');
     const convite = (params.get('c') ?? '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 60);

@@ -7,6 +7,7 @@ import AgenteCarteira from './components/AgenteCarteira';
 import { quemPrecisaDeAtencao, linkMensagem } from '@/lib/coach/atencao';
 import { riscoDesistir } from '@/lib/geniais';
 import HojeCoach from './components/HojeCoach';
+import PedidosDeAluno from './components/PedidosDeAluno';
 import GradeConstancia from './components/GradeConstancia';
 import { coachHoje, type HojeCoach as DadosHoje } from '@/lib/coach/hoje';
 
@@ -60,6 +61,8 @@ export default function MeusAlunos() {
 
       {p == null && !erro && <p className="text-center text-sm text-foreground-500"><i className="ri-loader-4-line mr-2 animate-spin"></i>Carregando...</p>}
       {erro && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{erro}</p>}
+
+      <PedidosDeAluno aoAceitar={() => { void painelAlunos().then(setP).catch(() => undefined); }} />
 
       {p && alunos.length === 0 && (
         <Card padding="p-5"><p className="text-sm text-foreground-600">Nenhum aluno ainda. Passe o seu código em <Link to="/chat" className="font-semibold text-primary-600">Conversa</Link> ou traga a sua lista em <Link to="/coach/convites" className="font-semibold text-primary-600">Convidar alunos</Link>.</p></Card>

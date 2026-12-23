@@ -73,7 +73,7 @@ export const FERRAMENTAS = [
   { id: 'dor', grupo: 'Treino', nome: 'Doeu? Fala comigo', desc: 'Conte onde dói: a IA troca os exercícios de hoje e avisa o seu coach', icone: 'ri-first-aid-kit-line', el: AgenteLesao },
   { id: 'hyrox', grupo: 'Treino', nome: 'Simulado Hyrox', desc: 'Simulado cronometrado, a prova explicada e plano de 8 semanas', icone: 'ri-fire-line', el: Hyrox },
   { id: 'idade-corpo', grupo: 'Evolução', nome: 'Idade do corpo', desc: 'Quantos anos tem o seu corpo e como rejuvenescer', icone: 'ri-hourglass-2-line', el: IdadeCorpo },
-  { id: 'personais', grupo: 'Loja e comunidade', nome: 'Encontre um personal', desc: 'Profissionais por cidade e especialidade', icone: 'ri-user-search-line', el: Personais },
+  { id: 'personais', grupo: 'Loja e comunidade', nome: 'Encontre um personal', desc: 'Escolha um profissional e peça para treinar com ele', icone: 'ri-user-search-line', el: Personais },
   { id: 'aula', grupo: 'Loja e comunidade', nome: 'Aula ao vivo', desc: 'O coach dá aula em vídeo para todos os alunos', icone: 'ri-live-line', el: AulaAoVivo },
   { id: 'contador', grupo: 'Treino', nome: 'Personal pela câmera', desc: 'Conta as repetições, corrige a postura em voz alta e dá nota à execução', icone: 'ri-user-voice-line', el: ContadorReps },
   { id: 'aparelho', grupo: 'Treino', nome: 'Como usar o aparelho', desc: 'Foto da máquina: qual é, como usar, erros comuns e a sua carga', icone: 'ri-camera-lens-line', el: Aparelho },

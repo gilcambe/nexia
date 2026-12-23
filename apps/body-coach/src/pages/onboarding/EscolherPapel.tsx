@@ -44,7 +44,7 @@ export default function EscolherPapel({ nome, onAluno }: { nome: string; onAluno
       </button>
       {comCoach && (
         <div className="flex gap-2">
-          <input value={codigo} onChange={(e) => setCodigo(e.target.value)} placeholder="Código do convite" className="flex-1 rounded-lg border border-background-200 bg-background-50 px-3 py-3 text-base uppercase" />
+          <input value={codigo} onChange={(e) => setCodigo(e.target.value)} placeholder="Código ou @usuário" className="flex-1 rounded-lg border border-background-200 bg-background-50 px-3 py-3 text-base uppercase" />
           <button disabled={salvando || codigo.trim().length < 4} onClick={() => void escolher('aluno')} className="rounded-lg bg-primary-500 px-4 font-semibold text-white disabled:opacity-50">Entrar</button>
         </div>
       )}

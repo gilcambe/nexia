@@ -19,6 +19,7 @@ const { acoesPush, avisarConversa } = require('./body-coach/push');
 const { negocio, lojaVer, entregarCompra } = require('./body-coach/negocio');
 const { acoesVendas } = require('./body-coach/vendasExternas');
 const { kernexVenda } = require('./body-coach/kernexVenda');
+const { personal, acharCoach } = require('./body-coach/personal');
 const { meusExercicios } = require('./body-coach/meusExercicios');
 const videoBusca = require('./body-coach/videoBusca');
 const { leva3 } = require('./body-coach/leva3');
@@ -388,6 +389,8 @@ async function executar(body, uid, db, ctx = {}) {
   // Avisos no celular (Web Push grátis): ligar, desligar, escolher lembretes, testar.
   if (acao && acao.startsWith('push_')) { const r = await acoesPush(body, uid, db); if (r) return r; }
 
+  // Escolher um personal pelo app: pedido do aluno, aceite do coach e @usuário.
+  { const rp = await personal(body, uid, db, eu); if (rp) return rp; }
   // Programas prontos KERNEX: o dono libera a venda e muda preço e comissão.
   { const rk = await kernexVenda(body, uid, db, ehDonoDoApp(ctx)); if (rk) return rk; }
   // Venda pela Hotmart/Kiwify: o coach liga e vê as vendas; o comprador resgata pelo e-mail confirmado.
@@ -653,11 +656,10 @@ async function executar(body, uid, db, ctx = {}) {
 
   if (acao === 'vincular') {
     if (eu.papel !== 'aluno') return [403, { error: 'Só aluno entra pelo código do coach.' }];
-    const codigo = limpa(body.codigo, 10).toUpperCase();
-    if (codigo.length < 4) return [400, { error: 'Digite o código que o seu coach passou.' }];
-    const achados = await dir.where('codigo', '==', codigo).limit(1).get();
-    const doc = achados.docs && achados.docs[0];
-    if (!doc || doc.data().papel !== 'coach') return [404, { error: 'Não achei esse código. Confira com o seu coach.' }];
+    const codigo = limpa(body.codigo, 21);
+    if (codigo.length < 4) return [400, { error: 'Digite o código ou o @usuário que o seu coach passou.' }];
+    const doc = await acharCoach(db, codigo);
+    if (!doc) return [404, { error: 'Não achei esse código. Confira com o seu coach.' }];
     // Já tem coach e veio pelo link de um parceiro (nutricionista ou personal): entra como segundo profissional.
     if (eu.coachUid && eu.coachUid !== doc.id && ['treino', 'dieta'].includes(body.parte)) return profissionais({ acao: 'parceiro_entrar', codigo, parte: body.parte }, uid, db, eu);
     await dir.doc(uid).set({ coachUid: doc.id }, { merge: true });

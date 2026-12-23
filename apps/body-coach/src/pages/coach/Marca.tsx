@@ -1,3 +1,4 @@
+import MeuUsuario from './components/MeuUsuario';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Card from '@/components/base/Card';
@@ -74,6 +75,7 @@ export default function Marca() {
       </div>
 
       <Card padding="p-5">
+        <MeuUsuario />
         <label className="block text-sm font-medium text-foreground-800" htmlFor="marca-nome">Nome da sua marca</label>
         <input id="marca-nome" value={nome} onChange={(e) => setNome(e.target.value)} maxLength={40} placeholder="Ex.: Studio Lima" className="mt-1 w-full rounded-lg border border-background-200 bg-background-50 px-3 py-2.5 text-sm outline-none focus:border-primary-300" />
 
