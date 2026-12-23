@@ -10,6 +10,7 @@
 // colocam o comprador na equipe; o link do vídeo só aparece depois que o coach confirma o Pix.
 
 const { avisar, avisarConversa } = require('./push');
+const { acharCoach } = require('./personal');
 const { avisarDono, liberado, precoDeVenda, siteLimpo } = require('./kernexVenda');
 
 const limpa = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
@@ -103,11 +104,9 @@ async function treinosEntre(db, uid, inicio, fim) {
 }
 
 async function lojaVer(body, db) {
-  const codigo = limpa(body.codigo, 10).toUpperCase();
-  if (codigo.length < 4) return [404, { error: 'Loja não encontrada.' }];
-  const achados = await db.collection('bc_diretorio').where('codigo', '==', codigo).limit(1).get();
-  const c = achados.docs[0];
-  if (!c || c.data().papel !== 'coach') return [404, { error: 'Loja não encontrada.' }];
+  const c = await acharCoach(db, limpa(body.codigo, 21));
+  if (!c) return [404, { error: 'Loja não encontrada.' }];
+  const codigo = c.data().codigo || '';
   const snap = await db.collection('bc_programas').where('coachUid', '==', c.id).limit(30).get();
   const progs = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((p) => p.ativo && (!p.kernex || liberado(p)));
   const modelos = {};
@@ -118,7 +117,7 @@ async function lojaVer(body, db) {
   const alunos = (await db.collection('bc_diretorio').where('coachUid', '==', c.id).limit(500).get().catch(() => ({ docs: [] }))).docs.length;
   const m = d.marca && typeof d.marca === 'object' ? { nome: d.marca.nome || '', cor: d.marca.cor || 'laranja', logo: d.marca.logo || '' } : null;
   const whats = String(d.whats || '').replace(/\D/g, '');
-  const coach = { nome: d.nome || 'Coach', foto: d.foto || '', recebePix: !!d.pix, marca: m, bio: limpa(d.bio, 300), whats, site: siteLimpo(d.site), alunos, codigo,
+  const coach = { nome: d.nome || 'Coach', foto: d.foto || '', recebePix: !!d.pix, marca: m, bio: limpa(d.bio, 300), whats, site: siteLimpo(d.site), alunos, codigo, usuario: d.usuario || '',
     especialidades: Array.isArray(d.especialidades) ? d.especialidades.slice(0, 6) : [], cidade: limpa(d.cidade, 60),
     depoimentos: Array.isArray(d.depoimentos) ? d.depoimentos.slice(0, 6) : [], mensalidade: Number(d.mensalidade) > 0 ? Number(d.mensalidade) : null };
   return [200, { coach, programas: progs.sort((a, b) => a.preco - b.preco).map((p) => publico(p.id, p, modelos)) }];

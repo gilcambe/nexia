@@ -7,6 +7,7 @@
 // B48 bônus de fidelidade: a cada N meses de mensalidade paga seguida, o aluno ganha o bônus que o coach definiu.
 
 const { liberado, siteLimpo } = require('./kernexVenda');
+const { meuPedido } = require('./personal');
 const limpa = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const https = (u) => { const s = limpa(u, 500); return /^https:\/\/[^\s"'<>]+$/i.test(s) ? s : ''; };
 const id8 = (s) => limpa(s, 60).replace(/[^a-zA-Z0-9_-]/g, '');
@@ -51,7 +52,8 @@ async function leva3(body, uid, db, eu) {
   // ── Perfil do personal para o aluno: foto, nome, bio, cidade, especialidades, quantos alunos e a loja ──
   // Só o que o próprio personal preencheu para mostrar (nada de e-mail, Pix ou dados dos outros alunos).
   if (acao === 'meu_personal') {
-    if (!eu || eu.papel !== 'aluno' || !eu.coachUid) return [200, { personal: null }];
+    if (!eu || eu.papel !== 'aluno') return [200, { personal: null }];
+    if (!eu.coachUid) return [200, { personal: null, pedido: await meuPedido(db, uid) }];
     const c = (await dir.doc(eu.coachUid).get()).data?.() || {};
     if (c.papel !== 'coach') return [200, { personal: null }];
     const alunos = (await dir.where('coachUid', '==', eu.coachUid).limit(500).get().catch(() => ({ docs: [] }))).docs.length;

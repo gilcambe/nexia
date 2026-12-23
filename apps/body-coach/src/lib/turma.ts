@@ -33,8 +33,18 @@ export const textoConvite = (nome: string, codigo: string) => `Bora disputar que
 export const avaliarAcademia = (d: { id: string; nome: string; nota: number; preco: number; cheio: number[] }) => chatApi({ acao: 'academia_avaliar', ...d });
 export const notasAcademias = (ids: string[]) => chatApi<{ academias: Record<string, { media: number; votos: number; preco: number; cheio: number[]; minha: number }> }>({ acao: 'academia_ver', ids });
 
-export interface Personal { nome: string; foto: string; bio: string; cidade: string; especialidades: string[]; codigo: string; online: boolean }
-export const buscarPersonais = (cidade: string, especialidade: string) => chatApi<{ personais: Personal[] }>({ acao: 'personais_buscar', cidade, especialidade });
+export interface Personal { nome: string; foto: string; bio: string; cidade: string; especialidades: string[]; codigo: string; usuario?: string; mensalidade?: number | null; online: boolean }
+/** Pedido que o aluno mandou e o personal ainda não respondeu. */
+export interface MeuPedido { nome: string; codigo: string; em: number }
+export const buscarPersonais = (texto: string, especialidade: string) => chatApi<{ personais: Personal[]; temPersonal: boolean; pedido: MeuPedido | null }>({ acao: 'personais_buscar', texto, especialidade });
+export const pedirPersonal = (codigo: string, texto: string, nome: string) => chatApi<{ pedido: MeuPedido }>({ acao: 'personal_pedir', codigo, texto, nome });
+export const cancelarPedido = () => chatApi<{ pedido: null }>({ acao: 'personal_cancelar' });
+// Lado do coach: @usuário, aparecer na busca e pedidos de alunos novos.
+export interface SituacaoPersonal { usuario: string; codigo: string; buscavel: boolean; pedidos: { uid: string; nome: string; foto: string; texto: string; em: number }[] }
+export const situacaoPersonal = () => chatApi<SituacaoPersonal>({ acao: 'personal_situacao' });
+export const mudarUsuario = (usuario: string) => chatApi<SituacaoPersonal>({ acao: 'personal_usuario', usuario });
+export const aparecerNaBusca = (sim: boolean) => chatApi<SituacaoPersonal>({ acao: 'personal_aparecer', sim });
+export const responderPedido = (aluno: string, aceitar: boolean) => chatApi<SituacaoPersonal>({ acao: 'personal_responder', aluno, aceitar });
 export const criarAula = (titulo: string, quando: string) => chatApi<{ link: string; avisados: number }>({ acao: 'aula_criar', titulo, quando });
 
 export const ICONE_TIPO: Record<string, string> = { treino: 'ri-weight-line', corrida: 'ri-run-line', pedal: 'ri-riding-line', caminhada: 'ri-walk-line', hyrox: 'ri-fire-line', natacao: 'ri-water-flash-line', luta: 'ri-boxing-fill', outro: 'ri-heart-pulse-line' };

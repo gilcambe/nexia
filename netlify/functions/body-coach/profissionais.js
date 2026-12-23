@@ -8,6 +8,7 @@
 
 const { avisarConversa } = require('./push');
 const { siteLimpo } = require('./kernexVenda');
+const { acharCoach } = require('./personal');
 
 const limpa = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const par = (a, b) => [a, b].sort().join('__');
@@ -87,11 +88,10 @@ async function profissionais(body, uid, db, eu) {
     if (eu.papel !== 'aluno' || !eu.coachUid) return [403, { error: 'Primeiro entre na equipe do seu coach principal.' }];
     const parte = PARTES.includes(body.parte) ? body.parte : '';
     if (!parte) return [400, { error: 'Escolha se ele cuida do treino ou da alimentação.' }];
-    const codigo = limpa(body.codigo, 10).toUpperCase();
+    const codigo = limpa(body.codigo, 21);
     if (codigo.length < 4) return [400, { error: 'Digite o código do profissional.' }];
-    const achados = await dir.where('codigo', '==', codigo).limit(1).get();
-    const doc = achados.docs && achados.docs[0];
-    if (!doc || doc.data().papel !== 'coach') return [404, { error: 'Não achei esse código. Confira com o profissional.' }];
+    const doc = await acharCoach(db, codigo);
+    if (!doc) return [404, { error: 'Não achei esse código. Confira com o profissional.' }];
     if (doc.id === eu.coachUid) return [409, { error: 'Esse já é o seu coach principal.' }];
     const p = doc.data();
     await dir.doc(uid).set({ parceiroUid: doc.id, parceiroParte: parte }, { merge: true });

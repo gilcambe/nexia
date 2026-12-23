@@ -6,6 +6,7 @@
 // Grátis: tudo no banco que o app já usa. Ninguém vê grupo do qual não faz parte.
 
 const { avisarConversa } = require('./push');
+const { meuPedido, usuarioLimpo } = require('./personal');
 
 const limpa = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const num = (v, max) => Math.min(max, Math.max(0, Math.round((Number(v) || 0) * 10) / 10));
@@ -202,15 +203,21 @@ async function acoesTurma(body, uid, db, eu) {
   // ── Encontre um personal (só coach que escolheu aparecer na busca) ──
   if (acao === 'personais_buscar') {
     const cidade = semAcento(body.cidade);
+    // Uma caixa só: nome, @usuário ou cidade (23/12/2026).
+    const texto = semAcento(limpa(body.texto, 60)).replace(/^@/, '');
+    // Letra dobrada não atrapalha (Campello acha Campelo).
+    const solto = (s) => usuarioLimpo(s).replace(/(.)\1+/g, '$1');
+    const acha = (d) => { const t = solto(texto); return !texto || semAcento(d.cidade).includes(texto) || (!!t && [d.usuario, d.nome, d.marca?.nome].some((x) => x && solto(x).includes(t))); };
     const esp = semAcento(body.especialidade);
     const docs = (await db.collection('bc_diretorio').where('buscavel', '==', true).limit(300).get()).docs.map((d) => d.data());
     const lista = docs
       .filter((d) => d.papel === 'coach' && d.codigo)
+      .filter(acha)
       .filter((d) => !cidade || semAcento(d.cidade).includes(cidade) || d.atendeOnline)
       .filter((d) => !esp || (Array.isArray(d.especialidades) && d.especialidades.some((e) => semAcento(e).includes(esp))))
       .slice(0, 40)
-      .map((d) => ({ nome: d.marca?.nome || d.nome || 'Personal', foto: d.foto || '', bio: limpa(d.bio, 200), cidade: d.cidade || '', especialidades: (d.especialidades || []).slice(0, 5), codigo: d.codigo, online: !!d.atendeOnline }));
-    return [200, { personais: lista }];
+      .map((d) => ({ nome: d.marca?.nome || d.nome || 'Personal', foto: d.foto || '', bio: limpa(d.bio, 200), cidade: d.cidade || '', especialidades: (d.especialidades || []).slice(0, 5), codigo: d.codigo, usuario: d.usuario || '', mensalidade: Number(d.mensalidade) > 0 ? Number(d.mensalidade) : null, online: !!d.atendeOnline }));
+    return [200, { personais: lista, temPersonal: !!(eu && eu.coachUid), pedido: eu && !eu.coachUid ? await meuPedido(db, uid) : null }];
   }
 
   // ── Aula ao vivo: o coach abre uma sala de vídeo grátis e avisa todos os alunos ──

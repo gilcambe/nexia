@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { chatApi } from '@/lib/chat';
+import type { MeuPedido } from '@/lib/turma';
 
 type Personal = {
   nome: string; foto: string; logo: string; bio: string; cidade: string; especialidades: string[];
@@ -11,14 +12,22 @@ type Personal = {
 // Só aparece para quem tem personal.
 export default function MeuPersonal() {
   const [p, setP] = useState<Personal | null>(null);
+  const [sem, setSem] = useState<{ pedido: MeuPedido | null } | null>(null);
   const [aberto, setAberto] = useState(false);
   const [horarios, setHorarios] = useState<{ data: string; hora: string; duracao: number; local: string; cancelado: boolean }[]>([]);
   useEffect(() => {
     let vivo = true;
-    chatApi<{ personal: Personal | null }>({ acao: 'meu_personal' }).then((r) => { if (vivo) setP(r.personal); }).catch(() => undefined);
+    chatApi<{ personal: Personal | null; pedido?: MeuPedido | null }>({ acao: 'meu_personal' }).then((r) => { if (!vivo) return; setP(r.personal); if (!r.personal) setSem({ pedido: r.pedido ?? null }); }).catch(() => undefined);
     chatApi<{ horarios: typeof horarios }>({ acao: 'meus_horarios' }).then((r) => { if (vivo) setHorarios(r.horarios || []); }).catch(() => undefined);
     return () => { vivo = false; };
   }, []);
+  if (!p && sem) return (
+    <Link to="/ferramentas/personais" data-testid="achar-personal" className="flex items-center gap-3 rounded-[20px] border border-background-200 bg-background-50 px-3 py-2.5">
+      <i className="ri-user-search-line text-xl text-primary-600"></i>
+      <span className="min-w-0 flex-1 text-sm font-semibold text-foreground-900">{sem.pedido ? `Pedido enviado para ${sem.pedido.nome}` : 'Encontre um personal'}</span>
+      <i className="ri-arrow-right-s-line text-lg text-foreground-500"></i>
+    </Link>
+  );
   if (!p) return null;
   const foto = p.foto || p.logo;
   const detalhes = [p.cidade, p.atendeOnline ? 'atende online' : '', p.alunos > 1 ? `${p.alunos} alunos` : ''].filter(Boolean).join(' · ');

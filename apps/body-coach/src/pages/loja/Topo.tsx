@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import qrcode from 'qrcode-generator';
 import type { CoachPublico } from '@/lib/coach/negocio';
 
 // Topo da página pública do coach: foto/logo, bio, alunos, WhatsApp, "Treinar comigo" e QR code para divulgar.
 export default function Topo({ coach, codigo }: { coach: CoachPublico; codigo: string }) {
-  const link = `${location.origin}${import.meta.env.BASE_URL}loja/${codigo}`;
+  const link = `${location.origin}${import.meta.env.BASE_URL}loja/${coach.usuario || codigo}`;
   const qr = useMemo(() => { const q = qrcode(0, 'M'); q.addData(link); q.make(); return q.createDataURL(5, 2); }, [link]);
   const [copiado, setCopiado] = useState(false);
+  const daBusca = useSearchParams()[0].get('de') === 'busca'; // veio da busca: o pedido é feito lá e o coach aceita
   const nome = coach.marca?.nome || coach.nome;
   const imagem = coach.marca?.logo || coach.foto;
   const whats = (coach.whats || '').replace(/\D/g, '');
@@ -31,7 +32,7 @@ export default function Topo({ coach, codigo }: { coach: CoachPublico; codigo: s
       <div className="grid gap-2">
         {wa && <a href={wa} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 py-3 text-sm font-semibold text-white"><i className="ri-whatsapp-line text-lg"></i>Falar no WhatsApp</a>}
         {coach.site && <a href={coach.site} target="_blank" rel="noopener noreferrer" data-testid="site-coach" className="flex items-center justify-center gap-2 rounded-xl border border-background-200 px-4 py-3 text-sm font-semibold text-foreground-800"><i className="ri-global-line text-lg"></i>Conhecer meu site</a>}
-        <Link to={`/convite/${codigo}`} className="rounded-xl bg-primary-500 px-4 py-3 text-center text-sm font-semibold text-white">Treinar comigo</Link>
+        <Link to={daBusca ? '/ferramentas/personais' : `/convite/${codigo}`} className="rounded-xl bg-primary-500 px-4 py-3 text-center text-sm font-semibold text-white">{daBusca ? 'Voltar e pedir para treinar' : 'Treinar comigo'}</Link>
       </div>
       <div className="flex items-center gap-3 rounded-xl bg-background-50 p-3">
         <img src={qr} alt="QR code da minha página" className="h-24 w-24 shrink-0 rounded-lg bg-white p-1 [image-rendering:pixelated]" />
