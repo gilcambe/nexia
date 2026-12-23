@@ -6,6 +6,7 @@
 // B46 treino para empresas: grupo de alunos de uma empresa e relatório mensal para o RH (só números, sem dado de saúde).
 // B48 bônus de fidelidade: a cada N meses de mensalidade paga seguida, o aluno ganha o bônus que o coach definiu.
 
+const { liberado, siteLimpo } = require('./kernexVenda');
 const limpa = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const https = (u) => { const s = limpa(u, 500); return /^https:\/\/[^\s"'<>]+$/i.test(s) ? s : ''; };
 const id8 = (s) => limpa(s, 60).replace(/[^a-zA-Z0-9_-]/g, '');
@@ -54,7 +55,7 @@ async function leva3(body, uid, db, eu) {
     const c = (await dir.doc(eu.coachUid).get()).data?.() || {};
     if (c.papel !== 'coach') return [200, { personal: null }];
     const alunos = (await dir.where('coachUid', '==', eu.coachUid).limit(500).get().catch(() => ({ docs: [] }))).docs.length;
-    const progs = (await db.collection('bc_programas').where('coachUid', '==', eu.coachUid).limit(30).get().catch(() => ({ docs: [] }))).docs.filter((d) => d.data().ativo).length;
+    const progs = (await db.collection('bc_programas').where('coachUid', '==', eu.coachUid).limit(30).get().catch(() => ({ docs: [] }))).docs.filter((d) => d.data().ativo && (!d.data().kernex || liberado(d.data()))).length;
     const m = c.marca && typeof c.marca === 'object' ? c.marca : null;
     return [200, { personal: {
       nome: (m && m.nome) || c.nome || 'Seu personal',
@@ -65,6 +66,7 @@ async function leva3(body, uid, db, eu) {
       especialidades: Array.isArray(c.especialidades) ? c.especialidades.map((e) => limpa(e, 30)).filter(Boolean).slice(0, 6) : [],
       atendeOnline: !!c.atendeOnline,
       whats: String(c.whats || '').replace(/\D/g, '').slice(0, 15),
+      site: siteLimpo(c.site),
       alunos, programas: progs, codigo: limpa(c.codigo, 10),
     } }];
   }

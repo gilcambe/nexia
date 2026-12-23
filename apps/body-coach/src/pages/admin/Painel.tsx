@@ -4,6 +4,7 @@ import Card from '@/components/base/Card';
 import { chatApi } from '@/lib/chat';
 import Barras from './Barras';
 import Ferramentas from './Ferramentas';
+import KernexVendas from './KernexVendas';
 import VerComo from './VerComo';
 import { reais, type Cupom, type Resumo } from './painelTipos';
 
@@ -47,6 +48,7 @@ export default function PainelAdmin() {
     <div className="mx-auto max-w-3xl space-y-4">
       <h1 className="font-heading text-2xl font-bold text-foreground-950">Painel do dono</h1>
       <VerComo />
+      <KernexVendas />
       {msg && <p role="status" className="rounded-lg bg-primary-50 p-2 text-sm text-primary-800">{msg}</p>}
       {!resumo ? <p className="text-sm text-foreground-500">{msg ? '' : 'Carregando...'}</p> : (
         <>

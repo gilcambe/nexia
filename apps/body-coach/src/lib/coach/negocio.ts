@@ -10,9 +10,11 @@ export interface Financeiro { hoje: string; pix: PixCoach | null; historico: Mes
 export type TipoVenda = 'programa' | 'aula' | 'video' | 'desafio' | 'curso';
 export interface ModuloCurso { titulo: string; aulas: { titulo: string; video: string }[] }
 export const TIPOS_VENDA: Record<TipoVenda, string> = { programa: 'Programa (ficha e dieta)', aula: 'Aula avulsa em vídeo', video: 'Vídeo / conteúdo pago', desafio: 'Desafio pago com prêmio', curso: 'Curso em módulos (com certificado)' };
-export interface Programa { id: string; tipo?: TipoVenda; modulos?: ModuloCurso[] | null; video?: string | null; dias?: number | null; metaTreinos?: number | null; premio?: string; titulo: string; descricao: string; preco: number; semanas: number; ficha: string; dieta: string | null; ativo: boolean; vendas?: number; apagado?: boolean; hotmart?: string; kiwify?: string; responsavel?: string }
+export interface Programa { id: string; tipo?: TipoVenda; modulos?: ModuloCurso[] | null; video?: string | null; dias?: number | null; metaTreinos?: number | null; premio?: string; titulo: string; descricao: string; preco: number; semanas: number; ficha: string; dieta: string | null; ativo: boolean; vendas?: number; apagado?: boolean; hotmart?: string; kiwify?: string; responsavel?: string;
+  /** Programa pronto KERNEX: conteúdo só deste coach; a Hotmart/Kiwify divide o ganho com o app. */
+  kernex?: boolean; comissao?: number; precoVenda?: number | null; linkVenda?: string | null }
 export interface Participante { compra: string; nome: string; feitos: number; meta: number; completou: boolean; acabou: boolean; premioEntregue: boolean }
-export interface ProgramaPublico { id: string; tipo?: TipoVenda; modulos?: { titulo: string; aulas: number }[]; dias?: number | null; metaTreinos?: number | null; premio?: string; temVideo?: boolean; titulo: string; descricao: string; responsavel?: string; preco: number; semanas: number; resumo: string; temDieta: boolean; vendas: number }
+export interface ProgramaPublico { id: string; tipo?: TipoVenda; modulos?: { titulo: string; aulas: number }[]; dias?: number | null; metaTreinos?: number | null; premio?: string; temVideo?: boolean; titulo: string; descricao: string; responsavel?: string; preco: number; semanas: number; resumo: string; temDieta: boolean; vendas: number; link?: string; plataforma?: string }
 export interface Compra { id: string; programa: string; tipo?: TipoVenda; curso?: { modulos: ModuloCurso[]; feitas: string[]; total: number; coach: string; concluido: number | null }; titulo: string; preco: number; status: 'pendente' | 'avisou' | 'pago' | 'recusado' | 'reembolsado'; video?: string | null; desafio?: { inicio: number; fim: number; meta: number; premio: string; feitos: number } }
 
 export const verFinanceiro = () => chatApi<Financeiro>({ acao: 'financeiro_ver' });
@@ -21,6 +23,12 @@ export const marcarPago = (aluno: string, mes: string, pago: boolean) => chatApi
 export const confirmarVenda = (id: string, ok: boolean) => chatApi<{ status: string }>({ acao: 'compra_confirmar', id, ok });
 export const listarProgramas = () => chatApi<{ programas: Programa[]; codigo: string; recebePix: boolean }>({ acao: 'programa_listar' });
 export const salvarPrograma = (p: Partial<Programa>) => chatApi<{ id: string }>({ acao: 'programa_salvar', ...p });
+// Programas prontos KERNEX dos coaches: só o dono vê a fila, libera a venda e muda preço e comissão.
+export interface KernexDoCoach { id: string; titulo: string; descricao: string; coach: string; responsavel: string; preco: number; precoVenda: number | null; comissao: number; linkVenda: string; produto: string; liberado: boolean; vendas: number }
+export const COMISSAO_PADRAO = 50;
+export const ganhoDoCoach = (preco: number, comissao = COMISSAO_PADRAO) => Math.round(preco * comissao) / 100;
+export const kernexFila = () => chatApi<{ programas: KernexDoCoach[] }>({ acao: 'kernex_fila' }).then((r) => r.programas);
+export const kernexConfig = (c: { id: string; comissao: number; preco: number; linkVenda: string; produto: string }) => chatApi<{ programas: KernexDoCoach[] }>({ acao: 'kernex_config', ...c }).then((r) => r.programas);
 export const apagarPrograma = (id: string) => chatApi({ acao: 'programa_apagar', id });
 export const participantesDesafio = (programa: string) => chatApi<{ titulo: string; premio: string; participantes: Participante[] }>({ acao: 'desafio_participantes', programa });
 export const marcarPremio = (compra: string, ok = true) => chatApi({ acao: 'desafio_premio_entregue', compra, ok });
@@ -39,7 +47,7 @@ export const enderecoAviso = (caminho: string) => `${(import.meta.env.VITE_NEXIA
 export const pendencias = () => chatApi<{ coach: string | null; anamnese: 'pendente' | 'respondida' | null; mensalidade: { valor: number; vencimento: number; dias: number; avisou: boolean } | null }>({ acao: 'aluno_pendencias' });
 
 // Página pública do coach (o que ele escolheu mostrar).
-export interface CoachPublico { nome: string; foto: string; recebePix: boolean; marca?: { nome: string; cor: string; logo: string } | null; bio?: string; whats?: string; alunos?: number; codigo?: string; especialidades?: string[]; cidade?: string; depoimentos?: { nome: string; texto: string }[]; mensalidade?: number | null }
+export interface CoachPublico { nome: string; foto: string; recebePix: boolean; marca?: { nome: string; cor: string; logo: string } | null; bio?: string; whats?: string; site?: string; alunos?: number; codigo?: string; especialidades?: string[]; cidade?: string; depoimentos?: { nome: string; texto: string }[]; mensalidade?: number | null }
 // Loja pública: sem login.
 export async function verLoja(codigo: string): Promise<{ coach: CoachPublico; programas: ProgramaPublico[] }> {
   const base = (import.meta.env.VITE_NEXIA_API_URL as string | undefined) || '';

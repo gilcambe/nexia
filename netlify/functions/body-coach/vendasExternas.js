@@ -6,6 +6,7 @@
 // Reembolso/chargeback → a compra vira "reembolsado" e o conteúdo some de Minhas compras.
 const crypto = require('crypto');
 const { avisar } = require('./push');
+const { programaKernexDaVenda, precoDeVenda, parteDoCoach } = require('./kernexVenda');
 
 const limpa = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const emailLimpo = (v) => limpa(v, 120).toLowerCase();
@@ -67,20 +68,24 @@ async function receberVenda(db, chave, body, headers) {
   const atual = (await ref.get()).data?.() || null;
   if (v.evento === 'reembolso') {
     if (!atual) { await ref.set({ coachUid: cfg.coachUid, plataforma: v.plataforma, transacao: v.transacao, produto: v.produto, email: v.email, nome: v.nome, status: 'reembolsado', em: Date.now() }); return [200, { ok: true }]; }
-    if (atual.coachUid !== cfg.coachUid) return [200, { ok: true, ignorado: true }];
+    if ((atual.contaUid || atual.coachUid) !== cfg.coachUid) return [200, { ok: true, ignorado: true }];
     await ref.set({ status: 'reembolsado', reembolsoEm: Date.now() }, { merge: true });
     if (atual.compra) await db.collection('bc_compras').doc(atual.compra).set({ status: 'reembolsado', reembolsoEm: Date.now() }, { merge: true });
     return [200, { ok: true }];
   }
   if (atual) return [200, { ok: true, repetido: true }]; // a plataforma às vezes manda o mesmo aviso 2 vezes
   if (!v.email) return [200, { ok: true, ignorado: true }];
-  const progs = (await db.collection('bc_programas').where('coachUid', '==', cfg.coachUid).limit(30).get()).docs;
-  const p = progs.find((d) => !d.data().apagado && d.data()[v.plataforma] && d.data()[v.plataforma] === v.produto);
-  const venda = { coachUid: cfg.coachUid, plataforma: v.plataforma, transacao: v.transacao, produto: v.produto, email: v.email, nome: v.nome, em: Date.now(),
+  // Programa pronto KERNEX: o produto está na conta do dono, mas o conteúdo e o aluno são do coach daquele programa.
+  const kernex = await programaKernexDaVenda(db, cfg.coachUid, v.plataforma, v.produto);
+  const progs = kernex ? [] : (await db.collection('bc_programas').where('coachUid', '==', cfg.coachUid).limit(30).get()).docs;
+  const p = kernex || progs.find((d) => !d.data().apagado && d.data()[v.plataforma] && d.data()[v.plataforma] === v.produto);
+  const coachUid = kernex ? kernex.data().coachUid : cfg.coachUid;
+  const venda = { coachUid, ...(coachUid !== cfg.coachUid ? { contaUid: cfg.coachUid } : {}), plataforma: v.plataforma, transacao: v.transacao, produto: v.produto, email: v.email, nome: v.nome, em: Date.now(),
     status: p ? 'aprovado' : 'sem_programa', ...(p ? { programa: p.id, titulo: p.data().titulo } : {}) };
   await ref.set(venda);
   const quem = v.nome || v.email;
-  await avisar(db, cfg.coachUid, p
+  if (venda.contaUid) await avisar(db, cfg.coachUid, { titulo: '💰 Venda de programa KERNEX', corpo: `${quem} comprou “${p.data().titulo}”.`, url: 'admin/painel', tag: 'venda' }).catch(() => 0);
+  await avisar(db, coachUid, p
     ? { titulo: `💰 Venda na ${v.plataforma === 'hotmart' ? 'Hotmart' : 'Kiwify'}`, corpo: `${quem} comprou “${p.data().titulo}”. Libera sozinho quando entrar no app com ${v.email}.`, url: 'coach/programas', tag: 'venda' }
     : { titulo: '⚠️ Venda sem programa ligado', corpo: `${quem} comprou o produto ${v.produto} na ${v.plataforma}, mas nenhum programa seu tem esse código.`, url: 'coach/programas', tag: 'venda' }).catch(() => 0);
   return [200, { ok: true }];
@@ -123,7 +128,7 @@ async function acoesVendas(body, uid, db, eu, ctx, fazerGravarPrescricao, entreg
       const p = (await db.collection('bc_programas').doc(v.programa).get()).data?.();
       if (!p) continue;
       const coach = (await db.collection('bc_diretorio').doc(v.coachUid).get()).data?.() || {};
-      const compra = { programa: v.programa, tipo: p.tipo || 'programa', titulo: p.titulo, preco: p.preco, coachUid: v.coachUid, comprador: uid, nome: (eu && eu.nome) || v.nome || 'Aluno', status: 'pendente', em: Date.now(), origem: v.plataforma, transacao: v.transacao };
+      const compra = { programa: v.programa, tipo: p.tipo || 'programa', titulo: p.titulo, preco: precoDeVenda(p), ...(p.kernex ? { liquido: parteDoCoach(p) } : {}), coachUid: v.coachUid, comprador: uid, nome: (eu && eu.nome) || v.nome || 'Aluno', status: 'pendente', em: Date.now(), origem: v.plataforma, transacao: v.transacao };
       const cid = (await db.collection('bc_compras').add(compra)).id;
       const util = { gravarPrescricao: fazerGravarPrescricao(db, v.coachUid, coach) };
       const [st, out] = await entregarCompra(db, util, v.coachUid, coach, cid, compra);

@@ -16,6 +16,7 @@ export default function Marca() {
   const [ocupado, setOcupado] = useState(false);
   const [bio, setBio] = useState('');
   const [whats, setWhats] = useState('');
+  const [site, setSite] = useState('');
   // Encontre um personal: aparecer na busca do app (cidade e especialidades).
   const [cidade, setCidade] = useState('');
   const [esps, setEsps] = useState<string[]>([]);
@@ -25,7 +26,7 @@ export default function Marca() {
   // Página de vendas: depoimentos escolhidos e o preço do acompanhamento mensal.
   const [depoimentos, setDepoimentos] = useState<{ nome: string; texto: string }[]>([]);
   const [mensalidade, setMensalidade] = useState('');
-  useEffect(() => { verMarca().then((r) => { setBio(r.bio); setWhats(r.whats); setCodigo(r.codigo); setCidade(r.cidade || ''); setEsps(r.especialidades || []); setBuscavel(!!r.buscavel); setOnline(!!r.atendeOnline); setDepoimentos(r.depoimentos || []); setMensalidade(r.mensalidade ? String(r.mensalidade).replace('.', ',') : ''); }).catch(() => undefined); }, []);
+  useEffect(() => { verMarca().then((r) => { setBio(r.bio); setWhats(r.whats); setSite(r.site || ''); setCodigo(r.codigo); setCidade(r.cidade || ''); setEsps(r.especialidades || []); setBuscavel(!!r.buscavel); setOnline(!!r.atendeOnline); setDepoimentos(r.depoimentos || []); setMensalidade(r.mensalidade ? String(r.mensalidade).replace('.', ',') : ''); }).catch(() => undefined); }, []);
 
   const escolherLogo = async (f: File | undefined) => {
     if (!f) return;
@@ -35,8 +36,9 @@ export default function Marca() {
   const salvar = async () => {
     setOcupado(true); setErro(''); setOk('');
     try {
-      const r = await salvarMarca({ nome: nome.trim(), cor, logo, bio: bio.trim(), whats, cidade: cidade.trim(), especialidades: esps, buscavel, atendeOnline: online, depoimentos: depoimentos.filter((d) => d.nome.trim() && d.texto.trim()), mensalidade: mensalidade ? Number(mensalidade.replace(',', '.')) : null });
+      const r = await salvarMarca({ nome: nome.trim(), cor, logo, bio: bio.trim(), whats, site: site.trim(), cidade: cidade.trim(), especialidades: esps, buscavel, atendeOnline: online, depoimentos: depoimentos.filter((d) => d.nome.trim() && d.texto.trim()), mensalidade: mensalidade ? Number(mensalidade.replace(',', '.')) : null });
       if (r.codigo) setCodigo(r.codigo);
+      if (r.site !== undefined) setSite(r.site);
       aplicarMarca(r.marca);
       setOk('Marca salva! Os seus alunos veem na próxima vez que abrirem o app.');
     } catch (e) { setErro((e as Error).message); } finally { setOcupado(false); }
@@ -98,6 +100,10 @@ export default function Marca() {
         <textarea id="marca-bio" value={bio} onChange={(e) => setBio(e.target.value)} maxLength={300} rows={3} placeholder="Ex.: Personal há 8 anos, especialista em emagrecimento." className="mt-1 w-full rounded-lg border border-background-200 bg-background-50 px-3 py-2.5 text-sm outline-none focus:border-primary-300" />
         <label className="mt-4 block text-sm font-medium text-foreground-800" htmlFor="marca-whats">Seu WhatsApp</label>
         <input id="marca-whats" value={whats} onChange={(e) => setWhats(e.target.value.replace(/\D/g, ''))} inputMode="numeric" maxLength={13} placeholder="DDD + número, ex.: 81999998888" className="mt-1 w-full rounded-lg border border-background-200 bg-background-50 px-3 py-2.5 text-sm outline-none focus:border-primary-300" />
+        <label className="mt-4 block text-sm font-medium text-foreground-800" htmlFor="marca-site">Seu site ou página pessoal</label>
+        <input id="marca-site" value={site} onChange={(e) => setSite(e.target.value)} inputMode="url" autoCapitalize="none" maxLength={200} placeholder="https://seusite.com.br" className="mt-1 w-full rounded-lg border border-background-200 bg-background-50 px-3 py-2.5 text-sm outline-none focus:border-primary-300" />
+        <p className="mt-1 text-xs text-foreground-500">Aparece como botão na sua página do Body Coach e no app dos seus alunos.</p>
+        {/^https:\/\/\S+\.\S+/.test(site.trim()) && <a href={`https://wa.me/?text=${encodeURIComponent(`Conheça o meu trabalho: ${site.trim()}`)}`} target="_blank" rel="noopener noreferrer" data-testid="divulgar-site" className="mt-2 block rounded-lg border border-background-200 px-3 py-2.5 text-center text-sm font-semibold text-foreground-800"><i className="ri-whatsapp-line mr-1"></i>Divulgar meu site no WhatsApp</a>}
         <div className="mt-4 rounded-xl border border-primary-500/30 bg-primary-500/10 p-3" data-testid="marca-busca">
           <label className="flex items-center justify-between gap-3 text-sm font-semibold text-foreground-900">Aparecer em "Encontre um personal"
             <input type="checkbox" checked={buscavel} onChange={(e) => setBuscavel(e.target.checked)} className="h-5 w-5 accent-[#f97316]" />
