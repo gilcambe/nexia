@@ -928,6 +928,22 @@ exports.depoimentosPublicos = depoimentosPublicos;
 exports.resumirSemana = resumirSemana;
 exports.linkYoutube = linkYoutube;
 
+// Isentar pelo e-mail: usuário existente recebe isenção na hora; quem ainda não entrou fica como presente pendente.
+async function isentarEmail(body, db) {
+  const email = String((body && body.email) || '').trim().toLowerCase();
+  if (!email || !email.includes('@')) return [400, { ok: false, error: 'Informe o email.' }];
+  const motivo = limpa(body.motivo, 120);
+  const user = await db.buscarUsuarioPorEmail(email);
+  if (user) {
+    await db.inserirIsencao(user.uid, { email, motivo, vitalicio: true, em: Date.now() });
+    return [200, { ok: true, pendente: false }];
+  }
+  await db.inserirPendingGift(email, { tipo: 'isento', motivo, vitalicio: true, em: Date.now() });
+  return [200, { ok: true, pendente: true }];
+}
+
+exports.isentarEmail = isentarEmail;
+
 exports.handler = async (event) => {
   const method = String(event.httpMethod || '').toUpperCase();
   if (method === 'OPTIONS') return { statusCode: 204, headers: makeHeaders(event), body: '' };
@@ -993,3 +1009,23 @@ exports.handler = async (event) => {
     return resposta(event, 503, { error: 'Conversa indisponível agora. Tente de novo.' });
   }
 };
+
+// Forma chamável (p, req, res) usada nos testes de contrato, com banco injetado em p.deps.db.
+// Netlify continua usando exports.handler.
+async function handlerInjetado(p, req, res) {
+  let body = {};
+  try { body = JSON.parse((req && req.body) || '{}'); } catch { body = {}; }
+  let status = 400;
+  let out = { ok: false, error: 'Pedido inválido.' };
+  try {
+    if (body.action === 'dono_isentar_email' && p && p.deps && p.deps.db) [status, out] = await isentarEmail(body, p.deps.db);
+  } catch (e) {
+    console.error('body-coach-chat dono_isentar_email', (e && e.message) || e);
+    status = 503;
+    out = { ok: false, error: 'Indisponível agora. Tente de novo.' };
+  }
+  res.statusCode = status;
+  res.body = JSON.stringify(out);
+  return res;
+}
+module.exports = Object.assign(handlerInjetado, exports);
