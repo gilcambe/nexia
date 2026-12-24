@@ -132,3 +132,22 @@ test('site do coach: aparece na página dele e para o aluno; endereço ruim é r
   ok(await executar({ acao: 'marca_salvar', site: '' }, 'ana', db, {}));
   assert.equal(ok(await lojaVer({ codigo: 'ANA111' }, db)).coach.site, '');
 });
+
+test('mesmo programa nas duas plataformas: compra pela Kiwify também cai no coach certo', async () => {
+  const { db, a, r, k } = await montar();
+  // o dono também tem um programa próprio com o mesmo código: o do coach vence
+  db.dados.bc_programas.meu = { coachUid: 'dono', titulo: 'Do dono', kiwify: 'kw-1', ativo: true };
+  const fila = ok(await liga(db, a, '101', { produto2: 'kw-1' })).programas.find((p) => p.id === a);
+  assert.deepEqual([fila.produto, fila.produto2], ['101', 'kw-1']);
+  assert.equal((await liga(db, r, '102', { produto2: 'kw-1' }))[0], 409);
+  const kiwify = (st, order) => venda.handler({ httpMethod: 'POST', queryStringParameters: { k }, headers: {}, body: JSON.stringify({ order_id: order, order_status: st, Product: { product_id: 'kw-1' }, Customer: { email: 'lia@x.com', full_name: 'Lia' } }) }, { db });
+  await kiwify('paid', 'K1');
+  assert.equal(db.dados.bc_vendas_externas.kiwify_K1.coachUid, 'ana');
+  assert.equal(db.dados.bc_vendas_externas.kiwify_K1.programa, a);
+  await kiwify('refunded', 'K1');
+  assert.equal(db.dados.bc_vendas_externas.kiwify_K1.status, 'reembolsado');
+  // salvar sem mandar o segundo código não apaga; mandar vazio apaga
+  ok(await liga(db, a, '101')); assert.equal(db.dados.bc_programas[a].kiwify, 'kw-1');
+  ok(await liga(db, a, '101', { produto2: '' })); assert.equal(db.dados.bc_programas[a].kiwify, '');
+  assert.equal((await liga(db, a, '101', { linkVenda: '', produto2: 'kw-1' }))[0], 400);
+});

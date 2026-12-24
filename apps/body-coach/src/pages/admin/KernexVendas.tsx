@@ -18,7 +18,7 @@ export default function KernexVendas() {
     if (!ed) return;
     setErro(''); setMsg(''); setSalvando(true);
     try {
-      setLista(await kernexConfig({ id: ed.id, comissao: ed.comissao, preco: ed.preco, linkVenda: ed.linkVenda, produto: ed.produto }));
+      setLista(await kernexConfig({ id: ed.id, comissao: ed.comissao, preco: ed.preco, linkVenda: ed.linkVenda, produto: ed.produto, produto2: ed.produto2 || '' }));
       setMsg(ed.linkVenda ? 'Salvo. Está na loja do coach.' : 'Salvo. Falta o link para vender.'); setEd(null);
     } catch (e) { setErro((e as Error).message); } finally { setSalvando(false); }
   };
@@ -51,6 +51,7 @@ export default function KernexVendas() {
                   <p className="text-xs text-foreground-600">Coach {reais(ganhoDoCoach(ed.preco, ed.comissao))} · você {reais(ed.preco - ganhoDoCoach(ed.preco, ed.comissao))}, antes da taxa. Ponha o mesmo preço e a mesma porcentagem na plataforma: é ela que paga.</p>
                   <label className="block text-xs font-semibold text-foreground-600">Código do produto<input data-testid="kernex-produto" value={ed.produto} onChange={(e) => setEd({ ...ed, produto: e.target.value })} maxLength={60} className={campo} /></label>
                   <label className="block text-xs font-semibold text-foreground-600">Link de venda (Hotmart ou Kiwify)<input data-testid="kernex-link" value={ed.linkVenda} onChange={(e) => setEd({ ...ed, linkVenda: e.target.value })} maxLength={400} placeholder="https://" className={campo} /></label>
+                  <label className="block text-xs font-semibold text-foreground-600">Código na outra plataforma (opcional)<input data-testid="kernex-produto2" value={ed.produto2 || ''} onChange={(e) => setEd({ ...ed, produto2: e.target.value })} maxLength={60} className={campo} /><span className="font-normal text-foreground-500">Se o link acima é da Hotmart, este é o código da Kiwify (ou o contrário). A compra feita lá cai neste mesmo coach.</span></label>
                   <button type="button" disabled={salvando} onClick={() => void salvar()} className="w-full rounded-xl bg-primary-500 px-3 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{salvando ? 'Salvando...' : 'Salvar'}</button>
                 </div>
               )}
