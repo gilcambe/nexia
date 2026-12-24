@@ -140,3 +140,17 @@ test('fases da dieta e resumo da consulta usam só o que foi medido', async () =
   const t = linhasDaConsulta({ desde: '2026-11-01', medidas: [{ data: '2026-11-02', peso: 80 }], refeicoes: [], treinos: [], dieta: '', duvidas: ['Posso tomar café?'] }).map((x) => x.texto);
   assert.ok(t.includes('Peso: 80 kg (02/11)')); assert.ok(t.includes('Nenhuma refeição registrada.')); assert.ok(t.includes('- Posso tomar café?'));
 });
+test('fotos: descobre o ângulo pelos pontos do corpo e separa pessoas coladas', async () => {
+  const { anguloDe, separarPessoas } = await carregar('anguloFoto.ts');
+  const corpo = (oe, od, nariz, orelha, cx = 0) => { const p = Array.from({ length: 33 }, () => ({ x: cx + 0.5, y: 0.5 })); const q = (i, x, y) => { p[i] = { x: cx + x, y }; }; q(11, oe, 0.25); q(12, od, 0.25); q(23, 0.5 + (oe - 0.5) / 2, 0.55); q(24, 0.5 + (od - 0.5) / 2, 0.55); q(0, nariz, 0.1); q(7, orelha, 0.1); q(8, orelha, 0.1); q(27, 0.5, 0.95); return p; };
+  assert.equal(anguloDe(corpo(0.7, 0.3, 0.5, 0.5), 300, 600), 'frente');
+  assert.equal(anguloDe(corpo(0.3, 0.7, 0.5, 0.5), 300, 600), 'costas');
+  assert.equal(anguloDe(corpo(0.52, 0.48, 0.6, 0.5), 300, 600), 'direita');
+  assert.equal(anguloDe(corpo(0.52, 0.48, 0.4, 0.5), 300, 600), 'esquerda');
+  assert.equal(anguloDe(null, 300, 600), null);
+  const caixa = { x: 10, y: 0, w: 600, h: 600 };
+  const meio = (cx) => corpo(0.55, 0.45, 0.5, 0.5, cx);
+  const l = separarPessoas([meio(0.25), meio(-0.25)], caixa);
+  assert.deepEqual(l.map((c) => [c.x, c.w]), [[10, 300], [310, 300]]);
+  assert.deepEqual(separarPessoas([meio(0)], caixa), [caixa]);
+});

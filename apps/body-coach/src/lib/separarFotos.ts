@@ -4,14 +4,15 @@ export interface Pixels { data: Uint8ClampedArray; width: number; height: number
 export interface Caixa { x: number; y: number; w: number; h: number }
 
 const BRANCO = 243;
-function vazios(p: Pixels, c: Caixa, eixo: 'x' | 'y'): boolean[] {
+const PRETO = 14;
+function vazios(p: Pixels, c: Caixa, eixo: 'x' | 'y', preto: boolean): boolean[] {
   const n = eixo === 'x' ? c.w : c.h; const m = eixo === 'x' ? c.h : c.w;
   return Array.from({ length: n }, (_, i) => {
     let fora = 0;
     for (let j = 0; j < m; j += 1) {
       const x = c.x + (eixo === 'x' ? i : j); const y = c.y + (eixo === 'x' ? j : i);
       const k = (y * p.width + x) * 4;
-      if (p.data[k] < BRANCO || p.data[k + 1] < BRANCO || p.data[k + 2] < BRANCO) fora += 1;
+      if (preto ? Math.max(p.data[k], p.data[k + 1], p.data[k + 2]) > PRETO : Math.min(p.data[k], p.data[k + 1], p.data[k + 2]) < BRANCO) fora += 1;
     }
     return fora < m * 0.02;
   });
@@ -23,14 +24,14 @@ function faixas(v: boolean[], minVazio: number): [number, number][] {
   }
   return out;
 }
-function cortarBranco(p: Pixels, c: Caixa, nivel = 0): Caixa[] {
+function cortarFaixas(p: Pixels, c: Caixa, preto: boolean, nivel = 0): Caixa[] {
   if (nivel > 5) return [c];
   const min = Math.max(2, Math.round(p.width * 0.006));
   for (const eixo of ['y', 'x'] as const) {
-    const f = faixas(vazios(p, c, eixo), min).filter(([a, b]) => b - a > (eixo === 'x' ? p.width : p.height) * 0.05);
+    const f = faixas(vazios(p, c, eixo, preto), min).filter(([a, b]) => b - a > (eixo === 'x' ? p.width : p.height) * 0.05);
     const inteiro = f.length === 1 && f[0][1] - f[0][0] >= (eixo === 'x' ? c.w : c.h) - 1;
     if (!f.length || inteiro) continue;
-    return f.flatMap(([a, b]) => cortarBranco(p, eixo === 'x' ? { ...c, x: c.x + a, w: b - a } : { ...c, y: c.y + a, h: b - a }, nivel + 1));
+    return f.flatMap(([a, b]) => cortarFaixas(p, eixo === 'x' ? { ...c, x: c.x + a, w: b - a } : { ...c, y: c.y + a, h: b - a }, preto, nivel + 1));
   }
   return [c];
 }
@@ -53,6 +54,8 @@ function cortarEmendas(p: Pixels, c: Caixa): Caixa[] {
 }
 /** Caixas das fotos, em blocos (mesma pose, datas diferentes) e da esquerda para a direita. */
 export function separarFotos(p: Pixels): Caixa[] {
-  return cortarBranco(p, { x: 0, y: 0, w: p.width, h: p.height }).filter((c) => c.h > p.height * 0.12 && c.w > p.width * 0.05).flatMap((c) => cortarEmendas(p, c));
+  const tudo = { x: 0, y: 0, w: p.width, h: p.height };
+  const claras = cortarFaixas(p, tudo, false);
+  return (claras.length > 1 ? claras : cortarFaixas(p, tudo, true).flatMap((c) => cortarFaixas(p, c, false))).filter((c) => c.h > p.height * 0.12 && c.w > p.width * 0.05).flatMap((c) => cortarEmendas(p, c));
 }
 export const dividir = (c: Caixa): Caixa[] => { const w = Math.floor(c.w / 2); return [{ ...c, w }, { ...c, x: c.x + w, w: c.w - w }]; };
