@@ -39,7 +39,7 @@
     // O pdf.js leva os bytes para o worker (o buffer fica vazio depois): cabeçalho e tamanho são lidos ANTES.
     const cab = String.fromCharCode.apply(null, bytes.slice(0, 5)); const kb = Math.round(bytes.length / 1024);
     try { return await lib.getDocument({ data: bytes }).promise; } catch (e) {
-      if (/password/i.test(String(e && e.name) + String(e && e.message))) throw new Error('Este PDF tem senha. Abra no app do banco e tire um print da página.');
+      if (/password/i.test(String(e && e.name) + String(e && e.message))) throw new Error('Este PDF tem senha. Encaminhe o PDF original sem senha ou tire um print.');
       const motivo = cab === '%PDF-' ? ((e && e.name) || 'erro') : 'não é PDF: ' + cab.replace(/[^ -~]/g, '?');
       const mensagem = /password/i.test(String(e && e.name) + String(e && e.message)) ? 'Este PDF tem senha. Encaminhe o PDF original, sem senha.' : 'Não consegui abrir este PDF (' + motivo + ', ' + kb + ' KB).';
       throw new Error(mensagem + ' Tire um print da página.');
