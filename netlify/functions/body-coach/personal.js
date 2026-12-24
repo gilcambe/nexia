@@ -53,9 +53,12 @@ async function garantirUsuario(db, uid, eu) {
 }
 
 const pedidos = (db) => db.collection('bc_pedidos_personal');
+// Quem tem CRN informado aparece na busca de nutricionistas; o pedido dela fica separado do pedido de personal.
+const ehNutri = (d) => !!d.crn && ['nutricionista', 'ambos'].includes(d.profissao);
+const idPedido = (uid, nutri) => (nutri ? `${uid}__nutri` : uid);
 /** Pedido em aberto deste aluno, para o Hoje e a busca mostrarem. */
-async function meuPedido(db, uid) {
-  const p = (await pedidos(db).doc(uid).get()).data?.();
+async function meuPedido(db, uid, nutri = false) {
+  const p = (await pedidos(db).doc(idPedido(uid, nutri)).get()).data?.();
   return p && p.status === 'pendente' ? { nome: p.coachNome || 'Personal', codigo: p.coachCodigo || '', em: p.em } : null;
 }
 
@@ -66,23 +69,29 @@ async function personal(body, uid, db, eu) {
 
   if (acao === 'personal_pedir') {
     if (eu && eu.papel === 'coach') return [403, { error: 'Contas de coach não pedem personal.' }];
-    if (eu && eu.coachUid) return [409, { error: 'Você já tem um personal. Para trocar, saia da equipe dele antes.' }];
+    const nutri = body.tipo === 'nutricionista';
+    const meu = pedidos(db).doc(idPedido(uid, nutri));
+    if (nutri && eu && eu.parceiroUid) return [409, { error: 'Você já tem dois profissionais. Tire um deles em Equipe antes de pedir outro.' }];
+    if (!nutri && eu && eu.coachUid) return [409, { error: 'Você já tem um personal. Para trocar, saia da equipe dele antes.' }];
     const c = await acharCoach(db, body.codigo);
     if (!c || c.data().buscavel !== true) return [404, { error: 'Esse personal não está recebendo pedidos agora.' }];
     if (c.id === uid) return [400, { error: 'Esse é você.' }];
-    const antes = (await pedidos(db).doc(uid).get()).data?.();
-    if (antes && antes.status === 'pendente' && antes.coachUid !== c.id) return [409, { error: `Você já pediu para treinar com ${antes.coachNome}. Cancele esse pedido antes.` }];
-    if (antes && antes.status === 'pendente') return [200, { pedido: await meuPedido(db, uid) }];
-    if (antes && antes.status === 'recusado' && antes.coachUid === c.id && Date.now() - antes.respondidoEm < 7 * DIA) return [409, { error: 'Esse personal não pôde aceitar agora. Tente outro ou espere alguns dias.' }];
+    if (nutri && !ehNutri(c.data())) return [400, { error: 'Esse profissional não informou o CRN de nutricionista.' }];
+    if (eu && (eu.coachUid === c.id || eu.parceiroUid === c.id)) return [409, { error: 'Você já é atendido por esse profissional.' }];
+    const antes = (await meu.get()).data?.();
+    if (antes && antes.status === 'pendente' && antes.coachUid !== c.id) return [409, { error: `Você já fez um pedido para ${antes.coachNome}. Cancele esse pedido antes.` }];
+    if (antes && antes.status === 'pendente') return [200, { pedido: await meuPedido(db, uid, nutri) }];
+    if (antes && antes.status === 'recusado' && antes.coachUid === c.id && Date.now() - antes.respondidoEm < 7 * DIA) return [409, { error: 'Esse profissional não pôde aceitar agora. Tente outro ou espere alguns dias.' }];
     const nome = (eu && eu.nome) || limpa(body.nome, 60) || 'Aluno';
     if (!eu) await dir.doc(uid).set({ papel: 'aluno', nome, coachUid: '', codigo: '' }, { merge: true });
-    await pedidos(db).doc(uid).set({ coachUid: c.id, coachNome: c.data().marca?.nome || c.data().nome || 'Personal', coachCodigo: c.data().codigo || '', nome, foto: (eu && eu.foto) || '', texto: limpa(body.texto, 200), status: 'pendente', em: Date.now() });
-    await avisar(db, c.id, { titulo: '🙋 Novo pedido de aluno', corpo: `${nome} quer treinar com você. Abra para aceitar.`, url: 'coach/alunos', tag: 'pedido' }).catch(() => 0);
-    return [200, { pedido: await meuPedido(db, uid) }];
+    await meu.set({ ...(nutri ? { alunoUid: uid, parte: 'dieta' } : {}), coachUid: c.id, coachNome: c.data().marca?.nome || c.data().nome || 'Personal', coachCodigo: c.data().codigo || '', nome, foto: (eu && eu.foto) || '', texto: limpa(body.texto, 200), status: 'pendente', em: Date.now() });
+    await avisar(db, c.id, { titulo: '🙋 Novo pedido de aluno', corpo: `${nome} ${nutri ? 'quer você como nutricionista' : 'quer treinar com você'}. Abra para aceitar.`, url: 'coach/alunos', tag: 'pedido' }).catch(() => 0);
+    return [200, { pedido: await meuPedido(db, uid, nutri) }];
   }
   if (acao === 'personal_cancelar') {
-    const p = (await pedidos(db).doc(uid).get()).data?.();
-    if (p && p.status === 'pendente') await pedidos(db).doc(uid).delete();
+    const meu = pedidos(db).doc(idPedido(uid, body.tipo === 'nutricionista'));
+    const p = (await meu.get()).data?.();
+    if (p && p.status === 'pendente') await meu.delete();
     return [200, { pedido: null }];
   }
 
@@ -99,29 +108,33 @@ async function personal(body, uid, db, eu) {
     buscavel = body.sim === true;
     await dir.doc(uid).set({ buscavel }, { merge: true });
   } else if (acao === 'personal_responder') {
-    const aluno = limpa(body.aluno, 128);
-    const p = aluno ? (await pedidos(db).doc(aluno).get()).data?.() : null;
+    const idDoPedido = limpa(body.aluno, 140);
+    const p = idDoPedido ? (await pedidos(db).doc(idDoPedido).get()).data?.() : null;
+    const aluno = (p && p.alunoUid) || idDoPedido;
+    const nutri = !!p && p.parte === 'dieta';
     if (!p || p.coachUid !== uid || p.status !== 'pendente') return [404, { error: 'Esse pedido não existe mais.' }];
     if (body.aceitar === true) {
       const a = (await dir.doc(aluno).get()).data?.() || {};
-      if (a.papel === 'coach' || (a.coachUid && a.coachUid !== uid)) {
-        await pedidos(db).doc(aluno).delete();
+      if (a.papel === 'coach' || (nutri ? a.parceiroUid && a.parceiroUid !== uid : a.coachUid && a.coachUid !== uid)) {
+        await pedidos(db).doc(idDoPedido).delete();
         return [409, { error: 'Essa pessoa já está com outro profissional.' }];
       }
-      await dir.doc(aluno).set({ papel: 'aluno', coachUid: uid }, { merge: true });
-      await pedidos(db).doc(aluno).set({ status: 'aceito', respondidoEm: Date.now() }, { merge: true });
-      const texto = '👋 Aceitei o seu pedido! Agora sou o seu personal aqui no app. Me conte o seu objetivo.';
+      // Nutricionista entra como segundo profissional (cuida só da dieta); o personal continua o mesmo.
+      await dir.doc(aluno).set(nutri ? { papel: 'aluno', parceiroUid: uid, parceiroParte: 'dieta' } : { papel: 'aluno', coachUid: uid }, { merge: true });
+      await pedidos(db).doc(idDoPedido).set({ status: 'aceito', respondidoEm: Date.now() }, { merge: true });
+      if (nutri && a.coachUid && a.coachUid !== uid) await avisar(db, a.coachUid, { titulo: '🤝 Seu aluno tem nutricionista', corpo: `${eu.nome || 'Um profissional'} agora cuida da alimentação de ${p.nome}.`, url: 'coach/alunos', tag: 'equipe' }).catch(() => 0);
+      const texto = `👋 Aceitei o seu pedido! Agora ${nutri ? 'cuido da sua alimentação' : 'sou o seu personal'} aqui no app. Me conte o seu objetivo.`;
       await db.collection('bc_conversas').doc([uid, aluno].sort().join('__')).collection('mensagens').add({ de: uid, texto, em: Date.now() });
       await avisarConversa(db, aluno, eu.nome || 'Seu personal', texto).catch(() => 0);
     } else {
-      await pedidos(db).doc(aluno).set({ status: 'recusado', respondidoEm: Date.now() }, { merge: true });
-      await avisar(db, aluno, { titulo: 'Sobre o seu pedido', corpo: `${p.coachNome} não pode receber novos alunos agora. Veja outros profissionais no app.`, url: 'ferramentas/personais', tag: 'pedido' }).catch(() => 0);
+      await pedidos(db).doc(idDoPedido).set({ status: 'recusado', respondidoEm: Date.now() }, { merge: true });
+      await avisar(db, aluno, { titulo: 'Sobre o seu pedido', corpo: `${p.coachNome} não pode receber novos alunos agora. Veja outros profissionais no app.`, url: nutri ? 'ferramentas/nutricionistas' : 'ferramentas/personais', tag: 'pedido' }).catch(() => 0);
     }
   } else if (acao !== 'personal_situacao') return null;
 
   const lista = (await pedidos(db).where('coachUid', '==', uid).limit(100).get()).docs.map((d) => ({ uid: d.id, ...d.data() })).filter((p) => p.status === 'pendente')
-    .sort((a, b) => a.em - b.em).map((p) => ({ uid: p.uid, nome: p.nome, foto: p.foto || '', texto: p.texto || '', em: p.em }));
+    .sort((a, b) => a.em - b.em).map((p) => ({ uid: p.uid, nome: p.nome, foto: p.foto || '', texto: p.texto || '', em: p.em, ...(p.parte ? { parte: p.parte } : {}) }));
   return [200, { usuario, codigo: eu.codigo || '', buscavel, pedidos: lista }];
 }
 
-module.exports = { personal, acharCoach, meuPedido, usuarioLimpo, semAcento };
+module.exports = { ehNutri, personal, acharCoach, meuPedido, usuarioLimpo, semAcento };

@@ -675,9 +675,10 @@ async function executar(body, uid, db, ctx = {}) {
       const alunos = await meusAlunos(db, uid);
       return [200, { papel: 'coach', codigo: eu.codigo, eu: { nome: eu.nome, foto: eu.foto || '' }, marca: marcaLimpa(eu.marca), contatos: alunos.map((d) => ({ uid: d.id, nome: d.data().nome, foto: d.data().foto || '', ...(d.data().coachUid === uid ? {} : { parte: d.data().parceiroParte }) })) }];
     }
-    if (!eu.coachUid) return [200, { papel: 'aluno', contatos: [] }];
-    const c = (await dir.doc(eu.coachUid).get()).data?.() || {};
-    const contatos = [{ uid: eu.coachUid, nome: c.nome || 'Seu coach', foto: c.foto || '' }];
+    if (!eu.coachUid && !eu.parceiroUid) return [200, { papel: 'aluno', contatos: [] }];
+    // Quem treina sozinho pode ter só o nutricionista.
+    const c = eu.coachUid ? (await dir.doc(eu.coachUid).get()).data?.() || {} : {};
+    const contatos = eu.coachUid ? [{ uid: eu.coachUid, nome: c.nome || 'Seu coach', foto: c.foto || '' }] : [];
     if (eu.parceiroUid) {
       const pc = (await dir.doc(eu.parceiroUid).get()).data?.() || {};
       contatos.push({ uid: eu.parceiroUid, nome: pc.nome || 'Profissional', foto: pc.foto || '', parte: eu.parceiroParte });

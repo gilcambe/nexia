@@ -1,4 +1,5 @@
-import { useRef, useState, type ChangeEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { pegarRecebidos, veioCompartilhado } from '@/lib/recebido';
 import { CAMPO_POR_KEY } from '@/lib/avaliacao/campos';
 import { calcular, dataBr, type Avaliacao } from '@/lib/avaliacao/calculos';
 import { completar, salvarAvaliacao, avaliacaoDoRegistro, type PerfilAvaliacao } from '@/lib/avaliacao/dados';
@@ -35,7 +36,9 @@ export default function ImportarAvaliacao({
   const escolher = async (e: ChangeEvent<HTMLInputElement>) => {
     const arquivos = Array.from(e.target.files ?? []);
     e.target.value = '';
-    if (!arquivos.length) return;
+    if (arquivos.length) await importar(arquivos);
+  };
+  const importar = async (arquivos: File[]) => {
     setErro(null);
     setLista([]);
     setLendo('Lendo o arquivo...');
@@ -54,6 +57,12 @@ export default function ImportarAvaliacao({
       setLendo(null);
     }
   };
+
+  // Laudo que chegou por "Compartilhar" de outro app.
+  useEffect(() => {
+    if (uid && veioCompartilhado()) void pegarRecebidos().then((l) => { if (l.length) void importar(l); }).catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [uid]);
 
   const salvar = async (quais: Avaliacao[]) => {
     if (!uid) return;

@@ -3,7 +3,7 @@
 // NEXIA Body Coach — lembretes no celular pelo robô de 5 em 5 minutos (cron grátis do Cloudflare):
 // hora do treino (só se ainda não treinou hoje), refeição e beber água. Lê só quem tem lembrete neste horário.
 
-const { avisar, prefsLimpas, horariosDe, slot, horaAviso } = require('./push');
+const { avisar, prefsLimpas, horariosDe, slot, horaAviso, refeicoesDoSlot } = require('./push');
 const { rodarCobrancas } = require('./negocio');
 
 // Teste grátis/plano acabando: aviso no celular 3 dias antes e 1 dia antes (às 09:00).
@@ -51,6 +51,7 @@ async function rodarLembretes(db, t = Date.now()) {
   const remarcados = s === '22:00' ? await remarcarFaltas(db, t).catch((e) => ({ erro: e.message })) : undefined;
   const volta = s === '18:00' ? await require('./voltar').avisarQuemSumiu(db, t).catch((e) => ({ erro: e.message })) : undefined;
   const divulgar = await require('./divulgarProgramas').lembrarDivulgar(db, t, s).catch((e) => ({ erro: e.message }));
+  const aulas = await require('./horarios').lembrarAulas(db, t, s).catch((e) => ({ erro: e.message }));
   const pendencias = await require('./pendencias').rodarPendencias(db, t, s).catch((e) => ({ erro: e.message }));
   const snap = await db.collection('bc_push').where('horarios', 'array-contains', s).limit(300).get();
   let enviados = 0;
@@ -70,13 +71,17 @@ async function rodarLembretes(db, t = Date.now()) {
         continue; // não manda água e treino juntos
       }
     }
-    if (prefs.refeicao.ativo && prefs.refeicao.horas.some((x) => slot(x) === s)) {
-      enviados += await avisar(db, doc.id, { titulo: 'Hora da refeição 🍽️', corpo: 'Registre em 1 toque: repita ontem ou uma favorita.', url: 'nutrition', tag: 'refeicao' }, 'refeicao');
+    const agora = prefs.refeicao.ativo ? refeicoesDoSlot(prefs.refeicao, s) : [];
+    if (agora.length) {
+      const nomes = agora.map((r) => r.nome).filter(Boolean).join(' + ');
+      enviados += await avisar(db, doc.id, nomes
+        ? { titulo: `${nomes} 🍽️`, corpo: `${prefs.refeicao.antes ? `Às ${agora[0].hora}. ` : 'Está na hora. '}Toque para ver o que comer.`, url: 'nutrition?aba=cardapio', tag: 'refeicao', urgente: true }
+        : { titulo: 'Hora da refeição 🍽️', corpo: 'Registre em 1 toque: repita ontem ou uma favorita.', url: 'nutrition', tag: 'refeicao' }, 'refeicao');
       continue; // não manda água e refeição juntos
     }
     if (prefs.agua.ativo && horariosDe({ ...prefs, treino: { ativo: false }, refeicao: { ativo: false, horas: [] } }).includes(s)) enviados += await avisar(db, doc.id, { titulo: 'Hora de beber água 💧', corpo: 'Um copo agora. Toque para marcar.', url: 'nutrition', tag: 'agua' }, 'agua');
   }
-  return { slot: s, pessoas: snap.docs.length, enviados, cobrancas, fimDoAcesso, volta, remarcados, divulgar, pendencias };
+  return { slot: s, pessoas: snap.docs.length, enviados, cobrancas, fimDoAcesso, volta, remarcados, divulgar, pendencias, aulas };
 }
 
 module.exports = { rodarLembretes, avisarFimDoAcesso, remarcarFaltas };

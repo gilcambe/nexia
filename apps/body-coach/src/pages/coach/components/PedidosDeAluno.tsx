@@ -22,7 +22,7 @@ export default function PedidosDeAluno({ aoAceitar }: { aoAceitar: () => void })
         <div key={p.uid} className="rounded-2xl border border-primary-300 bg-primary-50 p-3" data-testid="pedido">
           <div className="flex items-center gap-3">
             {p.foto ? <img src={p.foto} alt="" className="h-11 w-11 shrink-0 rounded-full object-cover" /> : <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary-100 font-heading text-lg font-bold text-primary-700">{p.nome.slice(0, 1).toUpperCase()}</span>}
-            <p className="min-w-0 flex-1 text-sm text-foreground-900"><b>{p.nome}</b> quer treinar com você</p>
+            <p className="min-w-0 flex-1 text-sm text-foreground-900"><b>{p.nome}</b> {p.parte === 'dieta' ? 'quer você como nutricionista' : 'quer treinar com você'}</p>
           </div>
           {p.texto && <p className="mt-2 text-sm text-foreground-700">“{p.texto}”</p>}
           <div className="mt-3 grid grid-cols-2 gap-2 text-sm font-semibold">

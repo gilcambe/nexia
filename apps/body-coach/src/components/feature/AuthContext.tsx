@@ -19,7 +19,8 @@ import {
   type User as FirebaseUser,
 } from 'firebase/auth';
 import { getFirebase } from '@/lib/firebaseClient';
-import { getUserDoc, setUserDoc } from '@/lib/userData';
+import { getUserDoc, localDateKey, setUserDoc } from '@/lib/userData';
+import { dietaDeHoje, type CicloDieta } from '@/lib/cicloDieta';
 import { definirPerfilIA } from '@/lib/coachAI';
 import type { PlanoAlimentar } from '@/lib/planoAlimentar';
 import { aplicarMarca } from '@/lib/coach/profissionais';
@@ -42,7 +43,8 @@ export interface AthleteProfile {
   mobility?: string[];
   ajuste_kcal?: number;
   onboarding?: Record<string, string | string[] | undefined>;
-  plano_nutri?: PlanoAlimentar | null;
+  plano_nutri?: PlanoAlimentar | null; // a dieta que vale hoje
+  ciclo_dieta?: CicloDieta | null; // rodízio de duas ou mais dietas (lib/cicloDieta)
   alimentos_evitar?: string[]; // ids da tabela que o aluno tirou do cardápio automático
   trocas_plano?: TrocaFixa[]; // trocas do plano do nutricionista que valem todo dia
   horarios_refeicoes?: Record<string, string>; // nome da refeição -> "HH:MM"
@@ -141,6 +143,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const fetchProfile = useCallback((uid: string) => {
     getUserDoc<Omit<AthleteProfile, 'id'>>(uid, 'profile', 'main')
       .then((data) => {
+        // Rodízio de dietas: a de hoje entra no lugar e fica gravada, para o coach e as outras telas verem a mesma.
+        const dieta = dietaDeHoje(data?.plano_nutri, data?.ciclo_dieta, localDateKey());
+        if (data && dieta && dieta.importado_em !== data.plano_nutri?.importado_em) {
+          data.plano_nutri = dieta;
+          void setUserDoc(uid, 'profile', 'main', { plano_nutri: dieta }, true).catch(() => undefined);
+        }
         setProfile(data ? { id: uid, ...data } : null);
         const ob = data?.onboarding ?? {};
         definirPerfilIA({
@@ -158,6 +166,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       })
       .catch(() => setProfile(null));
   }, []);
+
+  // App aberto de um dia para o outro: ao voltar para ele, confere se a dieta do rodízio mudou.
+  const uidAtual = user?.id;
+  const temCiclo = !!profile?.ciclo_dieta;
+  useEffect(() => {
+    if (!uidAtual || !temCiclo) return undefined;
+    let dia = localDateKey();
+    const ver = () => { if (document.visibilityState === 'visible' && localDateKey() !== dia) { dia = localDateKey(); fetchProfile(uidAtual); } };
+    document.addEventListener('visibilitychange', ver);
+    return () => document.removeEventListener('visibilitychange', ver);
+  }, [uidAtual, temCiclo, fetchProfile]);
 
   useEffect(() => {
     let mounted = true;

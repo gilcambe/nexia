@@ -1,8 +1,10 @@
-import { useRef, useState, type ChangeEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { pegarRecebidos, veioCompartilhado } from '@/lib/recebido';
 import { useAuth } from '@/components/feature/AuthContext';
 import { useNutrition } from '@/components/feature/NutritionContext';
-import { setUserDoc } from '@/lib/userData';
-import type { PlanoAlimentar, RefeicaoPlano } from '@/lib/planoAlimentar';
+import { localDateKey, setUserDoc } from '@/lib/userData';
+import { planoConfiavel, type PlanoAlimentar, type RefeicaoPlano } from '@/lib/planoAlimentar';
+import { cicloVale, comecarHoje, hojeNoCiclo, MAX_DIETAS, nomeDaDieta, novaDieta, type CicloDieta } from '@/lib/cicloDieta';
 import { identificar, quantidadeDoTexto, trocasDoNutri, equivalentes } from '@/lib/trocas';
 import { useTrocasDoDia, type Troca } from '@/lib/useTrocasDoDia';
 import type { TrocaFixa } from '@/components/feature/AuthContext';
@@ -10,6 +12,7 @@ import ExportarPlano from '@/components/feature/ExportarPlano';
 import { perguntar } from '@/lib/coachAI';
 import { planoDoJson } from '@/lib/dietaDoJson';
 import TrocaAlimento from './TrocaAlimento';
+import RodizioDietas from './RodizioDietas';
 import { confirmar } from '../../../lib/dialogo';
 
 const minutos = (h: string | null) => (h ? Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5)) : null);
@@ -31,7 +34,7 @@ type Trocas = {
   definirFixa: (chave: string, t: Troca | null) => void;
 };
 
-function Refeicao({ r, idx, destaque, trocas }: { r: RefeicaoPlano; idx: number; destaque: boolean; trocas: Trocas }) {
+function Refeicao({ r, idx, prefixo, destaque, trocas }: { r: RefeicaoPlano; idx: number; prefixo: string; destaque: boolean; trocas: Trocas }) {
   const [aberta, setAberta] = useState(destaque);
   const [trocando, setTrocando] = useState<{ chave: string; nome: string; qtd: string } | null>(null);
   const [sempre, setSempre] = useState(false);
@@ -57,7 +60,7 @@ function Refeicao({ r, idx, destaque, trocas }: { r: RefeicaoPlano; idx: number;
       </div>
       <ul className="mt-1.5 space-y-0.5 text-sm text-foreground-700">
         {r.itens.map((i, k) => {
-          const chave = `${idx}|${k}|${i.nome}`;
+          const chave = `${prefixo}${idx}|${k}|${i.nome}`;
           const t = trocaDe(chave);
           return (
             <li key={chave}>
@@ -141,27 +144,50 @@ export default function PlanoNutricionista() {
     void setUserDoc(user.id, 'profile', 'main', { trocas_plano: nova }, true).then(refreshProfile);
   };
 
-  const salvar = async (p: PlanoAlimentar | null) => {
+  const ciclo = cicloVale(plano, profile?.ciclo_dieta) ? profile?.ciclo_dieta ?? null : null;
+  const somar = useRef(false); // importar mais uma dieta (rodízio) em vez de trocar tudo
+  // Uma dieta: vale todo dia. Duas ou mais: viram rodízio, começando hoje pela primeira.
+  const salvar = async (novos: PlanoAlimentar[]) => {
     if (!user) return;
-    await setUserDoc(user.id, 'profile', 'main', { plano_nutri: p }, true);
+    const ja = somar.current && plano ? (ciclo?.dietas ?? [novaDieta(plano)]) : [];
+    // Mesma dieta importada de novo (mesmo título do nutricionista): atualiza no lugar, não repete.
+    const trocada = new Map<string, PlanoAlimentar>();
+    const dietas = ja.map((d) => {
+      const n = d.plano.titulo ? novos.find((x) => x.titulo === d.plano.titulo) : undefined;
+      if (!n) return d;
+      trocada.set(d.plano.importado_em, n);
+      return { ...d, plano: n };
+    });
+    dietas.push(...novos.filter((x) => ![...trocada.values()].includes(x)).map(novaDieta));
+    dietas.splice(MAX_DIETAS);
+    const c: CicloDieta | null = dietas.length > 1 ? { inicio: (ja.length && ciclo?.inicio) || localDateKey(), dietas } : null;
+    // Somando uma dieta, a de hoje não muda: quem quiser toca em "Começar hoje" na outra.
+    const ativo = somar.current && plano ? trocada.get(plano.importado_em) ?? plano : c ? dietas[hojeNoCiclo(c, localDateKey()).indice].plano : dietas[0]?.plano ?? null;
+    if (c && ativo) { const i = dietas.findIndex((d) => d.plano.importado_em === ativo.importado_em); if (i !== hojeNoCiclo(c, localDateKey()).indice) c.inicio = comecarHoje(c, i, localDateKey()).inicio; }
+    await setUserDoc(user.id, 'profile', 'main', { plano_nutri: ativo, ciclo_dieta: c }, true);
     refreshProfile();
   };
+  const remover = async () => {
+    if (!user || !(await confirmar(ciclo ? 'Remover todas as dietas do rodízio?' : 'Remover o plano do nutricionista?'))) return;
+    await setUserDoc(user.id, 'profile', 'main', { plano_nutri: null, ciclo_dieta: null }, true);
+    refreshProfile();
+  };
+  const abrir = (mais: boolean) => { somar.current = mais; ref.current?.click(); };
 
   const escolher = async (e: ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0];
+    const arquivos = Array.from(e.target.files ?? []).slice(0, MAX_DIETAS);
     e.target.value = '';
-    if (!f) return;
+    if (arquivos.length) await importar(arquivos);
+  };
+  const importar = async (arquivos: File[]) => {
     setErro(null);
     setLendo(true);
     try {
-      // 1º: PDF dos sistemas de nutrição (leitura exata, sem IA). 2º: qualquer PDF ou foto, lida pela IA.
-      if (/\.pdf$/i.test(f.name) || f.type === 'application/pdf') {
-        const { lerPlanoPdf } = await import('@/lib/planoAlimentarPdf');
-        const p = await lerPlanoPdf(f).catch(() => null);
-        if (p?.refeicoes.length) { await salvar(p); return; }
-      }
-      const { textoDoArquivo } = await import('@/lib/avaliacao/lerArquivo');
-      await pelaIA(await textoDoArquivo(f, () => undefined), f.name.replace(/\.[a-z0-9]+$/i, ''));
+      const lidas: PlanoAlimentar[] = [];
+      for (const f of arquivos) lidas.push(await ler(f));
+      // Cada dieta precisa de uma marca só dela (a hora em que foi importada).
+      const base = Date.now();
+      await salvar(lidas.map((p, i) => ({ ...p, importado_em: new Date(base + i).toISOString() })));
     } catch {
       setErro('Não consegui ler a dieta deste arquivo. Tente uma foto mais nítida, o PDF original ou cole o texto.');
     } finally {
@@ -169,19 +195,38 @@ export default function PlanoNutricionista() {
     }
   };
 
-  // Texto (do arquivo ou colado do WhatsApp) → IA monta as refeições, trocas e calorias → salva.
+  // Dieta que chegou por "Compartilhar" de outro app: importa sozinha. Quem já tem uma ganha o rodízio.
+  const pronto = !!user && !!profile;
+  useEffect(() => {
+    if (!pronto || !veioCompartilhado()) return;
+    void pegarRecebidos().then((l) => { if (l.length) { somar.current = !!plano && !plano.do_coach; void importar(l.slice(0, MAX_DIETAS)); } }).catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pronto]);
+
+  // 1º: PDF dos sistemas de nutrição (leitura exata, sem IA). 2º: qualquer PDF ou foto, lida pela IA.
+  const ler = async (f: File): Promise<PlanoAlimentar> => {
+    if (/\.pdf$/i.test(f.name) || f.type === 'application/pdf') {
+      const { lerPlanoPdf } = await import('@/lib/planoAlimentarPdf');
+      const p = await lerPlanoPdf(f).catch(() => null);
+      if (planoConfiavel(p)) return p;
+    }
+    const { textoDoArquivo } = await import('@/lib/avaliacao/lerArquivo');
+    return pelaIA(await textoDoArquivo(f, () => undefined), f.name.replace(/\.[a-z0-9]+$/i, ''));
+  };
+
+  // Texto (do arquivo ou colado do WhatsApp) → IA monta as refeições, trocas e calorias.
   const pelaIA = async (texto: string, nome = 'Plano do nutricionista') => {
     if (texto.replace(/[^a-zA-ZÀ-ÿ]/g, '').length < 20) throw new Error('curto');
     const resposta = await perguntar('nutrologo', texto.slice(0, 12000), {}, undefined, undefined, 'dieta');
     const p = planoDoJson(resposta, nome);
     if (!p) throw new Error('vazio');
-    await salvar(p);
+    return p;
   };
   const [colando, setColando] = useState(false);
   const [colado, setColado] = useState('');
   const usarColado = async () => {
     setErro(null); setLendo(true);
-    try { await pelaIA(colado); setColando(false); setColado(''); }
+    try { somar.current = false; await salvar([await pelaIA(colado)]); setColando(false); setColado(''); }
     catch { setErro('Não encontrei refeições nesse texto. Confira se colou a dieta inteira.'); }
     finally { setLendo(false); }
   };
@@ -196,20 +241,20 @@ export default function PlanoNutricionista() {
     </div>
   );
 
-  const entrada = <input ref={ref} type="file" className="hidden" onChange={escolher} data-testid="plano-arquivo" />;
+  const entrada = <input ref={ref} type="file" multiple className="hidden" onChange={escolher} data-testid="plano-arquivo" />;
 
   if (!plano) {
     return (
       <div className="rounded-2xl border border-dashed border-primary-300 bg-primary-50/40 px-3 py-1.5">
         <div className="flex items-center gap-2">
           <i className="ri-file-list-3-line text-lg text-primary-500"></i>
-          <h2 className="min-w-0 flex-1 font-heading text-sm font-bold text-foreground-950">Tem plano do nutricionista?</h2>
-          <button type="button" onClick={() => ref.current?.click()} disabled={lendo} className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-primary-500 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-60" aria-label="Importar plano alimentar">
+          <h2 className="min-w-0 flex-1 font-heading text-sm font-bold text-foreground-950">Importe a sua dieta</h2>
+          <button type="button" onClick={() => abrir(false)} disabled={lendo} className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-primary-500 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-60" aria-label="Importar plano alimentar">
             <i className={lendo ? 'ri-loader-4-line animate-spin' : 'ri-upload-2-line'}></i>
             {lendo ? 'Lendo...' : 'Importar'}
           </button>
         </div>
-        <p className="mt-1 text-xs text-foreground-600">PDF, foto do papel ou <button type="button" onClick={() => setColando(true)} className="font-semibold text-primary-600 underline" data-testid="colar-dieta">cole o texto</button>: o app monta as refeições, trocas e metas.</p>
+        <p className="mt-1 text-xs text-foreground-600">PDF, foto do papel ou <button type="button" onClick={() => setColando(true)} className="font-semibold text-primary-600 underline" data-testid="colar-dieta">cole o texto</button>. Tem duas dietas em rodízio? Escolha os dois arquivos juntos.</p>
         {caixaColar}
         {erro && <p className="mt-1 text-xs text-red-600">{erro}</p>}
         {entrada}
@@ -224,9 +269,10 @@ export default function PlanoNutricionista() {
     <div className="rounded-2xl border border-background-200 bg-background-50 p-4" data-testid="plano-nutri">
       <div className="flex items-center gap-2">
         <i className="ri-file-list-3-line text-lg text-primary-500"></i>
-        <h2 className="font-heading text-lg font-bold text-foreground-950">{plano.do_coach ? plano.arquivo : 'Plano do nutricionista'}</h2>
+        <h2 className="font-heading text-lg font-bold text-foreground-950">{plano.do_coach ? plano.arquivo : plano.titulo || ciclo ? nomeDaDieta(plano) : 'Plano do nutricionista'}</h2>
       </div>
-      <p className="mt-0.5 text-xs text-foreground-500">Todos os dias · {plano.do_coach ? 'enviado' : 'importado'} em {new Date(plano.importado_em).toLocaleDateString('pt-BR')} · toque em um alimento para trocar</p>
+      <p className="mt-0.5 text-xs text-foreground-500">{ciclo ? 'Dieta de hoje' : 'Todos os dias'} · {plano.do_coach ? 'enviado' : 'importado'} em {new Date(plano.importado_em).toLocaleDateString('pt-BR')} · toque em um alimento para trocar</p>
+      <RodizioDietas />
       {t && t.kcal > 0 && (
         <div className="mt-3 grid grid-cols-4 gap-1.5 text-center">
           {([['kcal', fmt(t.kcal)], ['Proteína', `${fmt(t.proteina)} g`], ['Carbo', `${fmt(t.carbo)} g`], ['Gordura', `${fmt(t.gordura)} g`]] as const).map(([l, v]) => (
@@ -238,7 +284,7 @@ export default function PlanoNutricionista() {
         </div>
       )}
       <div className="mt-3 space-y-2">
-        {plano.refeicoes.map((r, i) => <Refeicao key={`${r.nome}-${i}`} r={horarios[r.nome] ? { ...r, horario: horarios[r.nome] } : r} idx={i} destaque={i === prox} trocas={{ hoje, fixas, definirHoje, definirFixa }} />)}
+        {plano.refeicoes.map((r, i) => <Refeicao key={`${r.nome}-${i}`} r={horarios[r.nome] ? { ...r, horario: horarios[r.nome] } : r} idx={i} prefixo={ciclo ? `${plano.importado_em}|` : ''} destaque={i === prox} trocas={{ hoje, fixas, definirHoje, definirFixa }} />)}
       </div>
       {plano.extras.length > 0 && (
         <div className="mt-3">
@@ -253,12 +299,15 @@ export default function PlanoNutricionista() {
           ))}
         </div>
       )}
-      <div className="mt-3 flex gap-2 border-t border-background-200 pt-3">
-        <button type="button" onClick={() => ref.current?.click()} disabled={lendo} className="rounded-lg bg-background-100 px-3 py-1.5 text-xs font-semibold text-foreground-700">
+      <div className="mt-3 flex flex-wrap gap-2 border-t border-background-200 pt-3">
+        {!plano.do_coach && (ciclo?.dietas.length ?? 1) < MAX_DIETAS && (
+          <button type="button" onClick={() => abrir(true)} disabled={lendo} className="rounded-lg bg-primary-100 px-3 py-1.5 text-xs font-semibold text-primary-700" data-testid="mais-uma-dieta">+ Outra dieta (rodízio)</button>
+        )}
+        <button type="button" onClick={() => abrir(false)} disabled={lendo} className="rounded-lg bg-background-100 px-3 py-1.5 text-xs font-semibold text-foreground-700">
           {lendo ? 'Lendo...' : 'Trocar plano'}
         </button>
         <button type="button" onClick={() => setColando(true)} disabled={lendo} className="rounded-lg bg-background-100 px-3 py-1.5 text-xs font-semibold text-foreground-700">Colar texto</button>
-        <button type="button" onClick={async () => { if (await confirmar('Remover o plano do nutricionista?')) salvar(null); }} className="rounded-lg px-3 py-1.5 text-xs font-semibold text-foreground-500">
+        <button type="button" onClick={() => void remover()} className="rounded-lg px-3 py-1.5 text-xs font-semibold text-foreground-500">
           Remover
         </button>
       </div>

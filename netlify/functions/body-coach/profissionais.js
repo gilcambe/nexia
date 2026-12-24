@@ -53,6 +53,11 @@ function marcaLimpa(m) {
   return nome || logo || cor !== 'laranja' ? { nome, cor, logo } : null;
 }
 
+/** "crn3 12345" → "CRN-3 12345"; vazio quando não parece um CRN. */
+function crnLimpo(v) {
+  const m = limpa(v, 30).match(/^(?:crn)?[\s-]*(\d{1,2})[\s/-]+(\d{3,6})(?:\/?p)?$/i);
+  return m && Number(m[1]) >= 1 && Number(m[1]) <= 11 ? `CRN-${Number(m[1])} ${m[2]}` : '';
+}
 const soDigitos = (v) => String(v || '').replace(/\D/g, '');
 function telefoneLimpo(v) {
   let t = soDigitos(v);
@@ -156,6 +161,13 @@ async function profissionais(body, uid, db, eu) {
       extra.site = site;
     }
     // Encontre um personal: cidade, especialidades e se aparece na busca (só com o coach escolhendo).
+    // Nutricionista: só entra na busca de nutricionistas quem informa o CRN (ex.: CRN-3 59756).
+    if (['personal', 'nutricionista', 'ambos'].includes(body.profissao)) {
+      const crn = crnLimpo(body.crn);
+      if (body.profissao !== 'personal' && !crn) return [400, { error: 'Informe o seu CRN com a região e o número. Ex.: CRN-3 12345.' }];
+      extra.profissao = body.profissao;
+      extra.crn = body.profissao === 'personal' ? '' : crn;
+    }
     if (typeof body.cidade === 'string') extra.cidade = limpa(body.cidade, 60);
     if (Array.isArray(body.especialidades)) extra.especialidades = body.especialidades.map((e) => limpa(e, 30)).filter(Boolean).slice(0, 6);
     if (typeof body.buscavel === 'boolean') extra.buscavel = body.buscavel;
@@ -169,7 +181,7 @@ async function profissionais(body, uid, db, eu) {
   // Dados da página pública do coach (para a tela Minha marca abrir já preenchida).
   if (acao === 'marca_ver') {
     if (eu.papel !== 'coach') return [403, { error: 'Só para coach.' }];
-    return [200, { marca: eu.marca || null, bio: eu.bio || '', whats: eu.whats || '', site: eu.site || '', codigo: eu.codigo || '', cidade: eu.cidade || '', especialidades: eu.especialidades || [], buscavel: !!eu.buscavel, atendeOnline: !!eu.atendeOnline, depoimentos: eu.depoimentos || [], mensalidade: eu.mensalidade ?? null }];
+    return [200, { marca: eu.marca || null, bio: eu.bio || '', whats: eu.whats || '', site: eu.site || '', codigo: eu.codigo || '', cidade: eu.cidade || '', especialidades: eu.especialidades || [], buscavel: !!eu.buscavel, atendeOnline: !!eu.atendeOnline, depoimentos: eu.depoimentos || [], mensalidade: eu.mensalidade ?? null, profissao: eu.profissao || 'personal', crn: eu.crn || '' }];
   }
 
   // ── Convites em lote ──
@@ -219,4 +231,4 @@ async function profissionais(body, uid, db, eu) {
   return [400, { error: 'Pedido inválido.' }];
 }
 
-module.exports = { profissionais, vinculoDe, podeEditar, meusAlunos, marcaLimpa, marcarConvite, telefoneLimpo, CORES };
+module.exports = { crnLimpo, profissionais, vinculoDe, podeEditar, meusAlunos, marcaLimpa, marcarConvite, telefoneLimpo, CORES };

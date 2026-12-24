@@ -1,7 +1,9 @@
 import { Link, useParams } from 'react-router-dom';
 import { carregar } from '@/router/carregar';
 import Abas, { useAba } from '@/components/base/Abas';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import BuscaFerramentas from './BuscaFerramentas';
+import { abriu, ATALHOS, type Achavel } from '@/lib/ferramentas/busca';
 import { useMostraSoMulher } from '@/lib/soMulher';
 import RecuperacaoCard from '@/pages/home/components/RecuperacaoCard';
 import NuncaFalhe from '@/pages/home/components/NuncaFalhe';
@@ -56,6 +58,7 @@ const AgenteLesao = carregar(() => import('./AgenteLesao'));
 const Hyrox = carregar(() => import('./Hyrox'));
 const IdadeCorpo = carregar(() => import('./IdadeCorpo'));
 const Personais = carregar(() => import('./Personais'));
+const Nutricionistas = carregar(() => import('./Nutricionistas'));
 const AulaAoVivo = carregar(() => import('./AulaAoVivo'));
 const Desafio7 = carregar(() => import('./Desafio7'));
 const AudiosGuiados = carregar(() => import('./AudiosGuiados'));
@@ -74,6 +77,7 @@ export const FERRAMENTAS = [
   { id: 'hyrox', grupo: 'Treino', nome: 'Simulado Hyrox', desc: 'Simulado cronometrado, a prova explicada e plano de 8 semanas', icone: 'ri-fire-line', el: Hyrox },
   { id: 'idade-corpo', grupo: 'Evolução', nome: 'Idade do corpo', desc: 'Quantos anos tem o seu corpo e como rejuvenescer', icone: 'ri-hourglass-2-line', el: IdadeCorpo },
   { id: 'personais', grupo: 'Loja e comunidade', nome: 'Encontre um personal', desc: 'Escolha um profissional e peça para treinar com ele', icone: 'ri-user-search-line', el: Personais },
+  { id: 'nutricionistas', grupo: 'Nutrição', nome: 'Encontre um nutricionista', desc: 'Escolha um profissional com CRN para montar a sua dieta', icone: 'ri-user-heart-line', el: Nutricionistas },
   { id: 'aula', grupo: 'Loja e comunidade', nome: 'Aula ao vivo', desc: 'O coach dá aula em vídeo para todos os alunos', icone: 'ri-live-line', el: AulaAoVivo },
   { id: 'contador', grupo: 'Treino', nome: 'Personal pela câmera', desc: 'Conta as repetições, corrige a postura em voz alta e dá nota à execução', icone: 'ri-user-voice-line', el: ContadorReps },
   { id: 'aparelho', grupo: 'Treino', nome: 'Como usar o aparelho', desc: 'Foto da máquina: qual é, como usar, erros comuns e a sua carga', icone: 'ri-camera-lens-line', el: Aparelho },
@@ -150,6 +154,9 @@ export default function Ferramentas() {
   const atual = FERRAMENTAS.find((f) => f.id === id);
   const [convidando, setConvidando] = useState(false);
   const mulher = useMostraSoMulher();
+  const [procura, setProcura] = useState('');
+  const aberta = atual?.id;
+  useEffect(() => { if (aberta) { abriu(`/ferramentas/${aberta}`); setProcura(''); } }, [aberta]);
   if (atual) {
     const El = atual.el;
     return (
@@ -173,12 +180,15 @@ export default function Ferramentas() {
     ...FERRAMENTAS.filter((f) => (f.id !== 'ciclo' || mulher) && (aba === 'treinos' ? TREINOS_EXTRAS.includes(f.id) : (GRUPOS_DA_ABA[aba] as readonly string[]).includes(f.grupo) && !TREINOS_EXTRAS.includes(f.id) && f.id !== 'treinos-prontos')).map((f) => ({ chave: f.id, to: `/ferramentas/${f.id}`, nome: f.nome, desc: f.desc, icone: f.icone })),
     ...(aba === 'mais' ? MAIS_TELAS.map((f) => ({ chave: f.to, to: f.to, nome: f.nome, desc: f.desc, icone: f.icone })) : []),
   ];
+  const tudo: Achavel[] = [...ATALHOS, ...FERRAMENTAS.filter((f) => f.id !== 'ciclo' || mulher).map((f) => ({ to: `/ferramentas/${f.id}`, nome: f.nome, desc: f.desc, icone: f.icone })), ...MAIS_TELAS];
   return (
     <div className="tela">
       <header>
         <h1 className="font-heading text-xl font-bold text-foreground-950">Ferramentas</h1>
         <p className="text-xs text-foreground-600">Grátis e no seu celular. Toque para abrir.</p>
       </header>
+      <BuscaFerramentas itens={tudo} texto={procura} onTexto={setProcura} />
+      {!procura.trim() && <>
       <Abas abas={ABAS_FERRAMENTAS} atual={aba} onMudar={setAba} rotulo="Grupos de ferramentas" />
       {/* Vieram da tela Hoje no redesign (blueprint A1): nada some, só muda de endereço. */}
       {aba === 'treino' && <div className="space-y-2"><RecuperacaoCard /><NuncaFalhe /></div>}
@@ -218,6 +228,7 @@ export default function Ferramentas() {
           <ConviteTestador />
         </div>
       )}
+      </>}
     </div>
   );
 }

@@ -2,7 +2,7 @@ import MeuUsuario from './components/MeuUsuario';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Card from '@/components/base/Card';
-import { aplicarMarca, CORES, corCss, marcaGuardada, reduzirLogo, salvarMarca, verMarca, type Cor } from '@/lib/coach/profissionais';
+import { aplicarMarca, CORES, corCss, marcaGuardada, reduzirLogo, salvarMarca, verMarca, type Cor, type Profissao } from '@/lib/coach/profissionais';
 
 // Marca do coach: nome, cor e logo aparecem no app de todos os alunos dele (e no dele). Grátis: é só o tema do app.
 export const ESPECIALIDADES = ['Emagrecimento', 'Hipertrofia', 'Hyrox', 'Corrida', '60+', 'Gestante', 'Reabilitação', 'Luta', 'Funcional', 'Nutrição'];
@@ -23,11 +23,13 @@ export default function Marca() {
   const [esps, setEsps] = useState<string[]>([]);
   const [buscavel, setBuscavel] = useState(false);
   const [online, setOnline] = useState(false);
+  const [profissao, setProfissao] = useState<Profissao>('personal');
+  const [crn, setCrn] = useState('');
   const [codigo, setCodigo] = useState('');
   // Página de vendas: depoimentos escolhidos e o preço do acompanhamento mensal.
   const [depoimentos, setDepoimentos] = useState<{ nome: string; texto: string }[]>([]);
   const [mensalidade, setMensalidade] = useState('');
-  useEffect(() => { verMarca().then((r) => { setBio(r.bio); setWhats(r.whats); setSite(r.site || ''); setCodigo(r.codigo); setCidade(r.cidade || ''); setEsps(r.especialidades || []); setBuscavel(!!r.buscavel); setOnline(!!r.atendeOnline); setDepoimentos(r.depoimentos || []); setMensalidade(r.mensalidade ? String(r.mensalidade).replace('.', ',') : ''); }).catch(() => undefined); }, []);
+  useEffect(() => { verMarca().then((r) => { setBio(r.bio); setWhats(r.whats); setSite(r.site || ''); setCodigo(r.codigo); setCidade(r.cidade || ''); setEsps(r.especialidades || []); setBuscavel(!!r.buscavel); setOnline(!!r.atendeOnline); setProfissao(r.profissao ?? 'personal'); setCrn(r.crn ?? ''); setDepoimentos(r.depoimentos || []); setMensalidade(r.mensalidade ? String(r.mensalidade).replace('.', ',') : ''); }).catch(() => undefined); }, []);
 
   const escolherLogo = async (f: File | undefined) => {
     if (!f) return;
@@ -37,7 +39,7 @@ export default function Marca() {
   const salvar = async () => {
     setOcupado(true); setErro(''); setOk('');
     try {
-      const r = await salvarMarca({ nome: nome.trim(), cor, logo, bio: bio.trim(), whats, site: site.trim(), cidade: cidade.trim(), especialidades: esps, buscavel, atendeOnline: online, depoimentos: depoimentos.filter((d) => d.nome.trim() && d.texto.trim()), mensalidade: mensalidade ? Number(mensalidade.replace(',', '.')) : null });
+      const r = await salvarMarca({ nome: nome.trim(), cor, logo, bio: bio.trim(), whats, site: site.trim(), cidade: cidade.trim(), especialidades: esps, buscavel, atendeOnline: online, profissao, crn: crn.trim(), depoimentos: depoimentos.filter((d) => d.nome.trim() && d.texto.trim()), mensalidade: mensalidade ? Number(mensalidade.replace(',', '.')) : null });
       if (r.codigo) setCodigo(r.codigo);
       if (r.site !== undefined) setSite(r.site);
       aplicarMarca(r.marca);
@@ -107,10 +109,15 @@ export default function Marca() {
         <p className="mt-1 text-xs text-foreground-500">Aparece como botão na sua página do Body Coach e no app dos seus alunos.</p>
         {/^https:\/\/\S+\.\S+/.test(site.trim()) && <a href={`https://wa.me/?text=${encodeURIComponent(`Conheça o meu trabalho: ${site.trim()}`)}`} target="_blank" rel="noopener noreferrer" data-testid="divulgar-site" className="mt-2 block rounded-lg border border-background-200 px-3 py-2.5 text-center text-sm font-semibold text-foreground-800"><i className="ri-whatsapp-line mr-1"></i>Divulgar meu site no WhatsApp</a>}
         <div className="mt-4 rounded-xl border border-primary-500/30 bg-primary-500/10 p-3" data-testid="marca-busca">
-          <label className="flex items-center justify-between gap-3 text-sm font-semibold text-foreground-900">Aparecer em "Encontre um personal"
+          <label className="flex items-center justify-between gap-3 text-sm font-semibold text-foreground-900">Aparecer na busca do app
             <input type="checkbox" checked={buscavel} onChange={(e) => setBuscavel(e.target.checked)} className="h-5 w-5 accent-[#f97316]" />
           </label>
           <p className="text-xs text-foreground-600">Quem treina sozinho acha você pela cidade e pela especialidade. Aparecem nome, foto, bio e a sua página.</p>
+          <label className="mt-2 block text-xs font-medium text-foreground-800" htmlFor="marca-profissao">Você é</label>
+          <select id="marca-profissao" value={profissao} onChange={(e) => setProfissao(e.target.value as Profissao)} className="mt-1 w-full rounded-lg border border-background-200 bg-background-50 px-3 py-2.5 text-sm">
+            <option value="personal">Personal</option><option value="nutricionista">Nutricionista</option><option value="ambos">Personal e nutricionista</option>
+          </select>
+          {profissao !== 'personal' && <input value={crn} onChange={(e) => setCrn(e.target.value)} maxLength={20} placeholder="Seu CRN (ex.: CRN-3 12345)" aria-label="Seu CRN" className="mt-2 w-full rounded-lg border border-background-200 bg-background-50 px-3 py-2.5 text-sm" />}
           <input value={cidade} onChange={(e) => setCidade(e.target.value)} placeholder="Sua cidade (ex.: Recife)" className="mt-2 w-full rounded-lg border border-background-200 bg-background-50 px-3 py-2.5 text-sm" />
           <div className="mt-2 flex flex-wrap gap-1.5">{ESPECIALIDADES.map((e) => <button key={e} type="button" onClick={() => setEsps((l) => (l.includes(e) ? l.filter((x) => x !== e) : [...l, e].slice(0, 6)))} className={`rounded-full px-2.5 py-1 text-xs font-semibold ${esps.includes(e) ? 'bg-primary-500 text-background-50' : 'border border-background-200 text-foreground-600'}`}>{e}</button>)}</div>
           <label className="mt-2 flex items-center gap-2 text-xs text-foreground-700"><input type="checkbox" checked={online} onChange={(e) => setOnline(e.target.checked)} className="accent-[#f97316]" />Atendo online (qualquer cidade)</label>

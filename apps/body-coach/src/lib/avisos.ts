@@ -9,7 +9,8 @@ export interface PrefsAvisos {
   treino: { ativo: boolean; hora: string; dias?: number[]; antes?: number; remarcar?: boolean };
   agua: { ativo: boolean; de: string; ate: string; cada: number };
   mensalidade: boolean;
-  refeicao?: { ativo: boolean; horas: string[] };
+  refeicao?: { ativo: boolean; horas: string[]; nomes?: Record<string, string>; antes?: number };
+  aulas?: boolean; // aula marcada: 1 hora antes
   auto?: boolean; // ajustar os horários sozinho pelo uso
 }
 

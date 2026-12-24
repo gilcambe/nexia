@@ -4,7 +4,7 @@
 // aulas avulsas e cancelamento de um dia só. O coach vê os próximos 7 dias; o aluno vê os próximos horários dele.
 // Grátis: um documento por coach em bc_horarios. Ninguém vê horário de outro aluno.
 
-const { avisarConversa } = require('./push');
+const { avisar, avisarConversa, slot } = require('./push');
 
 const limpa = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -51,6 +51,41 @@ function proximos(doc, de, dias, soAluno) {
     .sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora));
 }
 
+// Lembrete da aula, 1 hora antes, para o coach e para o aluno (24/12/2026). Cada agenda guarda em `slots` as horas
+// em que tem aviso, para o robô de 5 em 5 minutos ler só quem é da vez (limite grátis do banco).
+const UMA_HORA = 3600000;
+const slotsDe = (doc) => [...new Set([...(doc.fixos || []), ...(doc.avulsos || [])].filter((x) => HORA.test(x.hora)).map((x) => slot(x.hora)))].sort();
+async function lembrarAulas(db, t, s) {
+  const col = db.collection('bc_horarios');
+  // Agendas salvas antes deste lembrete ganham os `slots` uma vez, de madrugada.
+  if (s === '03:00') {
+    for (const d of (await col.limit(500).get()).docs) if (!Array.isArray(d.data().slots)) await col.doc(d.id).set({ slots: slotsDe(d.data()) }, { merge: true });
+  }
+  const alvo = new Date(t + UMA_HORA - 3 * UMA_HORA);
+  const data = alvo.toISOString().slice(0, 10);
+  const sAula = slot(alvo.toISOString().slice(11, 16));
+  const marca = `${data} ${sAula}`;
+  let enviados = 0;
+  for (const d of (await col.where('slots', 'array-contains', sAula).limit(300).get()).docs) {
+    const doc = d.data();
+    if (doc.lembrou === marca) continue; // o robô rodou duas vezes no mesmo bloco
+    const aulas = proximos(doc, data, 1).filter((x) => !x.cancelado && x.alunoUid !== 'LIVRE' && slot(x.hora) === sAula);
+    if (!aulas.length) continue;
+    await col.doc(d.id).set({ lembrou: marca }, { merge: true });
+    const pessoa = async (uid) => (await db.collection('bc_diretorio').doc(uid).get()).data?.() || {};
+    const coach = await pessoa(d.id);
+    const nomes = [];
+    for (const a of aulas) {
+      const aluno = await pessoa(a.alunoUid);
+      if (aluno.coachUid !== d.id) continue; // saiu da equipe: o horário antigo não avisa ninguém
+      nomes.push(aluno.nome || 'Aluno');
+      enviados += await avisar(db, a.alunoUid, { titulo: `Aula às ${a.hora} 💪`, corpo: `Com ${coach.nome || 'seu coach'}${a.local ? `, em ${a.local}` : ''}. Falta 1 hora.`, url: '', tag: 'aula', urgente: true }, 'aulas').catch(() => 0);
+    }
+    if (nomes.length) enviados += await avisar(db, d.id, { titulo: `Aula às ${aulas[0].hora} 📅`, corpo: `${nomes.join(', ')}${aulas[0].local ? `, em ${aulas[0].local}` : ''}. Falta 1 hora.`, url: 'coach/agenda', tag: 'aula', urgente: true }, 'aulas').catch(() => 0);
+  }
+  return enviados;
+}
+
 async function horarios(body, uid, db, eu) {
   const acao = body.acao;
   if (!['horarios_ver', 'horarios_salvar', 'horario_cancelar', 'meus_horarios'].includes(acao)) return null;
@@ -82,7 +117,7 @@ async function horarios(body, uid, db, eu) {
     // Cancelamentos de dias que já passaram não servem mais.
     const ontem = somaDias(hojeBR(), -1);
     const cancelados = Object.fromEntries(Object.entries(atual.cancelados || {}).filter(([k]) => k.slice(0, 10) >= ontem));
-    await ref.set({ coachUid: uid, fixos, avulsos, cancelados, em: Date.now() });
+    await ref.set({ coachUid: uid, fixos, avulsos, cancelados, slots: slotsDe({ fixos, avulsos }), em: Date.now() });
     return [200, { fixos, avulsos, proximos: proximos({ fixos, avulsos, cancelados }, hojeBR(), 7) }];
   }
   // horario_cancelar: cancela (ou volta) um horário num dia só e avisa o aluno.
@@ -108,4 +143,4 @@ function livrePedir(avulsos, id, alunoUid) {
   return avulsos.map((a) => (a.id === id && a.alunoUid === 'LIVRE' ? { ...a, alunoUid } : a));
 }
 
-module.exports = { horarios, proximos, limpar, livreAdicionar, livrePedir };
+module.exports = { lembrarAulas, slotsDe, horarios, proximos, limpar, livreAdicionar, livrePedir };
