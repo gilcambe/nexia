@@ -8,7 +8,7 @@
  */
 const COLECOES = ['auditoria', 'conversa', 'mei', 'notas', 'mei_receitas', 'mei_das', 'vales', 'lotes', 'carteira', 'cartoes', 'cofres', 'conexoes', 'config', 'contas', 'dividas', 'dividendos', 'gastos', 'historico', 'holerites',
   'lancamentos', 'lancamentos_arquivados', 'limites', 'listas', 'milhas_compras', 'milhas_promos', 'objetivos', 'orcamento', 'pontos', 'mensagens', 'auditoria',
-  'documentos', 'investimentos', 'familia', 'impostos', 'alertas', 'bancos', 'milhas', 'pagamentos', 'folhas_ponto', 'viagens', 'robos', 'robos_disparos', 'aposentadoria', 'scores', 'cortes_status', 'lixeira', 'horas_clientes', 'horas_sessoes', 'carteira_evolucao', 'leiloes', 'leiloes_vendidos', 'cofres_moeda', 'cashback_regras', 'cupons', 'promos_cartao', 'afiliado_cliques', 'vendas_itens', 'desafios', 'voos_rotas'];
+  'documentos', 'investimentos', 'familia', 'impostos', 'alertas', 'bancos', 'milhas', 'pagamentos', 'folhas_ponto', 'viagens', 'robos', 'robos_disparos', 'aposentadoria', 'scores', 'cortes_status', 'lixeira', 'horas_clientes', 'horas_sessoes', 'carteira_evolucao', 'leiloes', 'leiloes_vendidos', 'cofres_moeda', 'cashback_regras', 'cupons', 'promos_cartao', 'afiliado_cliques', 'vendas_itens', 'desafios', 'voos_rotas', 'emails_recebidos'];
 const PLANOS = { gratis: 60, pro: 600, master: Infinity };
 const texto = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
 const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -57,6 +57,7 @@ async function agirAjuda(acao, body, c) {
       let apagados = 0;
       // Dono 03/12: o link de captura das notificações fica numa coleção global (pelo hash): apaga junto.
       try { const cap = await base.collection('config').doc('captura').get(); const h = cap && cap.exists && cap.data() && cap.data().hash; if (h) await c.deps.db().collection('prumo_captura').doc(h).delete(); } catch { /* segue */ }
+      try { const ef = await base.collection('config').doc('email_fatura').get(); const he = ef && ef.exists && ef.data() && ef.data().hash; if (he) await c.deps.db().collection('prumo_email_captura').doc(he).delete(); } catch { /* segue */ }
       for (const n of COLECOES) {
         const col = base.collection(n);
         for (const d of await listar(col)) { await col.doc(d.id).delete(); apagados++; }
