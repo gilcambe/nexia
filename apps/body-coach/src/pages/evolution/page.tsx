@@ -46,11 +46,12 @@ export default function Evolution() {
   const serie = useMemo(() => montarSerie(entries, perfil), [entries, perfil]);
   const [params, setParams] = useSearchParams();
   // Redesign A7: Avaliações entram em Corpo (o endereço antigo ?aba=avaliacoes continua funcionando).
-  const pedida = params.get('aba') === 'avaliacoes' ? 'corpo' : params.get('aba');
+  // Quem veio atrás da avaliação vê a importação primeiro (24/12/2026: ela ficava num botão fora da tela).
+  const querAvaliar = params.get('aba') === 'avaliacoes';
+  const pedida = querAvaliar ? 'corpo' : params.get('aba');
   const aba = (ABAS.find((a) => a.id === pedida)?.id ?? 'resumo') as Aba;
   const irPara = (pedido: Aba) => {
-    const a = pedido === 'avaliacoes' ? 'corpo' : pedido;
-    setParams(a === 'resumo' ? {} : { aba: a }, { replace: true });
+    setParams(pedido === 'resumo' ? {} : { aba: pedido }, { replace: true });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
   const [rapido, setRapido] = useState(false);
@@ -104,7 +105,7 @@ export default function Evolution() {
       )}
 
       {/* Dono 13/12: no celular, o que passa da tela vira páginas com abas (sem barra de rolagem). */}
-      <Paginas chave={aba === 'graficos' ? aba + grafico : aba}>
+      <Paginas chave={aba === 'graficos' ? aba + grafico : querAvaliar ? 'avaliacoes' : aba}>
       {aba === 'resumo' && (
         <>
           <ResumoEvolucao parte="resumo" uid={user?.id} altura={height} serie={serie} perfil={perfil} volume={volumeSemana} metaGordura={goalBodyFat || null} metaPeso={goalWeight} irPara={irPara} onMudou={reload} />
@@ -123,8 +124,9 @@ export default function Evolution() {
         </>
       )}
 
+      {querAvaliar && <AbaAvaliacoes uid={user?.id} perfil={perfil} entries={entries} serie={serie} onMudou={reload} />}
       {aba === 'corpo' && <ResumoEvolucao parte="corpo" uid={user?.id} altura={height} serie={serie} perfil={perfil} volume={volumeSemana} metaGordura={goalBodyFat || null} metaPeso={goalWeight} irPara={irPara} onMudou={reload} />}
-      {aba === 'corpo' && <AbaAvaliacoes uid={user?.id} perfil={perfil} entries={entries} serie={serie} onMudou={reload} />}
+      {aba === 'corpo' && !querAvaliar && <AbaAvaliacoes uid={user?.id} perfil={perfil} entries={entries} serie={serie} onMudou={reload} />}
       {aba === 'treinos' && <HistoricoTreinos uid={user?.id} />}
       {aba === 'fotos' && <AbaFotos uid={user?.id} entries={entries} serie={serie} onMudou={reload} />}
       {aba === 'graficos' && (
