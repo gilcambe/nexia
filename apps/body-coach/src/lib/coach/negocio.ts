@@ -24,7 +24,7 @@ export const confirmarVenda = (id: string, ok: boolean) => chatApi<{ status: str
 export const listarProgramas = () => chatApi<{ programas: Programa[]; codigo: string; recebePix: boolean }>({ acao: 'programa_listar' });
 export const salvarPrograma = (p: Partial<Programa>) => chatApi<{ id: string }>({ acao: 'programa_salvar', ...p });
 // Programas prontos KERNEX dos coaches: só o dono vê a fila, libera a venda e muda preço e comissão.
-export interface KernexDoCoach { id: string; titulo: string; descricao: string; coach: string; responsavel: string; preco: number; precoVenda: number | null; comissao: number; linkVenda: string; produto: string; produto2: string; liberado: boolean; vendas: number }
+export interface KernexDoCoach { id: string; titulo: string; descricao: string; coach: string; responsavel: string; preco: number; precoVenda: number | null; comissao: number; linkVenda: string; produto: string; produto2: string; liberado: boolean; vendas: number; semanas: number; loja: string }
 export const COMISSAO_PADRAO = 50;
 export const ganhoDoCoach = (preco: number, comissao = COMISSAO_PADRAO) => Math.round(preco * comissao) / 100;
 export const kernexFila = () => chatApi<{ programas: KernexDoCoach[] }>({ acao: 'kernex_fila' }).then((r) => r.programas);

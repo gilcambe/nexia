@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/components/feature/AuthContext';
 import { interpretMarker } from '@/pages/exams/components/markerRules';
 import OfertasDoDia from './OfertasDoDia';
+import VitrineProgramas from '@/components/feature/VitrineProgramas';
 import EstadoVazio from '@/components/base/EstadoVazio';
 import { OUTRAS_LOJAS, PRODUTOS, linkAmazon, linkMercadoLivre, linkShopee, recomendados, type ProdutoLoja } from '@/lib/ferramentas/loja';
 import { KITS, destaqueDaEpoca, diasAte, type ItemKit } from '@/lib/ferramentas/lojaDestaques';
@@ -247,6 +248,7 @@ export default function Loja() {
           </div>
         </section>
       ) : (<>
+      <VitrineProgramas />
       <DestaqueEpoca />
       <div className="grid grid-cols-4 gap-1 rounded-xl bg-background-100 p-1" role="tablist" aria-label="Partes da loja">
         {([['ofertas', 'Ofertas'], ['kits', 'Kits'], ['voce', 'Para você'], ['catalogo', 'Catálogo']] as const).map(([id, nome]) => (

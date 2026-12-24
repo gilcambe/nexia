@@ -84,11 +84,11 @@ async function kernexVenda(body, uid, db, dono) {
   }
 
   const docs = (await programas.where('kernex', '==', true).limit(200).get()).docs.map((d) => ({ id: d.id, ...d.data() })).filter((p) => !p.apagado);
-  const nomes = {};
-  await Promise.all([...new Set(docs.map((p) => p.coachUid))].map(async (c) => { nomes[c] = ((await db.collection('bc_diretorio').doc(c).get()).data?.() || {}).nome || 'Coach'; }));
+  const nomes = {}; const lojas = {};
+  await Promise.all([...new Set(docs.map((p) => p.coachUid))].map(async (c) => { const d = (await db.collection('bc_diretorio').doc(c).get()).data?.() || {}; nomes[c] = d.nome || 'Coach'; lojas[c] = d.usuario || d.codigo || ''; }));
   return [200, { programas: docs.sort((a, b) => Number(liberado(a)) - Number(liberado(b)) || b.em - a.em).map((p) => ({
     id: p.id, titulo: p.titulo, descricao: p.descricao, coach: nomes[p.coachUid], responsavel: p.responsavel || '', preco: p.preco, precoVenda: p.precoVenda || null,
-    comissao: comissaoDe(p), linkVenda: p.linkVenda || '', produto: (p.plataforma ? p[p.plataforma] : p.hotmart || p.kiwify) || '', produto2: (p.plataforma && p[p.plataforma === 'hotmart' ? 'kiwify' : 'hotmart']) || '', liberado: liberado(p), vendas: p.vendas || 0,
+    comissao: comissaoDe(p), linkVenda: p.linkVenda || '', produto: (p.plataforma ? p[p.plataforma] : p.hotmart || p.kiwify) || '', produto2: (p.plataforma && p[p.plataforma === 'hotmart' ? 'kiwify' : 'hotmart']) || '', liberado: liberado(p), vendas: p.vendas || 0, semanas: p.semanas || 8, loja: lojas[p.coachUid],
   })) }];
 }
 

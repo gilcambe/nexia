@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import Card from '@/components/base/Card';
-import { ganhoDoCoach, kernexConfig, kernexFila, type KernexDoCoach } from '@/lib/coach/negocio';
+import Divulgar from '@/pages/coach/components/Divulgar';
+import { ganhoDoCoach, linkDaLoja, kernexConfig, kernexFila, type KernexDoCoach } from '@/lib/coach/negocio';
 import { reais } from '@/lib/ferramentas/pix';
 
 const campo = 'mt-1 w-full rounded-lg border border-background-200 bg-background-50 px-2.5 py-2 text-sm text-foreground-900';
@@ -22,7 +23,9 @@ export default function KernexVendas() {
       setMsg(ed.linkVenda ? 'Salvo. Está na loja do coach.' : 'Salvo. Falta o link para vender.'); setEd(null);
     } catch (e) { setErro((e as Error).message); } finally { setSalvando(false); }
   };
-  return (
+  const paraDivulgar = (lista ?? []).filter((p) => p.liberado && p.loja).map((p) => ({ id: p.id, titulo: p.titulo, preco: p.precoVenda || p.preco, semanas: p.semanas, coach: p.coach, responsavel: p.responsavel, link: linkDaLoja(p.loja) }));
+  return (<>
+    <Divulgar itens={paraDivulgar} />
     <Card>
       <div data-testid="kernex-vendas">
         <h2 className="font-semibold text-foreground-900">Programas dos coaches</h2>
@@ -60,5 +63,5 @@ export default function KernexVendas() {
         </ul>
       </div>
     </Card>
-  );
+  </>);
 }

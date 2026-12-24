@@ -7,6 +7,7 @@ import { descricaoDoPronto, fichaDoPronto, PROGRAMAS_PRONTOS, type ProgramaPront
 import { reais } from '@/lib/ferramentas/pix';
 import { confirmar } from '../../lib/dialogo';
 import ModulosCurso from './components/ModulosCurso';
+import Divulgar from './components/Divulgar';
 import ProgramaKernex from './components/ProgramaKernex';
 import { ehDonoGuardado } from '@/lib/verComo';
 
@@ -80,6 +81,8 @@ export default function Programas() {
           </div>
         </div>
       )}
+
+      {!editando && link && <Divulgar itens={(lista ?? []).filter((p) => p.kernex && p.linkVenda && p.precoVenda && p.ativo !== false).map((p) => ({ id: p.id, titulo: p.titulo, preco: p.precoVenda || p.preco, semanas: p.semanas, coach: (p.responsavel || '').split(/\s*[·,-]?\s*CREF/i)[0] || 'seu personal', responsavel: p.responsavel || '', link }))} />}
 
       <VendasExternas />
 
