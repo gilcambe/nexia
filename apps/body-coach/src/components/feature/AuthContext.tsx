@@ -19,8 +19,9 @@ import {
   type User as FirebaseUser,
 } from 'firebase/auth';
 import { getFirebase } from '@/lib/firebaseClient';
-import { getUserDoc, localDateKey, setUserDoc } from '@/lib/userData';
+import { getUserDoc, setUserDoc } from '@/lib/userData';
 import { dietaDeHoje, type CicloDieta } from '@/lib/cicloDieta';
+import { diaEm, hojeDaDieta, viradaDoPerfil } from '@/lib/diaDieta';
 import { definirPerfilIA } from '@/lib/coachAI';
 import type { PlanoAlimentar } from '@/lib/planoAlimentar';
 import { aplicarMarca } from '@/lib/coach/profissionais';
@@ -144,7 +145,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     getUserDoc<Omit<AthleteProfile, 'id'>>(uid, 'profile', 'main')
       .then((data) => {
         // Rodízio de dietas: a de hoje entra no lugar e fica gravada, para o coach e as outras telas verem a mesma.
-        const dieta = dietaDeHoje(data?.plano_nutri, data?.ciclo_dieta, localDateKey());
+        const dieta = dietaDeHoje(data?.plano_nutri, data?.ciclo_dieta, hojeDaDieta(data));
         if (data && dieta && dieta.importado_em !== data.plano_nutri?.importado_em) {
           data.plano_nutri = dieta;
           void setUserDoc(uid, 'profile', 'main', { plano_nutri: dieta }, true).catch(() => undefined);
@@ -170,13 +171,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // App aberto de um dia para o outro: ao voltar para ele, confere se a dieta do rodízio mudou.
   const uidAtual = user?.id;
   const temCiclo = !!profile?.ciclo_dieta;
+  const virada = viradaDoPerfil(profile);
   useEffect(() => {
     if (!uidAtual || !temCiclo) return undefined;
-    let dia = localDateKey();
-    const ver = () => { if (document.visibilityState === 'visible' && localDateKey() !== dia) { dia = localDateKey(); fetchProfile(uidAtual); } };
+    const hoje = () => diaEm(Date.now(), virada);
+    let dia = hoje();
+    const ver = () => { if (document.visibilityState === 'visible' && hoje() !== dia) { dia = hoje(); fetchProfile(uidAtual); } };
     document.addEventListener('visibilitychange', ver);
     return () => document.removeEventListener('visibilitychange', ver);
-  }, [uidAtual, temCiclo, fetchProfile]);
+  }, [uidAtual, temCiclo, virada, fetchProfile]);
 
   useEffect(() => {
     let mounted = true;

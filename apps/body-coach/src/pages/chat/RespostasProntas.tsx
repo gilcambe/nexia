@@ -1,12 +1,14 @@
 import { useState } from 'react';
+import AgendarMensagem from './AgendarMensagem';
 import { aplicarModelo, lerRespostas, salvarRespostas, type Resposta } from '@/lib/respostasProntas';
 
 // Respostas prontas do coach (15/12/2026): um toque põe o texto na caixa, já com o nome do aluno.
 // O coach cria, edita e apaga as suas. Ficam guardadas neste celular.
-export default function RespostasProntas({ nomeAluno, onUsar }: { nomeAluno: string; onUsar: (texto: string) => void }) {
+export default function RespostasProntas({ nomeAluno, aluno, texto, onUsar }: { nomeAluno: string; aluno: string; texto: string; onUsar: (texto: string) => void }) {
   const [aberto, setAberto] = useState(false);
   const [lista, setLista] = useState<Resposta[]>(lerRespostas);
   const [edit, setEdit] = useState<Resposta | null>(null);
+  const [agendar, setAgendar] = useState(false);
   const guardar = (l: Resposta[]) => { setLista(l); salvarRespostas(l); };
   return (
     <>
@@ -16,10 +18,14 @@ export default function RespostasProntas({ nomeAluno, onUsar }: { nomeAluno: str
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center sm:p-4" role="dialog" aria-label="Respostas prontas">
           <div className="flex max-h-[85vh] w-full max-w-md flex-col rounded-t-3xl bg-background-50 p-4 shadow-xl sm:rounded-3xl">
             <div className="flex items-center justify-between">
-              <h3 className="font-heading text-lg font-bold text-foreground-950">Respostas prontas</h3>
+              <h3 className="font-heading text-lg font-bold text-foreground-950">Mensagens</h3>
               <button type="button" onClick={() => { setAberto(false); setEdit(null); }} aria-label="Fechar" className="flex h-10 w-10 items-center justify-center rounded-full text-foreground-500"><i className="ri-close-line text-2xl"></i></button>
             </div>
-            <p className="text-xs text-foreground-500">Use {'{nome}'} para o primeiro nome do aluno.</p>
+            <div className="mt-2 grid grid-cols-2 gap-1 rounded-xl bg-background-100 p-1 text-sm font-semibold" role="tablist">
+              {([[false, 'Prontas'], [true, 'Agendar']] as const).map(([v, n]) => <button key={n} type="button" role="tab" aria-selected={agendar === v} onClick={() => setAgendar(v)} className={`rounded-lg py-2 ${agendar === v ? 'bg-background-50 text-foreground-950 shadow-sm' : 'text-foreground-600'}`}>{n}</button>)}
+            </div>
+            {agendar ? <div className="overflow-y-auto"><AgendarMensagem aluno={aluno} nome={nomeAluno} inicial={texto} /></div> : <>
+            <p className="mt-2 text-xs text-foreground-500">Use {'{nome}'} para o primeiro nome do aluno.</p>
             {edit ? (
               <div className="mt-2 space-y-2">
                 <input value={edit.titulo} onChange={(e) => setEdit({ ...edit, titulo: e.target.value })} maxLength={40} placeholder="Nome (ex.: Parabéns)" className="w-full rounded-xl border border-background-200 bg-background-50 px-3 py-2 text-sm" />
@@ -51,6 +57,7 @@ export default function RespostasProntas({ nomeAluno, onUsar }: { nomeAluno: str
                 </button>
               </>
             )}
+            </>}
           </div>
         </div>
       )}

@@ -3,7 +3,10 @@ import { Link } from 'react-router-dom';
 import Card from '@/components/base/Card';
 import { useAuth } from '@/components/feature/AuthContext';
 import { useNutrition } from '@/components/feature/NutritionContext';
-import { listaDaSemana, listaDoPlano } from '@/lib/ferramentas/listaCompras';
+import { dietasDosDias } from '@/lib/cicloDieta';
+import { hojeDaDieta } from '@/lib/diaDieta';
+import { listaDaSemana } from '@/lib/ferramentas/listaCompras';
+import { listaDosPlanos } from '@/lib/ferramentas/porcoes';
 import { linkMercadoLivre } from '@/lib/ferramentas/loja';
 
 export default function ListaCompras() {
@@ -11,10 +14,10 @@ export default function ListaCompras() {
   const { targets } = useNutrition();
   const ob = profile?.onboarding as Record<string, unknown> | undefined;
   const itens = useMemo(() => {
-    if (profile?.plano_nutri?.refeicoes?.length) return listaDoPlano(profile.plano_nutri.refeicoes);
+    if (profile?.plano_nutri?.refeicoes?.length) return listaDosPlanos(dietasDosDias(profile.plano_nutri, profile.ciclo_dieta, hojeDaDieta(profile), 7));
     if (!ob) return [];
     return listaDaSemana(ob, { kcal: targets.calories, proteina: targets.protein, carbo: targets.carbs, gordura: targets.fat }, profile?.alimentos_evitar ?? []);
-  }, [ob, targets, profile?.plano_nutri, profile?.alimentos_evitar]);
+  }, [ob, targets, profile]);
   const chave = user ? `bc_compras_${user.id}` : '';
   const [marcados, setMarcados] = useState<string[]>([]);
   useEffect(() => {
@@ -56,7 +59,7 @@ export default function ListaCompras() {
         <i className="ri-shopping-cart-2-fill text-2xl text-[#ffe600]"></i>
         <p className="min-w-0 flex-1 text-xs text-foreground-700"><strong className="block text-sm text-foreground-950">Carrinho pronto da sua dieta</strong>Toque no carrinho amarelo de cada item para comprar online e receber em casa.</p>
       </div>
-      <p className="text-xs text-foreground-500">{profile?.plano_nutri ? 'Itens do plano do seu nutricionista.' : 'Quantidades para 7 dias do seu cardápio, já arredondadas.'} {marcados.length}/{itens.length} no carrinho.</p>
+      <p className="text-xs text-foreground-500">{profile?.plano_nutri ? 'Total para os próximos 7 dias da sua dieta. Legumes e folhas são à parte.' : 'Quantidades para 7 dias do seu cardápio, já arredondadas.'} {marcados.length}/{itens.length} no carrinho.</p>
       {grupos.map((g) => (
         <Card key={g} padding="p-4">
           <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-foreground-400">{g}</h2>

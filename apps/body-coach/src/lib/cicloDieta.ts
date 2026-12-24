@@ -61,3 +61,16 @@ export function dietaDeHoje(guardado: PlanoAlimentar | null | undefined, c: Cicl
 export function cicloVale(guardado: PlanoAlimentar | null | undefined, c: CicloDieta | null | undefined): c is CicloDieta {
   return !!guardado && !!c && c.dietas?.length > 1 && c.dietas.some((d) => d.plano.importado_em === guardado.importado_em);
 }
+
+const maisDias = (d: string, n: number) => emData(emDias(d) + n);
+/** A dieta de cada um dos próximos dias, a partir de hoje (compras e marmitas da semana certa). */
+export function dietasDosDias(guardado: PlanoAlimentar, c: CicloDieta | null | undefined, hoje: string, dias: number): PlanoAlimentar[] {
+  return Array.from({ length: dias }, (_, i) => dietaDeHoje(guardado, c, maisDias(hoje, i)) ?? guardado);
+}
+/** Próximas trocas de dieta (para avisar na véspera): [{ em, nome }]. */
+export function proximasTrocas(c: CicloDieta, hoje: string, quantas = 6): { em: string; nome: string }[] {
+  const out: { em: string; nome: string }[] = [];
+  let dia = hoje;
+  for (let i = 0; i < quantas; i += 1) { const h = hojeNoCiclo(c, dia); out.push({ em: h.trocaEm, nome: nomeDaDieta(c.dietas[h.proxima].plano) }); dia = h.trocaEm; }
+  return out;
+}

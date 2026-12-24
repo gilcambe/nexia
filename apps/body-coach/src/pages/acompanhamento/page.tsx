@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Card from '@/components/base/Card';
 import EstadoVazio from '@/components/base/EstadoVazio';
-import { dataCurta, meuCoach, MOTIVOS, pedidosTroca, type PedidoTroca } from '@/lib/coach/acompanha';
+import { dataCurta, listarVersoes, meuCoach, MOTIVOS, pedidosTroca, type PedidoTroca, type Versao } from '@/lib/coach/acompanha';
 import { LinhaDoTempo, MetasDoAluno } from '../coach/components/Acompanhamento';
 
 // "Meu acompanhamento" (aluno com coach, 15/12/2026): metas combinadas, pedidos de troca e a linha do
@@ -11,6 +11,8 @@ export default function MeuAcompanhamento() {
   const [coach, setCoach] = useState<{ uid: string; nome: string } | null | undefined>(undefined);
   const [pedidos, setPedidos] = useState<PedidoTroca[] | null>(null);
   useEffect(() => { meuCoach().then(setCoach).catch(() => setCoach(null)); }, []);
+  const [versoes, setVersoes] = useState<Versao[]>([]);
+  useEffect(() => { if (coach) listarVersoes(coach.uid).then((r) => setVersoes(r.versoes.filter((v) => v.mudou.length).slice(0, 3))).catch(() => undefined); }, [coach]);
   useEffect(() => { if (coach) pedidosTroca(coach.uid).then((r) => setPedidos(r.pedidos)).catch(() => setPedidos([])); }, [coach]);
   if (coach === undefined) return <div className="tela"><p className="text-sm text-foreground-500">Carregando...</p></div>;
   if (!coach) {
@@ -27,6 +29,18 @@ export default function MeuAcompanhamento() {
       <h1 className="font-heading text-xl font-bold text-foreground-950">Meu acompanhamento</h1>
       <p className="-mt-2 text-sm text-foreground-500">Com {coach.nome}</p>
       <MetasDoAluno com={coach.uid} />
+      {versoes.length > 0 && (
+        <Card padding="p-4">
+          <h2 className="mb-2 font-heading text-base font-semibold text-foreground-950"><i className="ri-history-line mr-1 text-primary-500"></i>O que mudou na sua ficha</h2>
+          <ul className="space-y-2" data-testid="mudou-na-ficha">
+            {versoes.map((v) => (
+              <li key={v.id} className="text-sm text-foreground-900"><b className="text-xs text-foreground-600">{dataCurta(v.em)}</b>
+                <ul>{v.mudou.slice(0, 8).map((m) => <li key={m}>{m.replace(/^\+ /, 'Entrou: ').replace(/^- /, 'Saiu: ')}</li>)}</ul>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
       {pedidos && pedidos.length > 0 && (
         <Card padding="p-4">
           <h2 className="mb-2 font-heading text-base font-semibold text-foreground-950"><i className="ri-refresh-line mr-1 text-primary-500"></i>Meus pedidos de troca</h2>

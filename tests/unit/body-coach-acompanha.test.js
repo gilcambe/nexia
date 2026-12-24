@@ -71,7 +71,10 @@ test('troca: aluno pede, coach aprova e a ficha muda guardando a versão anterio
   const [, v] = await executar({ acao: 'versoes_listar', com: 'ana' }, 'coach1', db);
   assert.equal(v.versoes.length, 1);
   assert.ok(v.versoes[0].mudou.some((t) => /Supino com halteres/.test(t)));
-  assert.equal((await executar({ acao: 'versoes_listar', com: 'coach1' }, 'ana', db))[0], 403);
+  // 24/12/2026: o aluno vê o que mudou na ficha dele, mas não volta versão nem vê a de outro aluno.
+  assert.equal((await executar({ acao: 'versoes_listar', com: 'coach1' }, 'ana', db))[0], 200);
+  assert.equal((await executar({ acao: 'versao_voltar', com: 'coach1', id: 'x' }, 'ana', db))[0], 403);
+  assert.equal((await executar({ acao: 'versoes_listar', com: 'coach1' }, 'eva', db))[0], 403);
   await executar({ acao: 'versao_voltar', com: 'ana', id: v.versoes[0].id }, 'coach1', db);
   assert.equal(db.dados['bodycoach_users/ana/profile'].main.ficha_coach.dias[0].exercicios[0].nome, 'Supino reto');
   assert.equal((await executar({ acao: 'versoes_listar', com: 'ana' }, 'coach1', db))[1].versoes.length, 2, 'voltar também guarda a versão de antes');
