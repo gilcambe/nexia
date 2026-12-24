@@ -67,13 +67,18 @@ async function kernexVenda(body, uid, db, dono) {
     const produto = limpa(String(body.produto ?? ''), 60).replace(/[^a-zA-Z0-9_-]/g, '');
     if (linkVenda && !plat) return [400, { error: 'O link de venda precisa ser da Hotmart ou da Kiwify (começa com https://).' }];
     if (linkVenda && !produto) return [400, { error: 'Cole também o código do produto: é ele que entrega o treino ao aluno.' }];
-    if (linkVenda) {
+    // O mesmo programa também pode vender na outra plataforma: o código dela garante que a compra caia no coach certo.
+    const plat2 = plat === 'hotmart' ? 'kiwify' : 'hotmart';
+    const produto2 = body.produto2 === undefined ? (plat && p[plat2]) || '' : limpa(String(body.produto2 ?? ''), 60).replace(/[^a-zA-Z0-9_-]/g, '');
+    if (produto2 && !linkVenda) return [400, { error: 'Cole primeiro o link de venda principal.' }];
+    for (const [onde, codigo] of linkVenda ? [[plat, produto], [plat2, produto2]] : []) {
+      if (!codigo) continue;
       // Um produto = um programa. Repetir o código entregaria o conteúdo de um coach ao aluno de outro.
-      const outro = (await programas.where(plat, '==', produto).limit(10).get()).docs.find((d) => d.id !== id && d.data().kernex && !d.data().apagado);
+      const outro = (await programas.where(onde, '==', codigo).limit(10).get()).docs.find((d) => d.id !== id && d.data().kernex && !d.data().apagado);
       if (outro) return [409, { error: `Esse produto já é do programa “${outro.data().titulo}” de outro cadastro. Crie um produto para cada coach.` }];
     }
     const novo = { comissao, preco, precoVenda: linkVenda ? preco : null, linkVenda: linkVenda || null, plataforma: plat || null, kernexDono: uid,
-      hotmart: plat === 'hotmart' ? produto : '', kiwify: plat === 'kiwify' ? produto : '' };
+      hotmart: '', kiwify: '', ...(plat ? { [plat]: produto, [plat2]: produto2 } : {}) };
     await programas.doc(id).set(novo, { merge: true });
     if (linkVenda && !liberado(p)) await avisar(db, p.coachUid, { titulo: '🎉 Seu programa está à venda', corpo: `“${p.titulo}” já está na sua loja. Compartilhe o link e ganhe ${comissao}% de cada venda.`, url: 'coach/programas', tag: 'venda' }).catch(() => 0);
   }
@@ -83,7 +88,7 @@ async function kernexVenda(body, uid, db, dono) {
   await Promise.all([...new Set(docs.map((p) => p.coachUid))].map(async (c) => { nomes[c] = ((await db.collection('bc_diretorio').doc(c).get()).data?.() || {}).nome || 'Coach'; }));
   return [200, { programas: docs.sort((a, b) => Number(liberado(a)) - Number(liberado(b)) || b.em - a.em).map((p) => ({
     id: p.id, titulo: p.titulo, descricao: p.descricao, coach: nomes[p.coachUid], responsavel: p.responsavel || '', preco: p.preco, precoVenda: p.precoVenda || null,
-    comissao: comissaoDe(p), linkVenda: p.linkVenda || '', produto: p.hotmart || p.kiwify || '', liberado: liberado(p), vendas: p.vendas || 0,
+    comissao: comissaoDe(p), linkVenda: p.linkVenda || '', produto: (p.plataforma ? p[p.plataforma] : p.hotmart || p.kiwify) || '', produto2: (p.plataforma && p[p.plataforma === 'hotmart' ? 'kiwify' : 'hotmart']) || '', liberado: liberado(p), vendas: p.vendas || 0,
   })) }];
 }
 
