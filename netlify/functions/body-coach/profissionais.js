@@ -161,7 +161,7 @@ async function profissionais(body, uid, db, eu) {
       extra.site = site;
     }
     // Encontre um personal: cidade, especialidades e se aparece na busca (só com o coach escolhendo).
-    // Nutricionista: só entra na busca de nutricionistas quem informa o CRN (ex.: CRN-3 59756).
+    // Nutricionista: só entra na busca de nutricionistas quem informa o CRN (ex.: CRN-3 12345).
     if (['personal', 'nutricionista', 'ambos'].includes(body.profissao)) {
       const crn = crnLimpo(body.crn);
       if (body.profissao !== 'personal' && !crn) return [400, { error: 'Informe o seu CRN com a região e o número. Ex.: CRN-3 12345.' }];
