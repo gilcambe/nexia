@@ -7,15 +7,15 @@ export interface MesFin { mes: string; mensalidades: number; vendas: number }
 export interface AlunoFin { uid: string; nome: string; valor: number; pago: boolean; avisou: boolean; dias: number; lembradoHoje: boolean }
 export interface Venda { id: string; programa: string; comprador: string; preco: number; status: 'pendente' | 'avisou' | 'pago'; em: number }
 export interface Financeiro { hoje: string; pix: PixCoach | null; historico: MesFin[]; alunos: AlunoFin[]; vendas: Venda[]; previsto: number }
-export type TipoVenda = 'programa' | 'aula' | 'video' | 'desafio' | 'curso';
+export type TipoVenda = 'programa' | 'aula' | 'video' | 'desafio' | 'curso' | 'consulta' | 'revisao';
 export interface ModuloCurso { titulo: string; aulas: { titulo: string; video: string }[] }
-export const TIPOS_VENDA: Record<TipoVenda, string> = { programa: 'Programa (ficha e dieta)', aula: 'Aula avulsa em vídeo', video: 'Vídeo / conteúdo pago', desafio: 'Desafio pago com prêmio', curso: 'Curso em módulos (com certificado)' };
+export const TIPOS_VENDA: Record<TipoVenda, string> = { consulta: 'Consulta avulsa', revisao: 'Revisão do treino ou da dieta', programa: 'Programa (ficha e dieta)', aula: 'Aula avulsa em vídeo', video: 'Vídeo / conteúdo pago', desafio: 'Desafio pago com prêmio', curso: 'Curso em módulos (com certificado)' };
 export interface Programa { id: string; tipo?: TipoVenda; modulos?: ModuloCurso[] | null; video?: string | null; dias?: number | null; metaTreinos?: number | null; premio?: string; titulo: string; descricao: string; preco: number; semanas: number; ficha: string; dieta: string | null; ativo: boolean; vendas?: number; apagado?: boolean; hotmart?: string; kiwify?: string; responsavel?: string;
   /** Programa pronto KERNEX: conteúdo só deste coach; a Hotmart/Kiwify divide o ganho com o app. */
   kernex?: boolean; comissao?: number; precoVenda?: number | null; linkVenda?: string | null }
 export interface Participante { compra: string; nome: string; feitos: number; meta: number; completou: boolean; acabou: boolean; premioEntregue: boolean }
 export interface ProgramaPublico { id: string; tipo?: TipoVenda; modulos?: { titulo: string; aulas: number }[]; dias?: number | null; metaTreinos?: number | null; premio?: string; temVideo?: boolean; titulo: string; descricao: string; responsavel?: string; preco: number; semanas: number; resumo: string; temDieta: boolean; vendas: number; link?: string; plataforma?: string }
-export interface Compra { id: string; programa: string; tipo?: TipoVenda; curso?: { modulos: ModuloCurso[]; feitas: string[]; total: number; coach: string; concluido: number | null }; titulo: string; preco: number; status: 'pendente' | 'avisou' | 'pago' | 'recusado' | 'reembolsado'; video?: string | null; desafio?: { inicio: number; fim: number; meta: number; premio: string; feitos: number } }
+export interface Compra { id: string; programa: string; tipo?: TipoVenda; curso?: { modulos: ModuloCurso[]; feitas: string[]; total: number; coach: string; concluido: number | null }; titulo: string; preco: number; status: 'pendente' | 'avisou' | 'pago' | 'recusado' | 'reembolsado'; whats?: string; video?: string | null; desafio?: { inicio: number; fim: number; meta: number; premio: string; feitos: number } }
 
 export const verFinanceiro = () => chatApi<Financeiro>({ acao: 'financeiro_ver' });
 export const lembrarPagamento = (aluno?: string) => chatApi<{ lembrados: number }>(aluno ? { acao: 'pagamento_lembrar', aluno } : { acao: 'pagamento_lembrar', todos: true });

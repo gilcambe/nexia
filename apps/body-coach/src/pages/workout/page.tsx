@@ -52,6 +52,7 @@ import { confirmar } from '../../lib/dialogo';
 import Confete from '@/components/feature/Confete';
 import Cadencia from './components/Cadencia';
 import SentiDor from './components/SentiDor';
+import { porQue } from '@/lib/porQueExercicio';
 import { encurtarTreino, minutosEstimados } from '@/lib/treinoExpresso';
 import { adiarExercicio, podeAdiar } from '@/lib/aparelhoOcupado';
 import ModoTV from './components/ModoTV';
@@ -711,6 +712,8 @@ function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSes
             <p className="mt-0.5 text-sm leading-snug text-foreground-600">
               <strong className="text-foreground-900">Série {Math.min(currentSets.length + 1, exercise.targetSets || 3)} de {exercise.targetSets || 3}</strong> · {ehPorTempo(exercise.name) ? 'por tempo' : `${exercise.targetReps} reps`}
             </p>
+
+            {currentSets.length === 0 && porQue(POR_ID[exercise.id]?.grupo) && <p className="text-xs text-foreground-600" data-testid="por-que">{porQue(POR_ID[exercise.id]?.grupo)}</p>}
 
             {exIndex === 0 && currentSets.length === 0 && (session.warmup.length > 0 || avisos.length > 0) && (
               <details className="mt-1 rounded-xl bg-background-100/70 px-3 py-1.5" data-testid="aquecimento">

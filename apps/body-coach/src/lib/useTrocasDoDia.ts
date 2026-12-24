@@ -4,8 +4,8 @@ import { localDateKey } from '@/lib/userData';
 // Troca escolhida para um item do cardápio ou do plano. Vale só hoje (guardada no aparelho).
 export interface Troca { nome: string; porcao: string; kcal?: number; p?: number; c?: number; g?: number }
 
-export function useTrocasDoDia(uid: string | undefined, escopo: 'cardapio' | 'plano') {
-  const chave = uid ? `bc_trocas_${uid}_${escopo}_${localDateKey()}` : null;
+export function useTrocasDoDia(uid: string | undefined, escopo: 'cardapio' | 'plano', dia = localDateKey()) {
+  const chave = uid ? `bc_trocas_${uid}_${escopo}_${dia}` : null;
   const [trocas, setTrocas] = useState<Record<string, Troca>>({});
   useEffect(() => {
     if (!chave) return;

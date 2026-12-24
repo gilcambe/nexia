@@ -388,10 +388,14 @@ async function executar(body, uid, db, ctx = {}) {
   // Não depende de coach nem de equipe; a sala some sozinha em 4 horas.
   if (acao && acao.startsWith('dupla_')) return dupla(body, uid, db, eu);
   // Avisos no celular (Web Push grátis): ligar, desligar, escolher lembretes, testar.
+  if (acao === 'dieta_trocas') return require('./body-coach/dietaTroca').salvarTrocas(db, uid, body.trocas);
   if (acao && acao.startsWith('push_')) { const r = await acoesPush(body, uid, db); if (r) return r; }
 
   // Escolher um personal pelo app: pedido do aluno, aceite do coach e @usuário.
   { const rp = await personal(body, uid, db, eu); if (rp) return rp; }
+  { const rc = await require('./body-coach/cuidar').cuidar(body, uid, db, eu); if (rc) return rc; }
+  // Aula experimental: quem ainda não abriu a conversa também pode marcar.
+  if (!eu && body.codigo && (acao === 'livres_ver' || acao === 'livre_pegar')) return horarios(body, uid, db, eu);
   // Programas prontos KERNEX: o dono libera a venda e muda preço e comissão.
   { const rk = await kernexVenda(body, uid, db, ehDonoDoApp(ctx)); if (rk) return rk; }
   // Programas à venda para quem treina sozinho (ou só os do próprio coach).
@@ -764,6 +768,7 @@ async function executar(body, uid, db, ctx = {}) {
   const msgs = db.collection('bc_conversas').doc(par(uid, outro)).collection('mensagens');
   // Notas privadas, pedidos de troca, versões da ficha, metas e linha do tempo (15/12/2026).
   { const ra = await acompanha(body, uid, db, eu, { outro, dOutro, msgs }); if (ra) return ra; }
+  { const rg = await require('./body-coach/agendadas').agendadas(body, uid, db, eu, outro); if (rg) return rg; }
 
   if (acao === 'enviar') {
     const texto = limpa(body.texto, 1500);

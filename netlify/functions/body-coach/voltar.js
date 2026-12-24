@@ -17,6 +17,7 @@ async function avisarQuemSumiu(db, t = Date.now()) {
     const d = doc.data() || {};
     if (d.ultimoAvisoVolta && diasEntre(d.ultimoAvisoVolta, hoje) <= 3) continue;
     const eu = (await db.collection('bc_diretorio').doc(doc.id).get().catch(() => null))?.data?.() || {};
+    if (require('./cuidar').emPausa(eu, hoje)) continue;
     const ultimo = Number(eu.ultimoTreino) || 0;
     if (!ultimo) continue;
     const dias = diasEntre(diaBR(ultimo), hoje);

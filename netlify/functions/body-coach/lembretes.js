@@ -5,6 +5,7 @@
 
 const { avisar, prefsLimpas, horariosDe, slot, horaAviso, refeicoesDoSlot } = require('./push');
 const { rodarCobrancas } = require('./negocio');
+const { emPausa } = require('./cuidar');
 
 // Teste grátis/plano acabando: aviso no celular 3 dias antes e 1 dia antes (às 09:00).
 async function avisarFimDoAcesso(db, t) {
@@ -31,7 +32,7 @@ async function remarcarFaltas(db, t = Date.now()) {
     const d = doc.data(); const prefs = prefsLimpas(d.prefs);
     if (!prefs.treino.ativo || !(prefs.treino.dias.includes(dow) || d.remarcadoPara === hoje) || d.remarcouEm === hoje) continue;
     const eu = (await db.collection('bc_diretorio').doc(doc.id).get().catch(() => null))?.data?.() || {};
-    if (Number(eu.ultimoTreino) && diaBR(Number(eu.ultimoTreino)) === hoje) continue;
+    if (emPausa(eu, hoje) || (Number(eu.ultimoTreino) && diaBR(Number(eu.ultimoTreino)) === hoje)) continue;
     await db.collection('bc_push').doc(doc.id).set({ remarcadoPara: amanha, remarcouEm: hoje }, { merge: true });
     await avisar(db, doc.id, { titulo: 'Treino remarcado 📅', corpo: `Hoje não deu? Remarquei para amanhã às ${prefs.treino.hora}.`, url: 'workout', tag: 'treino' }, 'treino');
     if (eu.coachUid) await avisar(db, eu.coachUid, { titulo: 'Aluno faltou ao treino', corpo: `${eu.nome || 'Um aluno'} não treinou hoje; remarquei para amanhã.`, url: 'coach/presenca', tag: 'falta' }).catch(() => 0);
@@ -52,6 +53,9 @@ async function rodarLembretes(db, t = Date.now()) {
   const volta = s === '18:00' ? await require('./voltar').avisarQuemSumiu(db, t).catch((e) => ({ erro: e.message })) : undefined;
   const divulgar = await require('./divulgarProgramas').lembrarDivulgar(db, t, s).catch((e) => ({ erro: e.message }));
   const aulas = await require('./horarios').lembrarAulas(db, t, s).catch((e) => ({ erro: e.message }));
+  const aniversarios = await require('./cuidar').avisarAniversarios(db, t, s).catch((e) => ({ erro: e.message }));
+  const vespera = await require('./dietaTroca').avisarVespera(db, t, s).catch((e) => ({ erro: e.message }));
+  const agendadas = await require('./agendadas').enviarAgendadas(db, t).catch((e) => ({ erro: e.message }));
   const pendencias = await require('./pendencias').rodarPendencias(db, t, s).catch((e) => ({ erro: e.message }));
   const snap = await db.collection('bc_push').where('horarios', 'array-contains', s).limit(300).get();
   let enviados = 0;
@@ -65,7 +69,7 @@ async function rodarLembretes(db, t = Date.now()) {
     if (prefs.treino.ativo && diaDeTreino && slot(horaAviso(prefs.treino)) === s) {
       const eu = (await db.collection('bc_diretorio').doc(doc.id).get().catch(() => null))?.data?.() || {};
       const ultimo = Number(eu.ultimoTreino) || 0;
-      if (!ultimo || diaBR(ultimo) !== hoje) {
+      if (!emPausa(eu, hoje) && (!ultimo || diaBR(ultimo) !== hoje)) {
         const corpo = d.remarcadoPara === hoje ? `Treino remarcado para hoje às ${prefs.treino.hora}. Bora?` : prefs.treino.antes ? `Seu treino é às ${prefs.treino.hora}. Separe a roupa!` : 'O seu treino de hoje está pronto. Bora?';
         enviados += await avisar(db, doc.id, { titulo: 'Hora do treino 💪', corpo, url: 'workout', tag: 'treino', urgente: true }, 'treino');
         continue; // não manda água e treino juntos
@@ -75,13 +79,13 @@ async function rodarLembretes(db, t = Date.now()) {
     if (agora.length) {
       const nomes = agora.map((r) => r.nome).filter(Boolean).join(' + ');
       enviados += await avisar(db, doc.id, nomes
-        ? { titulo: `${nomes} 🍽️`, corpo: `${prefs.refeicao.antes ? `Às ${agora[0].hora}. ` : 'Está na hora. '}Toque para ver o que comer.`, url: 'nutrition?aba=cardapio', tag: 'refeicao', urgente: true }
+        ? { titulo: `${nomes} 🍽️`, corpo: `${prefs.refeicao.antes ? `Às ${agora[0].hora}. ` : 'Está na hora. '}Toque para ver o que comer.`, url: 'nutrition?aba=cardapio', tag: 'refeicao', urgente: true, acoes: [{ id: 'comi', nome: 'Comi', url: `nutrition?aba=cardapio&comi=${agora[0].hora}` }, { id: 'pulei', nome: 'Pulei' }] }
         : { titulo: 'Hora da refeição 🍽️', corpo: 'Registre em 1 toque: repita ontem ou uma favorita.', url: 'nutrition', tag: 'refeicao' }, 'refeicao');
       continue; // não manda água e refeição juntos
     }
     if (prefs.agua.ativo && horariosDe({ ...prefs, treino: { ativo: false }, refeicao: { ativo: false, horas: [] } }).includes(s)) enviados += await avisar(db, doc.id, { titulo: 'Hora de beber água 💧', corpo: 'Um copo agora. Toque para marcar.', url: 'nutrition', tag: 'agua' }, 'agua');
   }
-  return { slot: s, pessoas: snap.docs.length, enviados, cobrancas, fimDoAcesso, volta, remarcados, divulgar, pendencias, aulas };
+  return { slot: s, pessoas: snap.docs.length, enviados, cobrancas, fimDoAcesso, volta, remarcados, divulgar, pendencias, aulas, vespera, agendadas, aniversarios };
 }
 
 module.exports = { rodarLembretes, avisarFimDoAcesso, remarcarFaltas };

@@ -91,12 +91,15 @@ self.addEventListener('push', (e) => {
   try { d = e.data ? e.data.json() : {}; } catch { d = { corpo: e.data ? e.data.text() : '' }; }
   e.waitUntil(self.registration.showNotification(d.titulo || 'Body Coach', {
     body: d.corpo || '', icon: 'icon-192.png', badge: 'badge-96.png', tag: d.tag || undefined, renotify: !!d.tag,
-    vibrate: [200, 100, 200], data: { url: d.url || '' },
+    vibrate: [200, 100, 200], data: { url: d.url || '', acoes: d.acoes || [] }, actions: (d.acoes || []).map((a) => ({ action: a.id, title: a.nome })),
   }));
 });
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
-  const alvo = new URL(`./${(e.notification.data && e.notification.data.url) || ''}`, self.registration.scope).href;
+  const dados = e.notification.data || {};
+  const acao = e.action ? (dados.acoes || []).find((a) => a.id === e.action) : null;
+  if (acao && !acao.url) return; // "Pulei": só fecha o aviso
+  const alvo = new URL(`./${(acao ? acao.url : dados.url) || ''}`, self.registration.scope).href;
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((lista) => {
     const aberta = lista.find((c) => c.url.startsWith(self.registration.scope));
     if (aberta) return aberta.focus().then((c) => (c && 'navigate' in c ? c.navigate(alvo) : c));

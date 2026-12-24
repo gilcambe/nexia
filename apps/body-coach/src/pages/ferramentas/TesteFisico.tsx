@@ -7,7 +7,9 @@ import { ITENS_TESTE, compararTeste, diasDesde, lerTempo, mmss, type ResultadoTe
 
 // Teste físico do mês: faz, compara com o anterior, edita ou apaga.
 export default function TesteFisico() {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
+  const ob = profile?.onboarding as { age?: string | number } | undefined;
+  const tem60 = (profile?.birth_date ? (Date.now() - Date.parse(profile.birth_date)) / 31557600000 : Number(ob?.age) || 0) >= 60;
   const [lista, setLista] = useState<ResultadoTeste[]>([]);
   const [form, setForm] = useState<{ id?: string; valores: Record<string, string> } | null>(null);
   const [erro, setErro] = useState('');
@@ -66,7 +68,7 @@ export default function TesteFisico() {
         <Card padding="p-4">
           <h3 className="font-heading text-base font-semibold text-foreground-950">{form.id ? 'Corrigir teste' : 'Teste de hoje'}</h3>
           <div className="mt-2 space-y-3">
-            {ITENS_TESTE.map((it) => (
+            {ITENS_TESTE.filter((it) => !it.so60 || tem60).map((it) => (
               <div key={it.id}>
                 <label className="block text-sm font-semibold text-foreground-800">{it.nome}
                   <input value={form.valores[it.id] ?? ''} onChange={(e) => setForm((f) => f && { ...f, valores: { ...f.valores, [it.id]: e.target.value } })} inputMode={it.unidade === 's' ? 'text' : 'numeric'}

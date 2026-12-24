@@ -39,7 +39,7 @@ export function listaDaSemana(ob: Record<string, unknown>, metas: Metas, evitar:
   return out.sort((a, b) => a.grupo.localeCompare(b.grupo) || a.nome.localeCompare(b.nome));
 }
 
-// Plano do nutricionista: os itens vêm em texto livre; agrupa os nomes iguais e mostra a porção por dia.
+// Plano do nutricionista, porção por dia (o total da semana está em porcoes.ts).
 export function listaDoPlano(refeicoes: { itens: { nome: string; qtd: string }[] }[]): ItemCompra[] {
   const vistos = new Map<string, ItemCompra>();
   for (const r of refeicoes) for (const i of r.itens) {

@@ -12,6 +12,9 @@ const OUTRAS: Record<string, string> = {
   '/ferramentas/corrida': 'correr caminhada gps rua',
   '/ferramentas/lista-compras': 'mercado feira supermercado',
   '/nutrition?aba=cardapio': 'dieta nutri pdf importar plano cardapio rodizio',
+  '/ferramentas/minha-semana': 'agenda aula remarcar desmarcar pausa viagem ferias doente evento casamento calendario',
+  '/ferramentas/caneta': 'ozempic mounjaro wegovy semaglutida injecao',
+  '/ferramentas/consulta': 'relatorio medico nutricionista pdf duvidas',
   '/avisos': 'lembrete notificacao alarme aviso horario agua',
 };
 

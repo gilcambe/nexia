@@ -12,6 +12,7 @@ import CameraGuia from './CameraGuia';
 import Silhueta from './Silhueta';
 import Postura from './Postura';
 import AjustarFoto from './AjustarFoto';
+import MontagemFotos from './MontagemFotos';
 
 const fmt = (n: number | undefined, u: string) => (n == null ? null : `${n.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} ${u}`);
 
@@ -157,6 +158,7 @@ export default function AbaFotos({
           ))}
         </div>
         <input ref={galeria} type="file" accept="image/*" className="hidden" onChange={daGaleria} data-testid="galeria-pose" />
+        <MontagemFotos uid={uid} entries={entries} onSalvo={(m) => { setMsg(m); onMudou(); }} />
         {ajustar && (
           <AjustarFoto
             arquivo={ajustar.arquivo}

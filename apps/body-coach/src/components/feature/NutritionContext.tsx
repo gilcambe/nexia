@@ -1,5 +1,6 @@
 import { calcularMetas, perfilMetasDe } from '@/lib/metas';
 import { metasDoPlano } from '@/lib/planoAlimentar';
+import { diaEm, viradaDoPerfil } from '@/lib/diaDieta';
 import {
   createContext,
   useContext,
@@ -44,11 +45,8 @@ const NutritionContext = createContext<NutritionContextValue | null>(null);
 
 // Refeição com a data em que foi lançada (só as de hoje entram nos totais do dia).
 type DayMeal = MealFood & { created_at?: string };
-const today = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
-const isToday = (m: DayMeal) => !m.created_at || m.created_at.slice(0, 10) === today();
+// Compara pela hora do celular: antes usava a hora de Londres e o que se registrava depois das 21:00 sumia do dia.
+const isToday = (m: DayMeal, virada: number) => !m.created_at || diaEm(m.created_at, virada) === diaEm(Date.now(), virada);
 
 function mapRow(row: any): DayMeal {
   return {
@@ -73,10 +71,11 @@ export function useNutrition() {
 export function NutritionProvider({ children }: { children: ReactNode }) {
   const { user, profile } = useAuth();
   const [allMeals, setMeals] = useState<DayMeal[]>([]);
-  const meals = useMemo(() => allMeals.filter(isToday), [allMeals]);
-  const yesterdayMeals = useMemo(() => refeicoesDeOntem(allMeals), [allMeals]);
+  const virada = viradaDoPerfil(profile);
+  const meals = useMemo(() => allMeals.filter((m) => isToday(m, virada)), [allMeals, virada]);
+  const yesterdayMeals = useMemo(() => refeicoesDeOntem(allMeals, new Date(), virada), [allMeals, virada]);
   // Água do dia guardada no navegador (por usuário e por data).
-  const waterKey = `bc_water_${user?.id ?? 'anon'}_${today()}`;
+  const waterKey = `bc_water_${user?.id ?? 'anon'}_${diaEm(Date.now(), virada)}`;
   const [water, setWater] = useState<number>(0);
   useEffect(() => {
     try {

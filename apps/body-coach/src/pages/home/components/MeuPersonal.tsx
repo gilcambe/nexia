@@ -56,6 +56,7 @@ export default function MeuPersonal() {
           </ul>
         </div>
       )}
+      <Link to="/ferramentas/minha-semana" data-testid="ver-semana" className="mt-2 block rounded-xl border border-background-200 py-2 text-center text-xs font-semibold text-foreground-800">Minha semana: marcar ou remarcar aula</Link>
       {p.especialidades.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-1">
           {p.especialidades.map((e) => <span key={e} className="rounded-full bg-primary-50 px-2 py-0.5 text-[11px] font-medium text-primary-700">{e}</span>)}

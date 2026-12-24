@@ -5,11 +5,13 @@ export interface Estimativa { calorias: number; proteinas: number; carboidratos:
 const dia = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 // Refeições lançadas ontem (pela data local), na ordem do horário.
-export function refeicoesDeOntem<T extends RefeicaoBase>(todas: T[], agora = new Date()): T[] {
-  const ontem = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() - 1);
+export function refeicoesDeOntem<T extends RefeicaoBase>(todas: T[], agora = new Date(), virada = 0): T[] {
+  // virada: minutos depois da meia-noite em que o dia da dieta muda (lanche da madrugada é do dia anterior)
+  const ref = new Date(agora.getTime() - virada * 60000);
+  const ontem = new Date(ref.getFullYear(), ref.getMonth(), ref.getDate() - 1);
   const alvo = dia(ontem);
   return todas
-    .filter((m) => typeof m.created_at === 'string' && dia(new Date(m.created_at)) === alvo)
+    .filter((m) => typeof m.created_at === 'string' && dia(new Date(new Date(m.created_at).getTime() - virada * 60000)) === alvo)
     .sort((a, b) => String(a.time ?? '').localeCompare(String(b.time ?? '')));
 }
 

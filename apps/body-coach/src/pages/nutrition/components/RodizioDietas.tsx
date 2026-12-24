@@ -1,6 +1,9 @@
 import { useAuth } from '@/components/feature/AuthContext';
-import { localDateKey, setUserDoc } from '@/lib/userData';
-import { cicloVale, comecarHoje, hojeNoCiclo, mudarSemanas, nomeDaDieta, tirarDieta, type CicloDieta } from '@/lib/cicloDieta';
+import { useEffect } from 'react';
+import { chatApi } from '@/lib/chat';
+import { hojeDaDieta } from '@/lib/diaDieta';
+import { setUserDoc } from '@/lib/userData';
+import { cicloVale, comecarHoje, hojeNoCiclo, mudarSemanas, nomeDaDieta, proximasTrocas, tirarDieta, type CicloDieta } from '@/lib/cicloDieta';
 import { confirmar } from '../../../lib/dialogo';
 
 const dataCurta = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
@@ -9,8 +12,17 @@ const dataCurta = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
 export default function RodizioDietas() {
   const { user, profile, refreshProfile } = useAuth();
   const ciclo = profile?.ciclo_dieta;
+  const hoje = hojeDaDieta(profile);
+  // Aviso na véspera da troca: o robô precisa saber as próximas datas (só manda de novo quando elas mudam).
+  const trocas = user && cicloVale(profile?.plano_nutri, ciclo) ? JSON.stringify(proximasTrocas(ciclo, hoje)) : '';
+  const uid = user?.id;
+  useEffect(() => {
+    if (!uid || !trocas) return;
+    const chave = `bc_dieta_troca_${uid}`;
+    try { if (localStorage.getItem(chave) === trocas) return; } catch { /* sem armazenamento: manda sempre */ }
+    chatApi({ acao: 'dieta_trocas', trocas: JSON.parse(trocas) }).then(() => { try { localStorage.setItem(chave, trocas); } catch { /* ok */ } }).catch(() => undefined);
+  }, [uid, trocas]);
   if (!user || !cicloVale(profile?.plano_nutri, ciclo)) return null;
-  const hoje = localDateKey();
   const h = hojeNoCiclo(ciclo, hoje);
   const salvar = async (c: CicloDieta) => {
     const ativo = c.dietas[c.dietas.length > 1 ? hojeNoCiclo(c, hoje).indice : 0].plano;

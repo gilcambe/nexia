@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { pegarRecebidos, veioCompartilhado } from '@/lib/recebido';
+import { Link } from 'react-router-dom';
 import { useAuth } from '@/components/feature/AuthContext';
 import { useNutrition } from '@/components/feature/NutritionContext';
-import { localDateKey, setUserDoc } from '@/lib/userData';
+import { useSearchParams } from 'react-router-dom';
+import { setUserDoc } from '@/lib/userData';
 import { planoConfiavel, type PlanoAlimentar, type RefeicaoPlano } from '@/lib/planoAlimentar';
 import { cicloVale, comecarHoje, hojeNoCiclo, MAX_DIETAS, nomeDaDieta, novaDieta, type CicloDieta } from '@/lib/cicloDieta';
 import { identificar, quantidadeDoTexto, trocasDoNutri, equivalentes } from '@/lib/trocas';
@@ -11,6 +13,10 @@ import type { TrocaFixa } from '@/components/feature/AuthContext';
 import ExportarPlano from '@/components/feature/ExportarPlano';
 import { perguntar } from '@/lib/coachAI';
 import { planoDoJson } from '@/lib/dietaDoJson';
+import { hojeDaDieta } from '@/lib/diaDieta';
+import { doseEstranha } from '@/lib/doses';
+import { soSuplementos, suplementosDaDieta } from '@/lib/suplementosDaDieta';
+import SuplementosDoDia from './SuplementosDoDia';
 import TrocaAlimento from './TrocaAlimento';
 import RodizioDietas from './RodizioDietas';
 import { confirmar } from '../../../lib/dialogo';
@@ -26,6 +32,14 @@ function proxima(refeicoes: RefeicaoPlano[], agora = new Date()): number {
   const depois = comHora.filter((x) => x.t >= m).sort((a, b) => a.t - b.t);
   return (depois[0] ?? comHora.sort((a, b) => a.t - b.t)[0]).i;
 }
+
+const refeicaoFeita = (r: RefeicaoPlano) => ({
+  id: `m-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+  name: `${r.nome} (plano)`,
+  time: new Date().toTimeString().slice(0, 5),
+  calories: Math.round(r.macros!.kcal), protein: r.macros!.proteina, carbs: r.macros!.carbo, fat: r.macros!.gordura, fiber: 0,
+});
+const comCalorias = (r: RefeicaoPlano) => !!r.macros && r.macros.kcal > 0;
 
 type Trocas = {
   hoje: Record<string, Troca>;
@@ -43,12 +57,7 @@ function Refeicao({ r, idx, prefixo, destaque, trocas }: { r: RefeicaoPlano; idx
   const qtdBase = trocando && base ? quantidadeDoTexto(trocando.qtd, base) : null;
   const { meals, addMeal } = useNutrition();
   const feita = meals.some((m) => m.name === `${r.nome} (plano)`);
-  const registrar = () => r.macros && addMeal({
-    id: `m-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-    name: `${r.nome} (plano)`,
-    time: new Date().toTimeString().slice(0, 5),
-    calories: Math.round(r.macros.kcal), protein: r.macros.proteina, carbs: r.macros.carbo, fat: r.macros.gordura, fiber: 0,
-  });
+  const registrar = () => r.macros && addMeal(refeicaoFeita(r));
   const extras = r.trocas.length + r.obs.length;
   return (
     <div className={`rounded-xl border p-3 ${destaque ? 'border-primary-300 bg-primary-50/60' : 'border-background-200'}`} data-testid="plano-refeicao">
@@ -134,7 +143,8 @@ export default function PlanoNutricionista() {
   const [lendo, setLendo] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [verExtras, setVerExtras] = useState(false);
-  const { trocas: hoje, definir: definirHoje } = useTrocasDoDia(user?.id, 'plano');
+  const hojeDieta = hojeDaDieta(profile);
+  const { trocas: hoje, definir: definirHoje } = useTrocasDoDia(user?.id, 'plano', hojeDieta);
   const fixas = profile?.trocas_plano ?? [];
   const definirFixa = (chave: string, t: Troca | null) => {
     if (!user) return;
@@ -160,13 +170,38 @@ export default function PlanoNutricionista() {
     });
     dietas.push(...novos.filter((x) => ![...trocada.values()].includes(x)).map(novaDieta));
     dietas.splice(MAX_DIETAS);
-    const c: CicloDieta | null = dietas.length > 1 ? { inicio: (ja.length && ciclo?.inicio) || localDateKey(), dietas } : null;
+    // O dia vale pela dieta nova: de madrugada, quem tem lanche às 5h ainda está no dia anterior.
+    const dia = hojeDaDieta({ ciclo_dieta: { inicio: '', dietas } });
+    const c: CicloDieta | null = dietas.length > 1 ? { inicio: (ja.length && ciclo?.inicio) || dia, dietas } : null;
     // Somando uma dieta, a de hoje não muda: quem quiser toca em "Começar hoje" na outra.
-    const ativo = somar.current && plano ? trocada.get(plano.importado_em) ?? plano : c ? dietas[hojeNoCiclo(c, localDateKey()).indice].plano : dietas[0]?.plano ?? null;
-    if (c && ativo) { const i = dietas.findIndex((d) => d.plano.importado_em === ativo.importado_em); if (i !== hojeNoCiclo(c, localDateKey()).indice) c.inicio = comecarHoje(c, i, localDateKey()).inicio; }
+    const ativo = somar.current && plano ? trocada.get(plano.importado_em) ?? plano : c ? dietas[hojeNoCiclo(c, dia).indice].plano : dietas[0]?.plano ?? null;
+    if (c && ativo) { const i = dietas.findIndex((d) => d.plano.importado_em === ativo.importado_em); if (i !== hojeNoCiclo(c, dia).indice) c.inicio = comecarHoje(c, i, dia).inicio; }
     await setUserDoc(user.id, 'profile', 'main', { plano_nutri: ativo, ciclo_dieta: c }, true);
     refreshProfile();
   };
+  // Dose que parece digitada errada (ex.: melatonina em g): corrige em todas as dietas quando a pessoa confirma.
+  const estranhas = plano ? [...new Map(plano.refeicoes.flatMap((r) => r.itens).map((i) => [i.nome, doseEstranha(i.nome)?.corrigido] as const).filter((x): x is readonly [string, string] => !!x[1]))] : [];
+  const corrigirDose = async (de: string, para: string) => {
+    if (!user || !plano) return;
+    const troca = (p: PlanoAlimentar): PlanoAlimentar => ({ ...p, refeicoes: p.refeicoes.map((r) => ({ ...r, itens: r.itens.map((i) => (i.nome === de ? { ...i, nome: para } : i)) })) });
+    await setUserDoc(user.id, 'profile', 'main', { plano_nutri: troca(plano), ...(ciclo ? { ciclo_dieta: { ...ciclo, dietas: ciclo.dietas.map((d) => ({ ...d, plano: troca(d.plano) })) } } : {}) }, true);
+    refreshProfile();
+  };
+  // "Comi tudo hoje" e o botão "Comi" da notificação: registram as refeições que ainda faltam.
+  const { meals, addMeal, loading: lendoRefeicoes } = useNutrition();
+  const [params, setParams] = useSearchParams();
+  const [aviso, setAviso] = useState('');
+  const faltam = (plano?.refeicoes ?? []).filter((r) => comCalorias(r) && !meals.some((m) => m.name === `${r.nome} (plano)`));
+  const comerTudo = async (l: RefeicaoPlano[]) => { for (const r of l) await addMeal(refeicaoFeita(r)); setAviso(l.length === 1 ? `${l[0].nome}: registrado.` : `${l.length} refeições registradas. Para corrigir, veja a aba Hoje.`); };
+  const comi = params.get('comi');
+  useEffect(() => {
+    if (!comi || !plano || lendoRefeicoes) return;
+    const horas = profile?.horarios_refeicoes ?? {};
+    const l = faltam.filter((r) => (horas[r.nome] ?? r.horario) === comi);
+    setParams((p) => { p.delete('comi'); return p; }, { replace: true });
+    if (l.length) void comerTudo(l); else setAviso('Essa refeição já estava registrada.');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [comi, plano, lendoRefeicoes]);
   const remover = async () => {
     if (!user || !(await confirmar(ciclo ? 'Remover todas as dietas do rodízio?' : 'Remover o plano do nutricionista?'))) return;
     await setUserDoc(user.id, 'profile', 'main', { plano_nutri: null, ciclo_dieta: null }, true);
@@ -263,7 +298,7 @@ export default function PlanoNutricionista() {
   }
 
   const horarios = profile?.horarios_refeicoes ?? {};
-  const prox = proxima(plano.refeicoes.map((r) => (horarios[r.nome] ? { ...r, horario: horarios[r.nome] } : r)));
+  const prox = proxima(plano.refeicoes.map((r) => (soSuplementos(r) ? { ...r, horario: null } : horarios[r.nome] ? { ...r, horario: horarios[r.nome] } : r)));
   const t = plano.totais;
   return (
     <div className="rounded-2xl border border-background-200 bg-background-50 p-4" data-testid="plano-nutri">
@@ -273,6 +308,13 @@ export default function PlanoNutricionista() {
       </div>
       <p className="mt-0.5 text-xs text-foreground-500">{ciclo ? 'Dieta de hoje' : 'Todos os dias'} · {plano.do_coach ? 'enviado' : 'importado'} em {new Date(plano.importado_em).toLocaleDateString('pt-BR')} · toque em um alimento para trocar</p>
       <RodizioDietas />
+      {estranhas.map(([de, para]) => (
+        <div key={de} className="mt-3 rounded-xl border border-amber-400/60 bg-amber-400/10 p-3 text-sm text-foreground-900" data-testid="dose-estranha">
+          <p><b>Confira a dose:</b> a dieta diz “{de}”. Em gramas parece erro de digitação; o comum é mg.</p>
+          <button type="button" onClick={() => void corrigirDose(de, para)} className="mt-2 rounded-lg bg-primary-500 px-3 py-2 text-sm font-semibold text-white">Corrigir para “{para}”</button>
+          <p className="mt-1 text-xs text-foreground-600">Na dúvida, pergunte a quem montou a dieta.</p>
+        </div>
+      ))}
       {t && t.kcal > 0 && (
         <div className="mt-3 grid grid-cols-4 gap-1.5 text-center">
           {([['kcal', fmt(t.kcal)], ['Proteína', `${fmt(t.proteina)} g`], ['Carbo', `${fmt(t.carbo)} g`], ['Gordura', `${fmt(t.gordura)} g`]] as const).map(([l, v]) => (
@@ -283,8 +325,11 @@ export default function PlanoNutricionista() {
           ))}
         </div>
       )}
+      {aviso && <p role="status" className="mt-3 rounded-lg bg-accent-50 px-3 py-2 text-sm text-accent-800">{aviso}</p>}
+      {faltam.length > 1 && <button type="button" onClick={async () => { if (await confirmar(`Registrar as ${faltam.length} refeições que faltam hoje?`)) void comerTudo(faltam); }} data-testid="comi-tudo" className="mt-3 w-full rounded-xl bg-primary-500 py-2.5 text-sm font-semibold text-white">Comi tudo certo hoje</button>}
+      {user && <SuplementosDoDia uid={user.id} dia={hojeDieta} lista={suplementosDaDieta(plano)} />}
       <div className="mt-3 space-y-2">
-        {plano.refeicoes.map((r, i) => <Refeicao key={`${r.nome}-${i}`} r={horarios[r.nome] ? { ...r, horario: horarios[r.nome] } : r} idx={i} prefixo={ciclo ? `${plano.importado_em}|` : ''} destaque={i === prox} trocas={{ hoje, fixas, definirHoje, definirFixa }} />)}
+        {plano.refeicoes.map((r, i) => !soSuplementos(r) && <Refeicao key={`${r.nome}-${i}`} r={horarios[r.nome] ? { ...r, horario: horarios[r.nome] } : r} idx={i} prefixo={ciclo ? `${plano.importado_em}|` : ''} destaque={i === prox} trocas={{ hoje, fixas, definirHoje, definirFixa }} />)}
       </div>
       {plano.extras.length > 0 && (
         <div className="mt-3">
@@ -310,6 +355,10 @@ export default function PlanoNutricionista() {
         <button type="button" onClick={() => void remover()} className="rounded-lg px-3 py-1.5 text-xs font-semibold text-foreground-500">
           Remover
         </button>
+      </div>
+      <div className="mt-3 grid grid-cols-2 gap-2 text-center text-sm font-semibold text-foreground-800">
+        <Link to="/ferramentas/lista-compras" className="rounded-xl border border-background-200 px-2 py-2.5"><i className="ri-shopping-basket-line mr-1"></i>Compras</Link>
+        <Link to="/ferramentas/marmitas" className="rounded-xl border border-background-200 px-2 py-2.5"><i className="ri-restaurant-2-line mr-1"></i>Marmitas</Link>
       </div>
       <div className="mt-3"><ExportarPlano plano={plano} aluno={profile?.full_name || undefined} coach={plano.do_coach ? plano.arquivo.replace(/^Plano de /, '') : undefined} /></div>
       {caixaColar}

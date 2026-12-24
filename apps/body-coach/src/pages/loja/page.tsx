@@ -53,7 +53,7 @@ export default function LojaPage() {
             return (
               <li key={p.id} className="rounded-2xl border border-background-200 bg-white p-4 shadow-sm dark:bg-background-100" data-testid="loja-programa">
                 <h2 className="font-heading text-lg font-bold text-foreground-950">{p.titulo}</h2>
-                <p className="text-xs text-foreground-500">{(p.tipo || 'programa') === 'programa' ? `${p.semanas} semanas · ${p.resumo}${p.temDieta ? ' · com dieta' : ''}` : p.tipo === 'desafio' ? `🏁 ${TIPOS_VENDA.desafio}: ${p.metaTreinos} treinos em ${p.dias} dias` : `🎬 ${TIPOS_VENDA[p.tipo || 'aula']}${p.tipo === 'aula' ? ' · sem assinatura' : ''}`}</p>
+                <p className="text-xs text-foreground-500">{(p.tipo || 'programa') === 'programa' ? `${p.semanas} semanas · ${p.resumo}${p.temDieta ? ' · com dieta' : ''}` : p.tipo === 'desafio' ? `🏁 ${TIPOS_VENDA.desafio}: ${p.metaTreinos} treinos em ${p.dias} dias` : p.tipo === 'consulta' || p.tipo === 'revisao' ? `${TIPOS_VENDA[p.tipo]} · combinada pelo WhatsApp depois do pagamento` : `🎬 ${TIPOS_VENDA[p.tipo || 'aula']}${p.tipo === 'aula' ? ' · sem assinatura' : ''}`}</p>
                 {p.tipo === 'curso' && p.modulos && <p className="mt-1 text-xs font-semibold text-accent-700">🎓 {p.modulos.length} módulo{p.modulos.length === 1 ? '' : 's'} · {p.modulos.reduce((n, m) => n + m.aulas, 0)} aulas · certificado ao concluir</p>}
                 {p.tipo === 'desafio' && p.premio && <p className="mt-1 text-xs font-semibold text-accent-700">🏆 Prêmio de quem completar: {p.premio}</p>}
                 {p.descricao && <p className="mt-2 whitespace-pre-line text-sm text-foreground-700">{p.descricao}</p>}
@@ -62,6 +62,8 @@ export default function LojaPage() {
                   <p className="font-heading text-2xl font-bold text-foreground-950">{reais(p.preco)}</p>
                   {minha?.status === 'pago' && minha.video
                     ? <a href={minha.video} target="_blank" rel="noopener noreferrer" data-testid="assistir" className="rounded-xl bg-accent-600 px-4 py-2.5 text-sm font-semibold text-white">▶ Assistir</a>
+                    : minha?.status === 'pago' && minha.whats
+                    ? <a href={`https://wa.me/${minha.whats.length <= 11 ? '55' : ''}${minha.whats}?text=${encodeURIComponent(`Olá! Comprei "${p.titulo}" no Body Coach e quero combinar o atendimento.`)}`} target="_blank" rel="noopener noreferrer" data-testid="combinar" className="rounded-xl bg-accent-600 px-4 py-2.5 text-sm font-semibold text-white">Combinar no WhatsApp</a>
                     : minha?.status === 'pago' && minha.desafio
                     ? <span data-testid="desafio-progresso" className="rounded-xl bg-accent-50 px-3 py-2 text-sm font-semibold text-accent-800">{minha.desafio.feitos >= minha.desafio.meta ? '🏆 Completou!' : `${minha.desafio.feitos}/${minha.desafio.meta} treinos`}</span>
                     : minha?.status === 'pago' && minha.curso

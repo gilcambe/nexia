@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Card from '@/components/base/Card';
+import EscolherHorario from '@/components/feature/EscolherHorario';
 import { useAuth } from '@/components/feature/AuthContext';
 import { nomeCompleto } from '@/lib/nome';
 import { reais } from '@/lib/ferramentas/pix';
@@ -19,6 +20,7 @@ export default function Personais({ nutri = false }: { nutri?: boolean }) {
   const [tem, setTem] = useState(false);
   const [pedido, setPedido] = useState<MeuPedido | null>(null);
   const [pedindo, setPedindo] = useState('');
+  const [experimental, setExperimental] = useState('');
   const [recado, setRecado] = useState('');
   const [erro, setErro] = useState('');
   const [ocupado, setOcupado] = useState(false);
@@ -68,6 +70,9 @@ export default function Personais({ nutri = false }: { nutri?: boolean }) {
               {p.mensalidade ? <p className="shrink-0 text-right text-sm font-bold text-foreground-950">{reais(p.mensalidade)}<span className="block text-[11px] font-medium text-foreground-500">por mês</span></p> : null}
             </div>
             {p.bio && <p className="mt-2 text-sm text-foreground-700">{p.bio}</p>}
+            {p.experimental && !tem && (experimental === p.codigo
+              ? <div className="mt-3"><p className="mb-1 text-sm font-semibold text-foreground-900">Escolha o horário da aula experimental</p><EscolherHorario codigo={p.codigo} nome={nomeCompleto(profile, user, 'Aluno')} /></div>
+              : <button type="button" onClick={() => setExperimental(p.codigo)} className="mt-3 w-full rounded-xl border border-primary-300 py-2.5 text-sm font-bold text-primary-700">Marcar aula experimental</button>)}
             {pedindo === p.codigo ? (
               <div className="mt-3 space-y-2">
                 <textarea value={recado} onChange={(e) => setRecado(e.target.value)} maxLength={200} rows={2} placeholder="Conte o seu objetivo (opcional)" className="w-full rounded-xl border border-background-200 bg-background-50 px-3 py-2.5 text-sm" />

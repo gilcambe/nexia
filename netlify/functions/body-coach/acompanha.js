@@ -161,7 +161,7 @@ async function acompanha(body, uid, db, eu, { outro, dOutro, msgs }) {
 
   // ---- versões da ficha ----
   if (acao === 'versoes_listar' || acao === 'versao_voltar') {
-    if (!souCoach) return soCoach();
+    if (!souCoach && acao !== 'versoes_listar') return soCoach(); // o aluno só vê o que mudou na ficha dele
     const versoes = ((await db.collection('bc_ficha_versoes').doc(aluno).get()).data?.() || {}).versoes || [];
     const perfil = db.collection('bodycoach_users').doc(aluno).collection('profile').doc('main');
     const atual = ((await perfil.get()).data?.() || {}).ficha_coach || null;

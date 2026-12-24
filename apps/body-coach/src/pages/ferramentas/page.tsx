@@ -58,6 +58,10 @@ const AgenteLesao = carregar(() => import('./AgenteLesao'));
 const Hyrox = carregar(() => import('./Hyrox'));
 const IdadeCorpo = carregar(() => import('./IdadeCorpo'));
 const Personais = carregar(() => import('./Personais'));
+const MinhaSemana = carregar(() => import('./MinhaSemana'));
+const ResumoConsulta = carregar(() => import('./ResumoConsulta'));
+const Caneta = carregar(() => import('./Caneta'));
+const Marmitas = carregar(() => import('./Marmitas'));
 const Nutricionistas = carregar(() => import('./Nutricionistas'));
 const AulaAoVivo = carregar(() => import('./AulaAoVivo'));
 const Desafio7 = carregar(() => import('./Desafio7'));
@@ -77,6 +81,10 @@ export const FERRAMENTAS = [
   { id: 'hyrox', grupo: 'Treino', nome: 'Simulado Hyrox', desc: 'Simulado cronometrado, a prova explicada e plano de 8 semanas', icone: 'ri-fire-line', el: Hyrox },
   { id: 'idade-corpo', grupo: 'Evolução', nome: 'Idade do corpo', desc: 'Quantos anos tem o seu corpo e como rejuvenescer', icone: 'ri-hourglass-2-line', el: IdadeCorpo },
   { id: 'personais', grupo: 'Loja e comunidade', nome: 'Encontre um personal', desc: 'Escolha um profissional e peça para treinar com ele', icone: 'ri-user-search-line', el: Personais },
+  { id: 'minha-semana', grupo: 'Treino', nome: 'Minha semana', desc: 'Treino, dieta e aulas de cada dia; remarcar, pausar e contagem para uma data', icone: 'ri-calendar-2-line', el: MinhaSemana },
+  { id: 'consulta', grupo: 'Nutrição', nome: 'Resumo para a consulta', desc: '30 dias em PDF para nutricionista ou médico, com as suas dúvidas', icone: 'ri-file-text-line', el: ResumoConsulta },
+  { id: 'caneta', grupo: 'Saúde', nome: 'Uso caneta emagrecedora', desc: 'Como não perder músculo: proteína, força e água', icone: 'ri-shield-cross-line', el: Caneta },
+  { id: 'marmitas', grupo: 'Nutrição', nome: 'Marmitas da semana', desc: 'Quanto cozinhar e quanto vai em cada pote, pela sua dieta', icone: 'ri-restaurant-2-line', el: Marmitas },
   { id: 'nutricionistas', grupo: 'Nutrição', nome: 'Encontre um nutricionista', desc: 'Escolha um profissional com CRN para montar a sua dieta', icone: 'ri-user-heart-line', el: Nutricionistas },
   { id: 'aula', grupo: 'Loja e comunidade', nome: 'Aula ao vivo', desc: 'O coach dá aula em vídeo para todos os alunos', icone: 'ri-live-line', el: AulaAoVivo },
   { id: 'contador', grupo: 'Treino', nome: 'Personal pela câmera', desc: 'Conta as repetições, corrige a postura em voz alta e dá nota à execução', icone: 'ri-user-voice-line', el: ContadorReps },

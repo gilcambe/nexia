@@ -4,12 +4,16 @@ import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis } from 'recharts';
 import { confirmarVenda, lembrarPagamento, marcarPago, verFinanceiro, type AlunoFin, type Financeiro as Fin } from '@/lib/coach/negocio';
 import { codigoPix, nomeMes, reais } from '@/lib/ferramentas/pix';
 import { confirmar } from '../../lib/dialogo';
+import { mandarNoWhatsApp } from '@/lib/exportar/planos';
+import { recibo } from '@/lib/exportar/recibo';
+import { useAuth } from '@/components/feature/AuthContext';
 
 const MES_CURTO = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const situacao = (a: AlunoFin) => (a.pago ? 'Pago' : a.avisou ? 'Disse que pagou: confira no banco' : a.dias > 0 ? `Vence em ${a.dias} dia${a.dias > 1 ? 's' : ''}` : a.dias === 0 ? 'Vence hoje' : `Atrasado há ${-a.dias} dia${a.dias < -1 ? 's' : ''}`);
 
 // Financeiro do coach: quanto entrou no mês e nos últimos 12, quem falta pagar (com cobrança no app, no celular e no WhatsApp) e as vendas de programas.
 export default function Financeiro() {
+  const { user, profile } = useAuth();
   const [f, setF] = useState<Fin | null>(null);
   const [erro, setErro] = useState('');
   const [msg, setMsg] = useState('');
@@ -34,6 +38,10 @@ export default function Financeiro() {
     if (!f.pix) return '';
     const cod = codigoPix({ ...f.pix, valor: a.valor, descricao: `Mensalidade ${f.hoje.slice(0, 7)}` });
     return `https://wa.me/?text=${encodeURIComponent(`Oi, ${a.nome.split(' ')[0]}! Passando para lembrar da mensalidade de ${reais(a.valor)} (vence dia ${f.pix.vencimento}). Pix copia e cola:\n${cod}\nObrigado! 💪`)}`;
+  };
+  const mandarRecibo = async (a: AlunoFin) => {
+    const r = recibo({ aluno: a.nome, profissional: profile?.full_name || f.pix?.nome || user?.email || 'Profissional', valor: a.valor, mes: nomeMes(f.hoje.slice(0, 7)), hoje: f.hoje });
+    await mandarNoWhatsApp(r.pdf, `Recibo ${a.nome}`, r.texto);
   };
   const vendasAbertas = f.vendas.filter((v) => v.status !== 'pago');
 
@@ -98,6 +106,7 @@ export default function Financeiro() {
                 <p className="truncate text-sm font-semibold text-foreground-950">{a.nome}</p>
                 <p className={`truncate text-xs ${a.pago ? 'text-accent-700' : a.dias < 0 ? 'font-semibold text-red-600' : 'text-foreground-500'}`}>{reais(a.valor)} · {situacao(a)}{a.lembradoHoje && !a.pago ? ' · lembrado hoje' : ''}</p>
               </div>
+              {a.pago && a.valor > 0 && <button type="button" onClick={() => void mandarRecibo(a)} aria-label={`Mandar recibo para ${a.nome}`} className="shrink-0 rounded-lg border border-background-200 px-2.5 py-1.5 text-xs font-semibold text-foreground-700">Recibo</button>}
               {!a.pago && f.pix && (
                 <>
                   <button type="button" disabled={!!ocupado} onClick={() => void fazer(a.uid, () => lembrarPagamento(a.uid), `Lembrete enviado para ${a.nome}.`)} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-background-200 text-foreground-700" aria-label={`Lembrar ${a.nome} no app`}><i className="ri-notification-3-line"></i></button>
