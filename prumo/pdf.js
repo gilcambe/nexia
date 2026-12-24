@@ -68,14 +68,15 @@
   /** Valida se o PDF está protegido por senha. Retorna true se protegido. */
   async function validarSenha(a) {
     const lib = await carregarPdfJs();
-    const bytes = new Uint8Array(await a.arrayBuffer());
+    let bytes;
+    try { bytes = new Uint8Array(await a.arrayBuffer()); } catch(e) { return false; }
     try { 
       await lib.getDocument({ data: bytes }).promise; 
       return false;
     } catch (e) {
-      if (/password/i.test(String(e && e.name) + String(e && e.message))) return true;
-      if (/PDFPasswordException/i.test(String(e && e.name))) return true;
-      throw e;
+      const err = String(e && e.name) + String(e && e.message);
+      if (/password|encrypt|PDFPasswordException/i.test(err)) return true;
+      return false;
     }
   }
   async function paraImagens(arquivos, reduzir, max = MAX) {
