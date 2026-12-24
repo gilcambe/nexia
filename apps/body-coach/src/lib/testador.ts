@@ -74,7 +74,15 @@ export interface PremioTestador { ok: boolean; jaGanhou: boolean; dias?: number;
 export const pedirPremioTestador = () => chatApi<PremioTestador>({ acao: 'acesso_testador' });
 
 export interface Testador { uid: string; email: string; nome: string; em: number; dias?: number; ultimo?: number; passos?: Partial<Record<PassoTestador, number>>; premio?: boolean; primeiroDia?: string }
-export type PassoTestador = 'grupo' | 'teste' | 'instalar';
+export type PassoTestador = 'cadastro' | 'grupo' | 'teste' | 'instalar';
 // Avisa o servidor que a pessoa tocou num passo (o dono vê no painel). Sem conta ou sem rede: ignora.
 export const marcarPassoTestador = (passo: PassoTestador) => { void chatApi({ acao: 'acesso_testador_passo', passo }).catch(() => {}); };
+// Conta criada num Android depois que os termos passaram a falar do teste: o e-mail entra sozinho na lista (uma vez).
+export function entrarNaListaDeTeste(uid: string, criadaEm: string | undefined) {
+  if (!ehAndroid() || !criadaEm || criadaEm < '2026-12-24T15:00') return;
+  const k = `bc_testador_cadastro_${uid}`;
+  if (ler(k)) return;
+  gravar(k);
+  marcarPassoTestador('cadastro');
+}
 export const listarTestadores = () => chatApi<{ testadores: Testador[] }>({ acao: 'acesso_testadores' });

@@ -21,6 +21,7 @@ const Feedback = carregar(() => import("../pages/feedback/page"));
 const Termos = carregar(() => import("../pages/privacy/Termos"));
 const Conheca = carregar(() => import("../pages/conheca/page"));
 const Planos = carregar(() => import("../pages/planos/page"));
+const Experimentar = carregar(() => import("../pages/experimentar/page"));
 const Instalar = carregar(() => import("../pages/instalar/page"));
 const Respirar = carregar(() => import("../pages/breathe/page"));
 const Exams = carregar(() => import("../pages/exams/page"));
@@ -81,6 +82,11 @@ const routes: RouteObject[] = [
   {
     path: "/conheca",
     element: <Conheca />,
+  },
+  {
+    // 3 perguntas e o treino na hora, sem cadastro (24/12/2026)
+    path: "/experimentar",
+    element: <Experimentar />,
   },
   {
     // página de vendas pública: preços, confiança e dúvidas, com botão do Pix

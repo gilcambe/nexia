@@ -18,6 +18,7 @@ export default function TestadoresAcesso() {
   if (!lista) return null;
   const noGrupo = lista.filter((t) => t.passos?.grupo).length;
   const noTeste = lista.filter((t) => t.passos?.teste).length;
+  const doCadastro = lista.filter((t) => t.passos?.cadastro && !t.passos?.teste && !(t.dias || 0)).length;
   const usando = lista.filter((t) => (t.dias || 0) > 0);
   // Inscritos = aceitou o teste, terminou os 3 passos ou já abriu pelo app da Play (só tocar no grupo não conta).
   const inscritos = lista.filter((t) => t.premio || (t.dias || 0) > 0 || t.passos?.teste);
@@ -34,6 +35,7 @@ export default function TestadoresAcesso() {
       <h2 className="font-semibold text-foreground-950"><i className="ri-android-line mr-1"></i>Testadores do Android: {inscritos.length} de {META}</h2>
       <p className="text-xs text-foreground-500" data-testid="testadores-meta">Abrem pelo app da Play: <b>{usando.length}</b> · há <b>{dias}</b> de {META_DIAS} dias · entraram no grupo: <b>{noGrupo}</b> · aceitaram o teste: <b>{noTeste}</b>.</p>
       <p className="text-xs text-foreground-500" data-testid="testadores-ativos">Ativos (abriram o app da Play nos últimos 3 dias): <b>{lista.filter((t) => (t.ultimo || 0) > Date.now() - 3 * 86400000).length}</b>. O Google olha o uso, não só a quantidade.</p>
+      {doCadastro > 0 && <p className="mt-1 text-xs text-foreground-700">Contas novas do Android esperando entrar na lista do Google: <b>{doCadastro}</b>. Copie os e-mails e cole na Play Console.</p>}
       {lista.length > 0 && <button type="button" onClick={() => void copiar()} className="mt-2 rounded-lg border border-background-200 px-3 py-1.5 text-xs font-semibold text-foreground-700" data-testid="copiar-emails-testadores"><i className="ri-file-copy-line mr-1"></i>Copiar e-mails ({lista.filter((t) => t.email).length})</button>}
       {lista.length === 0 ? <p className="mt-1 text-sm text-foreground-500">Ninguém ainda. O convite fica em /testador e em /instalar no Android.</p> : (
         <ul className="mt-2 divide-y divide-background-200 text-sm">

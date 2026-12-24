@@ -26,5 +26,5 @@ test('Home mais limpa: itens secundários mudaram para Ferramentas e nenhum foi 
   const home = ler('pages/home/page.tsx');
   const ferr = ler('pages/ferramentas/page.tsx');
   for (const n of ['PedirAvaliacao', 'LigarAvisos', 'ConviteTestador', 'NuncaFalhe', 'RecuperacaoCard']) assert.ok(ferr.includes(`<${n} />`), n);
-  for (const n of ['AvisoAnamnese', 'AvisoFotos', 'TodayCard', 'DailyCheckIn']) assert.ok(new RegExp(`<${n}[ /]`).test(home), n);
+  for (const n of ['AvisoAnamnese', 'AvisoFotos', 'ProximoPasso', 'DailyCheckIn']) assert.ok(new RegExp(`<${n}[ /]`).test(home), n);
 });

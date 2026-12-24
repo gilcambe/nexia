@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import Card from '@/components/base/Card';
-import { textoAlerta, type HojeCoach as Dados } from '@/lib/coach/hoje';
+import type { HojeCoach as Dados } from '@/lib/coach/hoje';
 
 // "Hoje" (12/12/2026): o que o coach precisa fazer hoje, numa tela só. Cada linha leva para onde se resolve.
 // Só aparece o que tem pendência; sem nada pendente, mostra uma linha curta de "tudo em dia".
@@ -27,6 +27,8 @@ export default function HojeCoach({ dados, semFicha = [] }: { dados: Dados | nul
   if (!dados) return null;
   const { horarios, checkin, termo, habitosBaixos, alertasCheckin } = dados;
   const nada = !horarios.length && !checkin.faltam.length && !termo.pendentes.length && !habitosBaixos.length && !alertasCheckin.length && !semFicha.length;
+  // Ajuste, ficha, resposta e pagamento ficam na Fila do dia, logo acima; aqui só o que é da agenda e da semana.
+  if (!nada && !horarios.length && !checkin.faltam.length && !termo.pendentes.length && !habitosBaixos.length) return null;
   return (
     <Card padding="p-3">
       <div data-testid="coach-hoje">
@@ -36,15 +38,6 @@ export default function HojeCoach({ dados, semFicha = [] }: { dados: Dados | nul
           <Linha testid="hoje-horarios" to="/coach/agenda" icone="ri-calendar-check-line" cor="bg-sky-500/15 text-sky-500"
             titulo={`${horarios.length} ${horarios.length === 1 ? 'horário' : 'horários'} hoje`}
             detalhe={horarios.slice(0, 3).map((h) => `${h.hora}${h.aluno ? ` ${h.aluno.split(' ')[0]}` : ''}`).join(' · ') + (horarios.length > 3 ? ' …' : '')} />
-        )}
-        {alertasCheckin.length > 0 && (
-          <Linha testid="hoje-alertas" to="/coach/checkin" icone="ri-heart-pulse-line" cor="bg-rose-500/15 text-rose-400"
-            titulo={`${alertasCheckin.length} ${alertasCheckin.length === 1 ? 'aluno precisa' : 'alunos precisam'} de ajuste`}
-            detalhe={alertasCheckin.slice(0, 2).map((a) => `${a.nome.split(' ')[0]}: ${textoAlerta(a)}`).join(' · ')} />
-        )}
-        {semFicha.length > 0 && (
-          <Linha testid="hoje-sem-ficha" to={`/coach/alunos/${semFicha[0].uid}`} icone="ri-file-list-3-line" cor="bg-orange-500/15 text-orange-500"
-            titulo={`${semFicha.length} ${semFicha.length === 1 ? 'aluno' : 'alunos'} sem ficha: monte agora`} detalhe={nomes(semFicha)} />
         )}
         {checkin.faltam.length > 0 && (
           <Linha testid="hoje-checkin" to="/coach/checkin" icone="ri-survey-line" cor="bg-amber-500/15 text-amber-500"

@@ -76,15 +76,22 @@ async function marcarConvite(db, coachUid, alunoUid, conviteId, email) {
   const id = limpa(conviteId, 60).replace(/[^a-zA-Z0-9_-]/g, '');
   if (id) {
     const d = (await col.doc(id).get()).data?.();
-    if (d && d.coachUid === coachUid) { await col.doc(id).set({ entrou: Date.now(), alunoUid }, { merge: true }); return; }
+    if (d && d.coachUid === coachUid) { await col.doc(id).set({ entrou: Date.now(), alunoUid, ficha: null }, { merge: true }); return d; }
   }
   const e = limpa(email, 120).toLowerCase();
-  if (!e) return;
+  if (!e) return null;
   const snap = await col.where('email', '==', e).limit(10).get().catch(() => ({ docs: [] }));
-  for (const d of snap.docs) if (d.data().coachUid === coachUid && !d.data().entrou) await col.doc(d.id).set({ entrou: Date.now(), alunoUid }, { merge: true });
+  let achado = null;
+  for (const d of snap.docs) {
+    const x = d.data();
+    if (x.coachUid !== coachUid || x.entrou) continue;
+    achado = achado && achado.ficha ? achado : x;
+    await col.doc(d.id).set({ entrou: Date.now(), alunoUid, ficha: null }, { merge: true });
+  }
+  return achado;
 }
 
-async function profissionais(body, uid, db, eu) {
+async function profissionais(body, uid, db, eu, { fichaLimpa } = {}) {
   const acao = body.acao;
   const dir = db.collection('bc_diretorio');
 
@@ -193,7 +200,8 @@ async function profissionais(body, uid, db, eu) {
   if (acao === 'convites_importar') {
     const entrada = (Array.isArray(body.lista) ? body.lista : []).slice(0, 200);
     const atuais = await meus();
-    const jaTem = new Set(atuais.flatMap((c) => [c.email, c.telefone].filter(Boolean)));
+    const soNome = (n) => `nome:${n.toLowerCase()}`;
+    const jaTem = new Set(atuais.flatMap((c) => (c.email || c.telefone ? [c.email, c.telefone].filter(Boolean) : [soNome(c.nome || '')])));
     const novos = [];
     let repetidos = 0; let invalidos = 0;
     for (const x of entrada) {
@@ -201,7 +209,10 @@ async function profissionais(body, uid, db, eu) {
       const email = limpa(x && x.email, 120).toLowerCase();
       const telefone = telefoneLimpo(x && x.telefone);
       const e = EMAIL_OK(email) ? email : '';
-      if (!nome || (!e && !telefone)) { invalidos += 1; continue; }
+      // Lista de outro app costuma ter só o nome: o convite vale do mesmo jeito, pelo link de cada um.
+      const semContato = !e && !telefone;
+      if (!nome || (semContato && !(x && x.soNome === true))) { invalidos += 1; continue; }
+      if (semContato) { if (jaTem.has(soNome(nome))) { repetidos += 1; continue; } jaTem.add(soNome(nome)); }
       if ((e && jaTem.has(e)) || (telefone && jaTem.has(telefone))) { repetidos += 1; continue; }
       if (e) jaTem.add(e);
       if (telefone) jaTem.add(telefone);
@@ -212,9 +223,20 @@ async function profissionais(body, uid, db, eu) {
     return [200, { importados: novos.length, repetidos, invalidos }];
   }
   if (acao === 'convites_ver') {
-    const lista = (await meus()).map((c) => ({ id: c.id, nome: c.nome, email: c.email || '', telefone: c.telefone || '', enviado: c.enviado || null, entrou: c.entrou || null }))
+    const lista = (await meus()).map((c) => ({ id: c.id, nome: c.nome, email: c.email || '', telefone: c.telefone || '', enviado: c.enviado || null, entrou: c.entrou || null, ficha: (c.ficha && c.ficha.nome) || '' }))
       .sort((a, b) => Number(!!a.entrou) - Number(!!b.entrou) || a.nome.localeCompare(b.nome));
     return [200, { convites: lista, codigo: eu.codigo, coach: (eu.marca && eu.marca.nome) || eu.nome || 'seu coach' }];
+  }
+  // Ficha que veio de outro app: espera no convite e entra no app do aluno quando ele aceitar.
+  if (acao === 'convite_ficha') {
+    const id = limpa(body.id, 60).replace(/[^a-zA-Z0-9_-]/g, '');
+    const d = id ? (await col.doc(id).get()).data?.() : null;
+    if (!d || d.coachUid !== uid) return [404, { error: 'Não achei esse convite.' }];
+    if (d.entrou) return [409, { error: 'Esse aluno já entrou. Mande a ficha direto para ele.' }];
+    const ficha = body.remover === true ? null : fichaLimpa(body.ficha);
+    if (!ficha && body.remover !== true) return [400, { error: 'A ficha está vazia.' }];
+    await col.doc(id).set({ ficha }, { merge: true });
+    return [200, { ok: true, ficha: ficha ? ficha.nome : '' }];
   }
   if (acao === 'convite_enviado' || acao === 'convite_apagar') {
     const ids = (Array.isArray(body.ids) ? body.ids : [body.id]).map((i) => limpa(i, 60).replace(/[^a-zA-Z0-9_-]/g, '')).filter(Boolean).slice(0, 300);

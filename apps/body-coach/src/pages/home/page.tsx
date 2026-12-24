@@ -6,7 +6,9 @@ import { useAuth } from '@/components/feature/AuthContext';
 import { useReadiness } from '@/components/feature/ReadinessContext';
 import { useNutrition } from '@/components/feature/NutritionContext';
 import DailyCheckIn from './components/DailyCheckIn';
-import TodayCard from './components/TodayCard';
+import ProximoPasso from './components/ProximoPasso';
+import RevisaoTreino from './components/RevisaoTreino';
+import RegistroRapido from '@/components/feature/RegistroRapido';
 import MeuPersonal from './components/MeuPersonal';
 import VitrineProgramas from '@/components/feature/VitrineProgramas';
 import HabitosHoje from './components/HabitosHoje';
@@ -85,7 +87,13 @@ export default function Home() {
           </h1>
         </div>
         <BaixarApp icone />
+        <RegistroRapido />
       </header>
+
+      {/* Uma ação por vez (24/12/2026): o cartão grande é o próximo passo; o resto vem abaixo. */}
+      <Momento />
+      <ProximoPasso treinouHoje={semana.some((d) => d.hoje && d.feito)} />
+      <RevisaoTreino />
 
       {/* Faixa da semana: dias treinados (blueprint A1). */}
       <section className="rounded-[20px] border border-background-200/70 bg-background-50 px-3 py-2" data-testid="semana">
@@ -104,9 +112,6 @@ export default function Home() {
           ))}
         </ol>
       </section>
-
-      <Momento />
-      <TodayCard treinouHoje={semana.some((d) => d.hoje && d.feito)} />
 
       <div className="grid grid-cols-3 gap-2" data-testid="atalhos-hoje">
         <Link to="/nutrition" className={tile}>

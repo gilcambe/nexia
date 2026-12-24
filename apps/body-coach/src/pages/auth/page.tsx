@@ -351,7 +351,7 @@ export default function Auth() {
           <Link to="/termos" className="underline">termos de uso</Link>
           {' '}e{' '}
           <Link to="/privacidade" className="underline">política de privacidade</Link>
-          .
+          {/Android/i.test(navigator.userAgent) ? ' e em participar do teste do app na Google Play.' : '.'}
         </p>
 
         <p className="mt-4 text-center">

@@ -5,6 +5,12 @@ import { apagarConvite, importarConvites, lerPlanilha, marcarEnviado, verConvite
 import { confirmar } from '../../lib/dialogo';
 import { perguntar } from '@/lib/coachAI';
 import { alunosDoJson, alunosParaTexto } from '@/lib/coach/importarAlunos';
+import { nomesSoltos } from '@/lib/migrar/fichas';
+import FichasDeOutroApp from './components/FichasDeOutroApp';
+
+// Agenda do celular (Chrome no Android): a pessoa escolhe os contatos na tela do próprio aparelho.
+type AgendaDoCelular = { select: (p: string[], o: { multiple: boolean }) => Promise<{ name?: string[]; tel?: string[]; email?: string[] }[]> };
+const agenda = (navigator as Navigator & { contacts?: AgendaDoCelular }).contacts;
 
 // Importar alunos de uma planilha e convidar todos: colar do Excel/Google Planilhas (ou abrir um .csv),
 // e mandar o link por WhatsApp (um toque por aluno) ou por e-mail (todos de uma vez). Mostra quem já entrou.
@@ -18,11 +24,20 @@ export default function Convites() {
   const carregar = () => verConvites().then(setDados).catch((e: Error) => setErro(e.message));
   useEffect(() => { void carregar(); }, []);
 
-  const lidos = useMemo(() => lerPlanilha(texto), [texto]);
+  // Lista só com nomes (comum em print de outro app) também serve: cada um ganha o seu link.
+  const lidos = useMemo(() => { const l = lerPlanilha(texto); return l.length ? l : nomesSoltos(texto).map((nome) => ({ nome, email: '', telefone: '', soNome: true })); }, [texto]);
+  const daAgenda = async () => {
+    setErro(''); setOk('');
+    try {
+      const l = await agenda!.select(['name', 'tel', 'email'], { multiple: true });
+      const linhas = l.map((c) => [c.name?.[0] ?? '', c.email?.[0] ?? '', c.tel?.[0] ?? ''].map((x) => x.replace(/[\t\n]/g, ' ').trim())).filter((c) => c[0] && (c[1] || c[2]));
+      if (linhas.length) setTexto(`nome\temail\ttelefone\n${linhas.map((c) => c.join('\t')).join('\n')}`);
+    } catch { setErro('Não consegui abrir a agenda. Cole a lista aqui embaixo.'); }
+  };
   const base = dados ? `${window.location.origin}${import.meta.env.BASE_URL}c/${dados.codigo}` : '';
   const recado = (nome: string, link: string) => `${nome ? `Oi ${nome.split(' ')[0]}!` : 'Oi, tudo bem?'} Aqui é ${dados?.coach ?? 'o seu coach'}. Criei o seu acesso ao meu app de treino (é grátis). Toque no link para entrar na minha equipe: ${link}`;
   const faltam = (dados?.convites ?? []).filter((c) => !c.entrou);
-  const proximoZap = faltam.find((c) => c.telefone && !c.enviado);
+  const proximoZap = faltam.find((c) => (c.telefone || !c.email) && !c.enviado);
   const emails = faltam.filter((c) => c.email);
 
   // PDF de outro app (MFit, Tecnofit...) ou texto bagunçado: a IA grátis acha os alunos e a lista aparece na prévia para corrigir.
@@ -37,11 +52,20 @@ export default function Convites() {
   };
   const abrirArquivo = async (f: File | undefined) => {
     if (!f) return;
+    if (f.type.startsWith('image/')) {
+      setOcupado(true); setErro(''); setOk('Lendo o print...');
+      try {
+        const t = await (await import('@/lib/avaliacao/lerArquivo')).textoDoArquivo(f, setOk);
+        const nomes = nomesSoltos(t);
+        if (nomes.length) { setTexto((a) => [a.trim(), nomes.join('\n')].filter(Boolean).join('\n')); setOk('Li os nomes do print. Apague o que não for aluno.'); } else { setOk(''); setErro('Não achei nomes nesse print. Tente outro mais nítido ou cole a lista.'); }
+      } catch { setOk(''); setErro('Não consegui ler esse print.'); } finally { setOcupado(false); }
+      return;
+    }
     if (/\.pdf$/i.test(f.name) || f.type === 'application/pdf') {
       try { await lerComIA(await (await import('@/lib/avaliacao/lerArquivo')).textoDoPdf(f)); } catch { setErro('Não consegui abrir esse PDF.'); }
       return;
     }
-    if (!/\.(csv|txt|tsv)$/i.test(f.name)) { setErro('Use .csv, .txt ou PDF (ou copie e cole as colunas).'); return; }
+    if (!/\.(csv|txt|tsv)$/i.test(f.name)) { setErro('Use .csv, .txt, PDF ou print (ou copie e cole a lista).'); return; }
     const r = new FileReader();
     r.onload = () => { setErro(''); setTexto(String(r.result ?? '')); };
     r.readAsText(f);
@@ -56,7 +80,7 @@ export default function Convites() {
     } catch (e) { setErro((e as Error).message); } finally { setOcupado(false); }
   };
   const zap = async (c: Convite) => {
-    window.open(`https://wa.me/${c.telefone}?text=${encodeURIComponent(recado(c.nome, `${base}?c=${c.id}`))}`, '_blank', 'noopener');
+    window.open(`https://wa.me/${c.telefone || ''}?text=${encodeURIComponent(recado(c.nome, `${base}?c=${c.id}`))}`, '_blank', 'noopener');
     await marcarEnviado([c.id], 'whatsapp').catch(() => {});
     await carregar();
   };
@@ -78,26 +102,27 @@ export default function Convites() {
     <div className="mx-auto max-w-2xl space-y-4">
       <Link to="/coach/alunos" className="text-sm font-semibold text-primary-600"><i className="ri-arrow-left-line mr-1"></i>Meus alunos</Link>
       <header>
-        <h1 className="font-heading text-2xl font-bold text-foreground-950">Convidar alunos</h1>
-        <p className="mt-1 text-sm text-foreground-600">Traga a sua lista de alunos de uma planilha e mande o convite para todos. Quem entrar fica marcado aqui.</p>
+        <h1 className="font-heading text-2xl font-bold text-foreground-950">Trazer e convidar alunos</h1>
+        <p className="mt-1 text-sm text-foreground-600">Está em outro app (MFIT, Tecnofit...)? Em 3 passos: a lista, as fichas e o convite. Cada aluno entra com a ficha já pronta.</p>
       </header>
       {ok && <p role="status" className="rounded-lg bg-accent-50 px-3 py-2 text-sm font-medium text-accent-800"><i className="ri-check-line mr-1"></i>{ok}</p>}
       {erro && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{erro}</p>}
 
       <Card padding="p-5">
-        <h2 className="font-heading text-base font-semibold text-foreground-950">1. Trazer a planilha</h2>
-        <p className="mt-1 text-sm text-foreground-600">No Excel ou Google Planilhas, selecione as colunas <strong>nome</strong>, <strong>e-mail</strong> e <strong>telefone</strong>, copie e cole aqui. Também serve um arquivo .csv.</p>
+        <h2 className="font-heading text-base font-semibold text-foreground-950">1. A lista de alunos</h2>
+        <p className="mt-1 text-sm text-foreground-600">Escolha na agenda do celular, cole a lista (só os nomes já serve) ou mande um print, planilha .csv ou PDF do outro app.</p>
+        {agenda && <button type="button" onClick={() => void daAgenda()} data-testid="agenda-celular" className="mt-3 w-full rounded-xl bg-primary-500 px-4 py-3 text-sm font-bold text-white"><i className="ri-contacts-book-2-line mr-1"></i>Escolher na agenda do celular</button>}
         <textarea value={texto} onChange={(e) => setTexto(e.target.value)} rows={5} aria-label="Colar planilha" placeholder={'Maria Silva\tmaria@email.com\t(11) 98888-7777\nJoão Souza\tjoao@email.com\t(21) 97777-6666'} className="mt-3 w-full rounded-lg border border-background-200 bg-background-50 px-3 py-2 font-mono text-xs outline-none focus:border-primary-300" />
         <label className="mt-2 inline-flex cursor-pointer items-center gap-1 rounded-lg border border-background-200 px-3 py-1.5 text-xs font-semibold text-foreground-700">
-          <i className="ri-file-excel-2-line"></i>Abrir arquivo (.csv ou PDF de outro app)
-          <input type="file" accept=".csv,.txt,.tsv,.pdf,text/csv,application/pdf" className="sr-only" data-testid="convites-arquivo" onChange={(e) => void abrirArquivo(e.target.files?.[0])} />
+          <i className="ri-file-excel-2-line"></i>Abrir print, planilha ou PDF
+          <input type="file" accept=".csv,.txt,.tsv,.pdf,text/csv,application/pdf,image/*" className="sr-only" data-testid="convites-arquivo" onChange={(e) => void abrirArquivo(e.target.files?.[0])} />
         </label>
         {texto.trim() && (
           <div className="mt-3 space-y-2" data-testid="convites-previa">
-            <p className="text-sm font-medium text-foreground-800">{lidos.length ? `Encontrei ${lidos.length} aluno${lidos.length === 1 ? '' : 's'}:` : 'Não achei nome com e-mail ou telefone. Confira as colunas.'}</p>
+            <p className="text-sm font-medium text-foreground-800">{lidos.length ? `Encontrei ${lidos.length} aluno${lidos.length === 1 ? '' : 's'}:` : 'Não achei nomes aqui. Deixe um aluno por linha.'}</p>
             {lidos.length > 0 && (
               <ul className="max-h-48 divide-y divide-background-200 overflow-y-auto rounded-lg border border-background-200 text-xs">
-                {lidos.slice(0, 50).map((l, i) => <li key={i} className="flex gap-2 px-3 py-1.5"><span className="flex-1 truncate font-semibold text-foreground-900">{l.nome}</span><span className="truncate text-foreground-500">{l.email || l.telefone}</span></li>)}
+                {lidos.slice(0, 50).map((l, i) => <li key={i} className="flex gap-2 px-3 py-1.5"><span className="flex-1 truncate font-semibold text-foreground-900">{l.nome}</span><span className="truncate text-foreground-500">{l.email || l.telefone || 'só o nome'}</span></li>)}
               </ul>
             )}
             <button type="button" onClick={() => void importar()} disabled={ocupado || !lidos.length} className="w-full rounded-xl bg-primary-500 px-4 py-3 text-sm font-semibold text-background-50 disabled:opacity-40">Colocar {lidos.length} na lista de convites</button>
@@ -105,14 +130,16 @@ export default function Convites() {
         )}
       </Card>
 
+      <FichasDeOutroApp convites={dados?.convites ?? []} aoMudar={() => void carregar()} />
+
       {dados && dados.convites.length > 0 && (
         <Card padding="p-5">
-          <h2 className="font-heading text-base font-semibold text-foreground-950">2. Mandar o convite</h2>
+          <h2 className="font-heading text-base font-semibold text-foreground-950">3. Mandar o convite</h2>
           <p className="mt-1 text-sm text-foreground-600" data-testid="convites-contagem"><strong className="text-accent-700">{dados.convites.length - faltam.length} {dados.convites.length - faltam.length === 1 ? 'entrou' : 'entraram'}</strong> · {faltam.length} ainda não</p>
           <div className="mt-3 grid gap-2">
             {proximoZap && (
               <button type="button" onClick={() => void zap(proximoZap)} className="flex items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 py-3 text-sm font-semibold text-white">
-                <i className="ri-whatsapp-line text-lg"></i>WhatsApp: mandar para {proximoZap.nome.split(' ')[0]} ({faltam.filter((c) => c.telefone && !c.enviado).length} na fila)
+                <i className="ri-whatsapp-line text-lg"></i>WhatsApp: mandar para {proximoZap.nome.split(' ')[0]} ({faltam.filter((c) => (c.telefone || !c.email) && !c.enviado).length} na fila)
               </button>
             )}
             {emails.length > 0 && (
@@ -126,12 +153,12 @@ export default function Convites() {
               <li key={c.id} className="flex items-center gap-2 py-2.5">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold text-foreground-900">{c.nome}</p>
-                  <p className="truncate text-xs text-foreground-500">{[c.email, c.telefone && `+${c.telefone}`].filter(Boolean).join(' · ')}</p>
+                  <p className="truncate text-xs text-foreground-500">{[c.email, c.telefone && `+${c.telefone}`, c.ficha && !c.entrou && '📋 ficha esperando'].filter(Boolean).join(' · ')}</p>
                 </div>
                 {c.entrou ? <span className="rounded-full bg-accent-50 px-2 py-0.5 text-xs font-semibold text-accent-800">✅ entrou</span>
                   : c.enviado ? <span className="rounded-full bg-secondary-50 px-2 py-0.5 text-xs font-semibold text-secondary-800">enviado</span>
                     : <span className="rounded-full bg-background-100 px-2 py-0.5 text-xs font-semibold text-foreground-600">na fila</span>}
-                {!c.entrou && c.telefone && <button type="button" onClick={() => void zap(c)} aria-label={`WhatsApp para ${c.nome}`} className="flex h-8 w-8 items-center justify-center rounded-full text-[#128C7E]"><i className="ri-whatsapp-line text-lg"></i></button>}
+                {!c.entrou && (c.telefone || !c.email) && <button type="button" onClick={() => void zap(c)} aria-label={`WhatsApp para ${c.nome}`} className="flex h-8 w-8 items-center justify-center rounded-full text-[#128C7E]"><i className="ri-whatsapp-line text-lg"></i></button>}
                 {!c.entrou && c.email && <button type="button" onClick={() => void email([c])} aria-label={`E-mail para ${c.nome}`} className="flex h-8 w-8 items-center justify-center rounded-full text-primary-600"><i className="ri-mail-line text-lg"></i></button>}
                 <button type="button" onClick={() => void apagar(c)} aria-label={`Tirar ${c.nome}`} className="flex h-8 w-8 items-center justify-center rounded-full text-foreground-400"><i className="ri-delete-bin-line"></i></button>
               </li>

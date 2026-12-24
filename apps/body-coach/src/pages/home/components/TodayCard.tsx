@@ -10,7 +10,7 @@ import { lerAndamento, seriesFeitas } from '@/lib/treinoAndamento';
 import { usePapel } from '@/lib/usePapel';
 
 // treinouHoje: o treino do dia já foi feito; o cartão mostra o próximo, sem mandar treinar de novo (22/12/2026).
-export default function TodayCard({ treinouHoje = false }: { treinouHoje?: boolean }) {
+export default function TodayCard({ treinouHoje = false, compacto = false }: { treinouHoje?: boolean; compacto?: boolean }) {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [profile, setProfile] = useState<{ onboarding?: Record<string, unknown>; ficha?: Partial<Ficha>; mobility?: string[]; ficha_coach?: unknown; ficha_coach_dia?: number } | null>(null);
@@ -68,10 +68,19 @@ export default function TodayCard({ treinouHoje = false }: { treinouHoje?: boole
   const nomesExercicios = (andamento ? andamento.session.exercises : sessaoCoach ? sessaoCoach.exercises : treino ? treino.sessao.exercises : []).map((e) => e.name);
   // Rótulo do herói: deixa claro de quem é o treino (a ficha do coach vem antes da do app).
   const feito = treinouHoje && !andamento;
-  const rotulo = andamento ? 'Treino em andamento' : feito ? 'Treino de hoje feito ✓ · Próximo treino' : sessaoCoach && fc ? `Treino de hoje · Ficha ${fc.coach ? `de ${fc.coach}` : 'do coach'}` : 'Treino de hoje · Plano do app';
+  const rotulo = andamento ? 'Treino em andamento' : feito ? 'Treino de hoje feito ✓ · Próximo treino' : sessaoCoach && fc ? fc.coach === 'Importada por você' ? 'Treino de hoje · Sua ficha' : `Treino de hoje · Ficha ${fc.coach ? `de ${fc.coach}` : 'do coach'}` : 'Treino de hoje · Plano do app';
   const semFichaDoCoach = papel === 'aluno' && !fc && !andamento;
   // Sem treino nenhum ainda: o botão já leva ao questionário (antes passava por uma tela que só pedia ele).
   const semTreino = !andamento && !(sessaoCoach && fc) && !(treino && ficha);
+
+  // Quando outra coisa é o próximo passo, o treino vira uma linha (continua a um toque).
+  if (compacto) return (
+    <button type="button" onClick={() => navigate(semTreino ? '/onboarding' : '/workout')} data-testid="treino-linha" className="flex w-full items-center gap-3 rounded-[20px] border border-background-200/70 bg-background-50 px-3 py-2.5 text-left">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-500 text-lg text-white"><i className="ri-play-fill"></i></span>
+      <span className="min-w-0 flex-1"><span className="block text-xs text-foreground-600">{feito ? 'Próximo treino' : 'Treino de hoje'}</span><span className="block truncate text-sm font-semibold text-foreground-950">{title}</span></span>
+      <i className="ri-arrow-right-s-line text-xl text-foreground-500"></i>
+    </button>
+  );
 
   return (
     <section className="relative overflow-hidden rounded-[24px] bg-gradient-to-br from-primary-400 via-primary-500 to-primary-700 p-4 text-white shadow-xl shadow-primary-700/30" data-testid="heroi-treino">

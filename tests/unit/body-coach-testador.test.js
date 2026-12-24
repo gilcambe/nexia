@@ -108,3 +108,15 @@ test('#4649: tocar em "Entrar no grupo"/"Aceitar o teste" guarda o e-mail e o pa
   assert.ok(lista.testadores[0].passos.grupo);
   assert.equal(lista.testadores[0].premio, true);
 });
+
+test('conta nova do Android entra na lista de e-mails com o aceite nos termos, sem dar Premium', async () => {
+  const db = fakeDb();
+  db.dados['bc_acesso'] = { nova: { inicio: 0, gratisAte: 1, pagoAte: 0, email: 'nova@example.com' } };
+  const [st] = await executar({ acao: 'acesso_testador_passo', passo: 'cadastro' }, 'nova', db, { email: 'nova@example.com' });
+  assert.equal(st, 200);
+  assert.equal(db.dados['bc_testadores'].nova.semPremio, true);
+  assert.ok(db.dados['bc_testadores'].nova.passos.cadastro);
+  const ler = (p) => require('node:fs').readFileSync(require('node:path').join(__dirname, '../../apps/body-coach/src', p), 'utf8');
+  assert.match(ler('pages/privacy/Termos.tsx'), /lista de testadores do app na Google Play/);
+  assert.match(ler('pages/auth/page.tsx'), /participar do teste do app na Google Play/);
+});

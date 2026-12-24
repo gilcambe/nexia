@@ -275,7 +275,7 @@ export function montarTreinoDoDia(e: EntradaDoDia): TreinoDoDia {
   const equipOk = LOCAIS_TREINO[local] ?? null;
   const foco = focoDe(e.respostas);
   const rotina = String(e.respostas.lifestyle ?? '');
-  const semente = hash(`${String(e.respostas.name ?? '')}|${sexo}|${objetivos.join(',')}|${local}|${blocoAtual(e.agora)}`) + e.variacao;
+  const semente = hash(`${String(e.respostas.name ?? '')}|${sexo}|${objetivos.join(',')}|${local}|${Number(e.respostas.bloco) || blocoAtual(e.agora)}`) + e.variacao;
   const mob = Array.isArray(e.respostas.mobility) ? (e.respostas.mobility as string[]) : [];
   const cadeirante = mob.includes('Cadeirante');
   const idoso = mob.includes('60 anos ou mais');

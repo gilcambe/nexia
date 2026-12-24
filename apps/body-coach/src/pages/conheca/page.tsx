@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/components/feature/AuthContext';
 import Card from '@/components/base/Card';
 import Telas from './Telas';
+import { contarVisitante } from '@/lib/usoTelas';
 
 // Página de vendas pública (quem abre o link sem estar logado cai aqui).
 // Depoimentos: só entram quando existir a ação pública `depoimentos_publicos`; hoje não existe, então a seção não aparece.
@@ -18,6 +19,7 @@ const GANHOS = [
 
 const PERSONAL = [
   'Monte ficha e dieta em minutos',
+  'Traga alunos e fichas do MFIT ou de outro app',
   'Seus alunos no app com a sua marca',
   'Cobrança por Pix',
   'Loja para vender seus programas',
@@ -48,12 +50,16 @@ export default function Conheca() {
 
   const { user } = useAuth();
   useEffect(() => { document.title = 'Body Coach: seu personal no bolso'; }, []);
+  useEffect(() => { if (!user) contarVisitante('visita'); }, [user]);
   if (user) return <Navigate to="/" replace />;
 
   const botoes = (
     <div className="flex flex-col gap-3">
-      <Link to={aluno} className="flex items-center justify-center gap-2 rounded-xl bg-[#ea580c] px-5 py-3.5 text-base font-bold text-white shadow-lg shadow-orange-900/30 active:scale-[0.98]">
-        <i className="ri-user-heart-line"></i> Sou aluno · começar grátis
+      <Link to={comRef('/experimentar')} data-testid="ver-meu-treino" className="flex items-center justify-center gap-2 rounded-xl bg-[#c2410c] px-5 py-3.5 text-base font-bold text-white shadow-lg shadow-orange-900/30 active:scale-[0.98]">
+        <i className="ri-play-circle-line"></i> Ver meu treino agora, sem cadastro
+      </Link>
+      <Link to={aluno} className="flex items-center justify-center gap-2 rounded-xl border border-white/25 px-5 py-3.5 text-base font-bold text-white active:scale-[0.98]">
+        <i className="ri-user-heart-line"></i> Sou aluno · criar conta grátis
       </Link>
       <Link to={personal} className="flex items-center justify-center gap-2 rounded-xl border border-white/25 px-5 py-3.5 text-base font-bold text-white active:scale-[0.98]">
         <i className="ri-team-line"></i> Sou personal

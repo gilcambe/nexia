@@ -4,6 +4,7 @@ export interface Achavel { to: string; nome: string; desc: string; icone: string
 const limpo = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 // Palavras que as pessoas usam e que não estão no nome da ferramenta.
 const OUTRAS: Record<string, string> = {
+  '/ferramentas/trocar-app': 'mfit hevy strong tecnofit trainerize importar migrar mudar historico cargas csv print ficha',
   '/ferramentas/dor': 'dor lesao machucado joelho ombro coluna machuquei',
   '/ferramentas/nutricionistas': 'nutri dieta crn alimentacao',
   '/ferramentas/personais': 'coach professor treinador contratar',
@@ -44,10 +45,19 @@ export function procurar(itens: Achavel[], texto: string, max = 12): Achavel[] {
 }
 
 const CHAVE = 'bc_ferramentas_abertas';
+const VEZES = 'bc_ferramentas_vezes';
+/** Quantas vezes a pessoa abriu cada ferramenta (24/12/2026): as usadas sobem, as outras ficam em "Ver todas". */
+export function vezesAbertas(): Record<string, number> { try { const o = JSON.parse(localStorage.getItem(VEZES) || '{}'); return o && typeof o === 'object' ? o : {}; } catch { return {}; } }
+export function ordenarPorUso<T extends { to: string }>(lista: T[], vezes: Record<string, number>, minimo = 8): { primeiras: T[]; resto: T[] } {
+  const l = lista.map((x, i) => ({ x, i, n: vezes[x.to] ?? 0 })).sort((a, b) => b.n - a.n || a.i - b.i);
+  const corte = Math.max(minimo, l.filter((y) => y.n > 0).length);
+  return { primeiras: l.slice(0, corte).map((y) => y.x), resto: l.slice(corte).map((y) => y.x) };
+}
 export const MAX_RECENTES = 4;
 export function recentes(): string[] {
   try { const l = JSON.parse(localStorage.getItem(CHAVE) || '[]'); return Array.isArray(l) ? l.filter((x) => typeof x === 'string') : []; } catch { return []; }
 }
 export function abriu(to: string) {
+  try { const v = vezesAbertas(); localStorage.setItem(VEZES, JSON.stringify({ ...v, [to]: (v[to] ?? 0) + 1 })); } catch { /* sem armazenamento */ }
   try { localStorage.setItem(CHAVE, JSON.stringify([to, ...recentes().filter((x) => x !== to)].slice(0, MAX_RECENTES))); } catch { /* sem armazenamento */ }
 }

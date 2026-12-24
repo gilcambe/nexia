@@ -3,7 +3,7 @@ import { carregar } from '@/router/carregar';
 import Abas, { useAba } from '@/components/base/Abas';
 import { useEffect, useState } from 'react';
 import BuscaFerramentas from './BuscaFerramentas';
-import { abriu, ATALHOS, type Achavel } from '@/lib/ferramentas/busca';
+import { abriu, ATALHOS, ordenarPorUso, vezesAbertas, type Achavel } from '@/lib/ferramentas/busca';
 import { useMostraSoMulher } from '@/lib/soMulher';
 import RecuperacaoCard from '@/pages/home/components/RecuperacaoCard';
 import NuncaFalhe from '@/pages/home/components/NuncaFalhe';
@@ -67,6 +67,7 @@ const AulaAoVivo = carregar(() => import('./AulaAoVivo'));
 const Desafio7 = carregar(() => import('./Desafio7'));
 const AudiosGuiados = carregar(() => import('./AudiosGuiados'));
 const TvCardio = carregar(() => import('./TvCardio'));
+const TrocarApp = carregar(() => import('./TrocarApp'));
 
 // Ferramentas extras do Body Coach, todas grátis e feitas no próprio aparelho.
 export const FERRAMENTAS = [
@@ -124,6 +125,7 @@ export const FERRAMENTAS = [
   { id: 'mensalidade', grupo: 'Loja e comunidade', nome: 'Mensalidade por Pix', desc: 'Aluno paga o personal direto, sem taxa; o coach marca quem pagou', icone: 'ri-qr-code-line', el: Mensalidade },
   { id: 'indique', grupo: 'Loja e comunidade', nome: 'Indique e compartilhe', desc: 'Seu link, cartão do treino e embaixador', icone: 'ri-gift-line', el: Indique },
   { id: 'planos', grupo: 'Loja e comunidade', nome: 'Planos', desc: 'Grátis, Premium e para personais', icone: 'ri-vip-crown-line', el: Planos },
+  { id: 'trocar-app', grupo: 'Conta', nome: 'Vim de outro app', desc: 'Traga treino, histórico de cargas, dieta e avaliações do MFIT, Hevy, Strong e outros', icone: 'ri-swap-box-line', el: TrocarApp },
   { id: 'meus-dados', grupo: 'Conta', nome: 'Meus dados', desc: 'Baixar uma cópia de tudo (LGPD)', icone: 'ri-download-cloud-line', el: MeusDados },
 ] as const;
 
@@ -163,6 +165,7 @@ export default function Ferramentas() {
   const [convidando, setConvidando] = useState(false);
   const mulher = useMostraSoMulher();
   const [procura, setProcura] = useState('');
+  const [todas, setTodas] = useState('');
   const aberta = atual?.id;
   useEffect(() => { if (aberta) { abriu(`/ferramentas/${aberta}`); setProcura(''); } }, [aberta]);
   if (atual) {
@@ -188,6 +191,8 @@ export default function Ferramentas() {
     ...FERRAMENTAS.filter((f) => (f.id !== 'ciclo' || mulher) && (aba === 'treinos' ? TREINOS_EXTRAS.includes(f.id) : (GRUPOS_DA_ABA[aba] as readonly string[]).includes(f.grupo) && !TREINOS_EXTRAS.includes(f.id) && f.id !== 'treinos-prontos')).map((f) => ({ chave: f.id, to: `/ferramentas/${f.id}`, nome: f.nome, desc: f.desc, icone: f.icone })),
     ...(aba === 'mais' ? MAIS_TELAS.map((f) => ({ chave: f.to, to: f.to, nome: f.nome, desc: f.desc, icone: f.icone })) : []),
   ];
+  // As que a pessoa usa sobem; as que nunca abriu ficam em "Ver todas" (24/12/2026).
+  const { primeiras, resto } = ordenarPorUso(lista, vezesAbertas());
   const tudo: Achavel[] = [...ATALHOS, ...FERRAMENTAS.filter((f) => f.id !== 'ciclo' || mulher).map((f) => ({ to: `/ferramentas/${f.id}`, nome: f.nome, desc: f.desc, icone: f.icone })), ...MAIS_TELAS];
   return (
     <div className="tela">
@@ -218,7 +223,7 @@ export default function Ferramentas() {
       )}
       {/* 2 colunas (13/12/2026: telas sem barra de rolagem), ainda lista simples: ícone pequeno e nome, sem cartões. */}
       <ul className="grid grid-cols-2 gap-x-3 sm:gap-x-6" data-testid="grade-ferramentas">
-        {lista.map((f) => (
+        {(todas === aba ? [...primeiras, ...resto] : primeiras).map((f) => (
           <li key={f.chave} className="border-b border-background-200">
             <Link to={f.to} title={f.desc} className="flex items-center gap-2 py-2 active:opacity-70">
               <i className={`${f.icone} w-5 shrink-0 text-center text-base text-primary-600`}></i>
@@ -227,6 +232,7 @@ export default function Ferramentas() {
           </li>
         ))}
       </ul>
+      {resto.length > 0 && <button type="button" onClick={() => setTodas(todas === aba ? '' : aba)} data-testid="ver-todas" className="w-full py-2 text-sm font-semibold text-primary-700">{todas === aba ? 'Mostrar menos' : `Ver todas (mais ${resto.length})`}</button>}
       {aba === 'mais' && (
         <div className="space-y-4 pt-2">
           <button type="button" onClick={() => setConvidando((v) => !v)} className="inline-flex items-center gap-1 rounded-full border border-primary-300 px-3 py-2 text-sm font-semibold text-primary-700"><i className="ri-user-add-line"></i>Convidar</button>

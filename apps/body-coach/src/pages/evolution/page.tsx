@@ -12,6 +12,7 @@ import { montarSerie } from '@/lib/avaliacao/serie';
 import RegisterProgress from './components/RegisterProgress';
 import PeriodoEAnalise from './components/PeriodoEAnalise';
 import ResumoEvolucao from './ResumoEvolucao';
+import LaudoExplicado from './components/LaudoExplicado';
 import AbaAvaliacoes from './avaliacao/AbaAvaliacoes';
 import FasesDieta from './components/FasesDieta';
 import GraficosEvolucao from './avaliacao/GraficosEvolucao';
@@ -109,6 +110,7 @@ export default function Evolution() {
       <Paginas chave={aba === 'graficos' ? aba + grafico : querAvaliar ? 'avaliacoes' : aba}>
       {aba === 'resumo' && (
         <>
+          <LaudoExplicado serie={serie} />
           <ResumoEvolucao parte="resumo" uid={user?.id} altura={height} serie={serie} perfil={perfil} volume={volumeSemana} metaGordura={goalBodyFat || null} metaPeso={goalWeight} irPara={irPara} onMudou={reload} />
 
           <Card padding="p-3">

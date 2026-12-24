@@ -9,6 +9,7 @@ export interface Resumo {
   ativosPorDia: { dia: string; n: number }[];
   receitaPorMes: { mes: string; valor: number }[];
   receitaMes: number;
+  uso: { telas: { tela: string; n: number; pessoas: number }[]; funil: { visitas: number; experimentou: number; quisSalvar: number; contas: number; questionario: number; treino: number; pagou: number } };
 }
 export interface Cupom { codigo: string; pct: number; validoAte: number; maxUsos: number; usos: number }
 export const reais = (v: number) => `R$ ${v.toFixed(2).replace('.', ',')}`;

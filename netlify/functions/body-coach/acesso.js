@@ -204,7 +204,8 @@ async function virarTestador(db, uid, ctx = {}, eu = null, agora = Date.now()) {
 
 // #4649 (dono 18/12/2026): guarda quem tocou em "Entrar no grupo" e "Ativar o teste" (e-mail da conta), para o
 // dono ver no painel quantos já estão no caminho. Não dá Premium: o prêmio continua no passo final (virarTestador).
-const PASSOS_TESTADOR = ['grupo', 'teste', 'instalar'];
+// 'cadastro' (24/12/2026): conta nova feita num Android, com o aceite nos termos. Só guarda o e-mail para a lista do Google.
+const PASSOS_TESTADOR = ['cadastro', 'grupo', 'teste', 'instalar'];
 async function passoTestador(db, uid, ctx = {}, eu = null, passo = '', agora = Date.now()) {
   if (!PASSOS_TESTADOR.includes(passo)) return [400, { error: 'Passo inválido.' }];
   const ref = db.collection('bc_testadores').doc(uid);
@@ -297,7 +298,7 @@ async function acoesAcesso(body, uid, db, ctx = {}, eu = null) {
 
 // Painel do dono: contas por tipo, pagantes, cadastros e uso por dia, receita por mês.
 async function resumoDono(db, col, agora = Date.now()) {
-  const contas = (await col.orderBy('inicio', 'desc').limit(3000).get()).docs.map((d) => d.data());
+  const contas = (await col.orderBy('inicio', 'desc').limit(3000).get()).docs.map((d) => ({ ...d.data(), uid: d.id }));
   const dias = Array.from({ length: 30 }, (_, i) => diaBR(agora - (29 - i) * DIA));
   const meses = [...new Set(Array.from({ length: 200 }, (_, i) => diaBR(agora - i * DIA).slice(0, 7)))].slice(0, 6).reverse();
   const porTipo = { coach: 0, aluno: 0, independente: 0 };
@@ -315,12 +316,14 @@ async function resumoDono(db, col, agora = Date.now()) {
     Promise.all(dias.map((d) => db.collection('bc_uso').doc(d).get())),
     Promise.all(meses.map((m) => db.collection('bc_acesso_pagamentos').where('mes', '==', m).limit(1000).get())),
   ]);
+  const pagos = new Set(pags.flatMap((p) => p.docs.map((x) => x.data())).filter((x) => Number(x.valor) > 0).map((x) => x.uid));
   const receitaPorMes = meses.map((mes, i) => ({ mes, valor: pags[i].docs.reduce((t, x) => t + (Number(x.data().valor) || 0), 0) }));
   return {
     total: contas.length, porTipo, pagantes, emTeste, vencendo7,
     novosPorDia: dias.map((dia) => ({ dia, n: novos[dia] })),
     ativosPorDia: dias.map((dia, i) => ({ dia, n: Number((uso[i].data?.() || {}).ativos) || 0 })),
     receitaPorMes, receitaMes: receitaPorMes[receitaPorMes.length - 1].valor,
+    uso: require('./uso').resumoUso(uso.map((u) => u.data?.() || {}), contas, pagos, agora),
   };
 }
 

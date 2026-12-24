@@ -23,5 +23,6 @@ test('fundos claros com transparência escurecem no modo escuro', () => {
 });
 test('Hoje: com o treino do dia feito, o cartão mostra o próximo em vez de mandar treinar', () => {
   assert.match(ler('pages/home/components/TodayCard.tsx'), /Treino de hoje feito ✓ · Próximo treino/);
-  assert.match(ler('pages/home/page.tsx'), /<TodayCard treinouHoje=/);
+  assert.match(ler('pages/home/page.tsx'), /<ProximoPasso treinouHoje=/);
+  assert.match(ler('pages/home/components/ProximoPasso.tsx'), /<TodayCard treinouHoje=/, 'o treino nunca some da tela');
 });
