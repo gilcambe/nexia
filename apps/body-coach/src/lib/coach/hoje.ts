@@ -11,6 +11,7 @@ export interface HojeCoach {
   habitosBaixos: (AlunoNome & { adesao7: number })[];
   alertasCheckin: (AlunoNome & { notasBaixas: string[]; dor: boolean })[];
   sinais: Record<string, SinaisAluno>;
+  semResposta?: (AlunoNome & { em: number; texto: string })[];
 }
 
 export const coachHoje = () => chatApi<HojeCoach>({ acao: 'coach_hoje' });

@@ -105,7 +105,7 @@ test('"Importar ficha" reconhece vídeo e explica onde ele entra; vídeo do YouT
   assert.equal(ehVideo({ type: 'application/pdf', name: 'ficha.pdf' }), false);
   assert.equal(ehVideo({ type: 'image/jpeg', name: 'ficha.jpg' }), false);
   const comp = fs.readFileSync(path.join(__dirname, '../../apps/body-coach/src/components/feature/ImportarFicha.tsx'), 'utf8');
-  assert.match(comp, /if \(ehVideo\(arquivo\)\)/);
+  assert.match(comp, /if \(arquivos\.some\(ehVideo\)\)/);
   assert.match(comp, /Vídeo do exercício/);
   const video = fs.readFileSync(path.join(__dirname, '../../apps/body-coach/src/components/feature/VideoDoCoach.tsx'), 'utf8');
   assert.match(video, /data-testid="demo-coach-youtube"/);

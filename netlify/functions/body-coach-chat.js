@@ -322,6 +322,8 @@ async function executar(body, uid, db, ctx = {}) {
     const r = await require('./body-coach/turma').acoesTurma(body, uid, db, eu);
     if (r) return r;
   }
+  // Contagem de uso (1x por dia, só números): vale também para quem está sem Premium.
+  if (acao === 'uso_enviar') return require('./body-coach/uso').usoEnviar(body, uid, db);
   if (!LIVRES.includes(acao) && await estaBloqueado(db, uid, { ...ctx, papel: eu && eu.papel, coachUid: eu && eu.papel === 'aluno' ? eu.coachUid || '' : '' })) {
     return [402, { error: 'Seu período grátis acabou. Pague para continuar usando o app.', bloqueado: true }];
   }
@@ -436,7 +438,7 @@ async function executar(body, uid, db, ctx = {}) {
   if (daComunidade) return daComunidade;
   const dosExercicios = await exercicios(body, uid, db, eu, ctx);
   if (dosExercicios) return dosExercicios;
-  const dosProfissionais = await profissionais(body, uid, db, eu);
+  const dosProfissionais = await profissionais(body, uid, db, eu, { fichaLimpa });
   if (dosProfissionais) return dosProfissionais;
 
   // ── Evolução: o lado do aluno ──
@@ -670,8 +672,11 @@ async function executar(body, uid, db, ctx = {}) {
     // Já tem coach e veio pelo link de um parceiro (nutricionista ou personal): entra como segundo profissional.
     if (eu.coachUid && eu.coachUid !== doc.id && ['treino', 'dieta'].includes(body.parte)) return profissionais({ acao: 'parceiro_entrar', codigo, parte: body.parte }, uid, db, eu);
     await dir.doc(uid).set({ coachUid: doc.id }, { merge: true });
-    await marcarConvite(db, doc.id, uid, body.convite, ctx.email).catch(() => {});
-    return [200, { coach: { uid: doc.id, nome: doc.data().nome, foto: doc.data().foto || '' } }];
+    // Veio de outro app (24/12/2026): a ficha que o coach deixou no convite entra sozinha.
+    const veio = await marcarConvite(db, doc.id, uid, body.convite, ctx.email).catch(() => null);
+    const fichaEsperando = veio && fichaLimpa(veio.ficha);
+    if (fichaEsperando) await fazerGravarPrescricao(db, doc.id, { nome: doc.data().nome })(uid, 'ficha', fichaEsperando).catch(() => {});
+    return [200, { ...(fichaEsperando ? { ficha: fichaEsperando.nome } : {}), coach: { uid: doc.id, nome: doc.data().nome, foto: doc.data().foto || '' } }];
   }
 
   if (acao === 'contatos') {
@@ -776,6 +781,9 @@ async function executar(body, uid, db, ctx = {}) {
     const m = { de: uid, texto, em: Date.now() };
     const ref = await msgs.add(m);
     await avisarConversa(db, outro, eu.nome, texto);
+    // Fila do coach: quem está esperando resposta (fica no diretório, que o painel já lê: nenhuma leitura a mais).
+    if (eu.papel === 'aluno' && outro === eu.coachUid) await dir.doc(uid).set({ esperaResposta: { em: m.em, texto: texto.slice(0, 160) } }, { merge: true });
+    else if (eu.papel === 'coach' && dOutro && dOutro.esperaResposta) await dir.doc(outro).set({ esperaResposta: null }, { merge: true });
     return [200, { mensagem: { id: ref.id, ...m } }];
   }
   if (acao === 'aluno_evolucao') {
@@ -966,6 +974,20 @@ exports.handler = async (event) => {
     } catch (e) {
       console.error('body-coach-chat 503', { acao: body && body.acao, erro: (e && e.message) || e, stack: e && e.stack, payload: body });
       return resposta(event, 503, { error: 'Indisponível agora. Tente de novo.' });
+    }
+  }
+  // Contagem de visitas da página pública: só número, sem login.
+  if (body && body.acao === 'uso_visita') {
+    try {
+      const { db } = require('./firebase-init');
+      const { usoPublico, codigoVisitante } = require('./body-coach/uso');
+      if (!db) return resposta(event, 503, { error: 'Indisponível agora.' });
+      const rl = await checkRateLimit(codigoVisitante(event.headers || {}), 'body-coach-chat');
+      if (!rl.ok) return resposta(event, 429, { error: 'Muitos pedidos seguidos.' });
+      const [status, out] = await usoPublico(body, db);
+      return resposta(event, status, out);
+    } catch {
+      return resposta(event, 503, { error: 'Indisponível agora.' });
     }
   }
   if (body && body.acao === 'compartilhado_ver') {

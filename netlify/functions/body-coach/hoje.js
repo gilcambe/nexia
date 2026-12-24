@@ -32,7 +32,10 @@ async function hoje(body, uid, db, eu) {
   const semana = semanaDe(dia);
   const semanaPassada = semanaDe(somaDias(dia, -7));
 
-  const alunos = (await lista('bc_diretorio', 'coachUid')).map((d) => ({ uid: d.id, nome: limpa(d.data().nome, 60) || 'Aluno' }));
+  const fichas = (await lista('bc_diretorio', 'coachUid')).map((d) => ({ ...d.data(), uid: d.id }));
+  const alunos = fichas.map((d) => ({ uid: d.uid, nome: limpa(d.nome, 60) || 'Aluno' }));
+  // Quem mandou mensagem e ainda não teve resposta (o mais antigo primeiro).
+  const semResposta = fichas.filter((d) => d.esperaResposta && d.esperaResposta.em).map((d) => ({ uid: d.uid, nome: limpa(d.nome, 60) || 'Aluno', em: Number(d.esperaResposta.em), texto: limpa(d.esperaResposta.texto, 160) })).sort((a, b) => a.em - b.em).slice(0, 50);
   const nome = new Map(alunos.map((a) => [a.uid, a.nome]));
 
   // Horários de hoje (sem os cancelados).
@@ -70,6 +73,7 @@ async function hoje(body, uid, db, eu) {
   return [200, {
     hoje: dia,
     horarios,
+    semResposta,
     checkin: { ativo: checkinAtivo, faltam: checkinAtivo ? alunos.filter((a) => !desta.has(a.uid)).sort(ordem) : [], responderam: desta.size },
     termo: { ativo: termoAtivo, pendentes: termoAtivo ? alunos.filter((a) => aceites.get(a.uid) !== termoDoc.versao).map((a) => ({ ...a, antigo: aceites.has(a.uid) })).sort(ordem) : [] },
     habitosBaixos: alunos.filter((a) => habitos.has(a.uid) && habitos.get(a.uid) < 50).map((a) => ({ ...a, adesao7: habitos.get(a.uid) })).sort((x, y) => x.adesao7 - y.adesao7),

@@ -6,6 +6,7 @@ import Barras from './Barras';
 import Ferramentas from './Ferramentas';
 import KernexVendas from './KernexVendas';
 import VerComo from './VerComo';
+import Uso from './Uso';
 import { reais, type Cupom, type Resumo } from './painelTipos';
 
 // Painel do dono: números do app, uso, receita e as ferramentas de venda (presente, cupom, promoção).
@@ -62,6 +63,7 @@ export default function PainelAdmin() {
             {numero('Treinam sozinhos', resumo.porTipo.independente)}
             {numero('Receita do mês', reais(resumo.receitaMes))}
           </div>
+          {resumo.uso && <Uso uso={resumo.uso} />}
           <Card><Barras titulo="Pessoas que abriram o app (30 dias)" itens={resumo.ativosPorDia.map((d) => ({ rotulo: d.dia.slice(8) + '/' + d.dia.slice(5, 7), valor: d.n }))} /></Card>
           <Card><Barras titulo="Cadastros novos (30 dias)" itens={resumo.novosPorDia.map((d) => ({ rotulo: d.dia.slice(8) + '/' + d.dia.slice(5, 7), valor: d.n }))} /></Card>
           <Card><Barras titulo="Receita por mês" itens={resumo.receitaPorMes.map((m) => ({ rotulo: m.mes.slice(5) + '/' + m.mes.slice(2, 4), valor: m.valor }))} formato={reais} /></Card>

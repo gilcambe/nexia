@@ -10,6 +10,8 @@ import { papelGuardado } from '@/lib/papelCoach';
 import EscolherPapel from './EscolherPapel';
 import { nomeCompleto } from '@/lib/nome';
 import { sexoDoCadastro } from '@/lib/sexoCadastro';
+import { blocoDeHoje } from '@/lib/revisao4semanas';
+import { esquecerTeste, respostasDoTeste } from '@/lib/experimentar';
 
 // Primeiro acesso guiado (~30 s): 3 telas curtas e o aluno sai com treino e dieta prontos.
 // 23/11/2026: eram 5 telas e ~18 perguntas e muita gente desistia aqui. O resto (tempo, foco, modalidades,
@@ -92,6 +94,7 @@ export default function Onboarding() {
     const antigos = objetivosDe(ob as Record<string, unknown>).filter((g) => goals.some((x) => x.v === g));
     setForm((f) => ({
       ...f,
+      ...(respostasDoTeste() ?? {}), // o que a pessoa respondeu antes de criar a conta
       ...(antigos.length ? { goals: antigos } : {}),
       ...(!ob.sex && /^f/i.test(String(profile.gender ?? '')) ? { sex: 'F' } : !ob.sex && /^m/i.test(String(profile.gender ?? '')) ? { sex: 'M' } : !ob.sex && sexoDoCadastro() ? { sex: sexoDoCadastro() } : {}),
       ...Object.fromEntries(Object.entries(ob).filter(([, v]) => v !== undefined && v !== '')),
@@ -121,7 +124,7 @@ export default function Onboarding() {
 
   // "goal" (texto) continua existindo para as telas antigas: é o objetivo principal dos marcados.
   const goalsMarcados = lista('goals');
-  const respostasFinais: Form = { ...form, goals: goalsMarcados, goal: objetivoPrincipal(goalsMarcados) || String(form.goal ?? '') };
+  const respostasFinais: Form = { ...form, goals: goalsMarcados, goal: objetivoPrincipal(goalsMarcados) || String(form.goal ?? ''), ...blocoDeHoje() };
 
   const finish = async () => {
     setSaving(true);
@@ -138,6 +141,7 @@ export default function Onboarding() {
           ficha: { divisao: divisaoSugerida(diasPorSemana(respostasFinais), respostasFinais), proximoDia: 0 },
           onboarding_done: true,
         }, true);
+        esquecerTeste();
         refreshProfile();
       } catch {
         // Sem conexão ou sem permissão: o aluno segue e pode completar o perfil depois.

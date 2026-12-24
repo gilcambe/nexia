@@ -8,6 +8,7 @@ import Cuidar from './components/Cuidar';
 import { quemPrecisaDeAtencao, linkMensagem } from '@/lib/coach/atencao';
 import { riscoDesistir } from '@/lib/geniais';
 import HojeCoach from './components/HojeCoach';
+import FilaDoDia from './components/FilaDoDia';
 import PedidosDeAluno from './components/PedidosDeAluno';
 import GradeConstancia from './components/GradeConstancia';
 import { coachHoje, type HojeCoach as DadosHoje } from '@/lib/coach/hoje';
@@ -72,6 +73,7 @@ export default function MeusAlunos() {
 
       {alunos.length > 0 && (
         <>
+          {p && <FilaDoDia painel={p} hoje={hoje} aoMudar={() => { void painelAlunos().then(setP).catch(() => undefined); void coachHoje().then(setHoje).catch(() => undefined); }} />}
           <HojeCoach dados={hoje} semFicha={alunos.filter((a) => !a.temFicha)} />
           <AgenteCarteira alunos={alunos} />
           <GradeConstancia />

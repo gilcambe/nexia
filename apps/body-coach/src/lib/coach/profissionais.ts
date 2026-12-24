@@ -1,5 +1,6 @@
 // Equipe de profissionais (coach principal + parceiro), convites em lote e a marca do coach no app dos alunos.
 import { chatApi, type Contato } from '../chat';
+import type { FichaCoach } from './fichaCoach';
 
 export type Parte = 'treino' | 'dieta';
 export const NOME_PARTE: Record<Parte, string> = { treino: 'Treino', dieta: 'Alimentação' };
@@ -12,11 +13,12 @@ export const sairParceiro = () => chatApi<{ ok: true }>({ acao: 'parceiro_sair' 
 export const removerParceiro = (aluno: string) => chatApi<{ ok: true }>({ acao: 'parceiro_remover', aluno });
 
 // ── Convites em lote ──
-export interface Convite { id: string; nome: string; email: string; telefone: string; enviado: number | null; entrou: number | null }
-export interface LinhaPlanilha { nome: string; email: string; telefone: string }
+export interface Convite { id: string; nome: string; email: string; telefone: string; enviado: number | null; entrou: number | null; ficha?: string }
+export interface LinhaPlanilha { nome: string; email: string; telefone: string; soNome?: boolean }
 export const verConvites = () => chatApi<{ convites: Convite[]; codigo: string; coach: string }>({ acao: 'convites_ver' });
 export const importarConvites = (lista: LinhaPlanilha[]) => chatApi<{ importados: number; repetidos: number; invalidos: number }>({ acao: 'convites_importar', lista });
 export const marcarEnviado = (ids: string[], via: 'whatsapp' | 'email') => chatApi<{ ok: true }>({ acao: 'convite_enviado', ids, via });
+export const fichaNoConvite = (id: string, ficha: FichaCoach | null) => chatApi<{ ok: true; ficha: string }>(ficha ? { acao: 'convite_ficha', id, ficha } : { acao: 'convite_ficha', id, remover: true });
 export const apagarConvite = (id: string) => chatApi<{ ok: true }>({ acao: 'convite_apagar', id });
 
 // Lê o que o coach colou do Excel/Google Planilhas (tabs) ou abriu de um .csv (vírgula ou ponto e vírgula).

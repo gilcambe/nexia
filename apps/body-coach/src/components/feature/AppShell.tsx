@@ -38,7 +38,10 @@ import { nomeCompleto } from '@/lib/nome';
 import { useTemPersonal } from '@/lib/temPersonal';
 import { sexoGuardado } from '@/esculpir';
 import { avisar } from '@/lib/dialogo';
-import { TESTADOR, registrarDiaPlay } from '@/lib/testador';
+import { TESTADOR, entrarNaListaDeTeste, registrarDiaPlay } from '@/lib/testador';
+import RegistroRapido from './RegistroRapido';
+import { contarTela, mandarUso } from '@/lib/usoTelas';
+import { diasTreinados } from '@/lib/semanaTreinos';
 
 // Menu enxuto: só as telas principais. As outras (Respirar, Equipe, Exames, Anti-Doping...) ficam em Ferramentas.
 const navItems = [
@@ -63,7 +66,7 @@ const coachItems = [
   { to: '/chat', label: 'Mensagens', icon: 'ri-chat-3-line' },
   { to: '/coach/financeiro', label: 'Negócio', icon: 'ri-store-3-line' },
   { to: '/coach/demonstracoes', label: 'Meus exercícios e vídeos', icon: 'ri-video-add-line' },
-  { to: '/coach/convites', label: 'Convidar alunos', icon: 'ri-user-add-line' },
+  { to: '/coach/convites', label: 'Trazer alunos', icon: 'ri-user-add-line' },
   { to: '/avisos', label: 'Avisos no celular', icon: 'ri-notification-3-line' },
   { to: '/guia', label: 'Guia do app', icon: 'ri-book-open-line' },
   { to: '/profile', label: 'Perfil', icon: 'ri-user-3-line' },
@@ -157,7 +160,7 @@ function CoachFab() {
 const CRIAR = [
   { to: '/coach/alunos', label: 'Ficha ou dieta para um aluno', desc: 'Escolha o aluno e monte', icon: 'ri-file-list-3-line' },
   { to: '/coach/demonstracoes', label: 'Exercício, vídeo ou foto', desc: 'Crie exercício novo e mande vídeo ou foto', icon: 'ri-video-add-line' },
-  { to: '/coach/convites', label: 'Convidar aluno', desc: 'Link para o WhatsApp', icon: 'ri-user-add-line' },
+  { to: '/coach/convites', label: 'Trazer ou convidar alunos', desc: 'De outro app, da agenda ou por link', icon: 'ri-user-add-line' },
   { to: '/ferramentas/aula', label: 'Aula ao vivo', desc: 'Vídeo para todos os alunos', icon: 'ri-live-line' },
 ];
 
@@ -430,6 +433,8 @@ function Shell() {
   // Entrou por um link de indicação: grava no perfil quem indicou (uma vez só, nunca a si mesmo).
   const { user, profile } = useAuth();
   const papelShell = usePapel(!!user);
+  const criadaEm = profile?.created_at;
+  useEffect(() => { if (user) entrarNaListaDeTeste(user.id, criadaEm); }, [user, criadaEm]);
   // Aberto pelo app da Play: conta o dia de teste em qualquer tela e para qualquer papel (coach, aluno, sozinho).
   useEffect(() => {
     if (!user) return;
@@ -467,6 +472,14 @@ function Shell() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => { guardarUltimaTela(location.pathname + location.search); }, [location.pathname, location.search]);
+  // O que as pessoas usam: conta no aparelho e manda uma vez por dia, só números (24/12/2026).
+  useEffect(() => { contarTela(location.pathname); }, [location.pathname]);
+  const respondeu = !!profile?.onboarding;
+  useEffect(() => {
+    if (!user || !profile) return;
+    const t = setTimeout(() => { void mandarUso(user.id, { questionario: respondeu, treino: diasTreinados(user.id).length > 0 }).catch(() => undefined); }, 6000);
+    return () => clearTimeout(t);
+  }, [user, respondeu, !!profile]); // eslint-disable-line react-hooks/exhaustive-deps
   // Treinos salvos sem internet vão sozinhos quando a conexão volta.
   useEffect(() => {
     if (!user) return;
@@ -500,6 +513,7 @@ function Shell() {
           <div className="flex items-center gap-2">
             <InstallButton compact />
             {papelShell !== 'coach' && <BotaoIA />}
+            <RegistroRapido />
             {location.pathname !== '/profile' && <AvatarPerfil />}
           </div>
         </header>

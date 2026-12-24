@@ -9,6 +9,7 @@ const itens: [string, string][] = [
   ['Link da avaliação', 'O aluno pode criar um link da própria avaliação para mandar a um médico ou nutricionista. Quem tiver o link vê só aquela avaliação (e a anterior, para comparar), sem as fotos a não ser que o aluno escolha incluí-las. O link vence sozinho e pode ser cancelado antes.'],
   ['Conteúdo que você envia', 'Fotos, vídeos e mensagens continuam sendo seus. Não envie conteúdo ilegal, ofensivo ou de terceiros sem permissão.'],
   ['Fase de testes', 'O app pode mudar, ter falhas ou ficar fora do ar. Os seus comentários são bem-vindos pela opção "Enviar feedback".'],
+  ['Teste na Google Play', 'Quem cria a conta num celular Android aceita que o seu e-mail entre na lista de testadores do app na Google Play, usada só para liberar o download por lá. Não custa nada, você instala se quiser e pode pedir para sair pelo "Enviar feedback".'],
   ['Contato', 'Dúvidas sobre estes termos ou sobre os seus dados: use "Enviar feedback" dentro do app.'],
 ];
 
