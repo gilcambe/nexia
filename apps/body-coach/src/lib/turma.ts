@@ -33,7 +33,7 @@ export const textoConvite = (nome: string, codigo: string) => `Bora disputar que
 export const avaliarAcademia = (d: { id: string; nome: string; nota: number; preco: number; cheio: number[] }) => chatApi({ acao: 'academia_avaliar', ...d });
 export const notasAcademias = (ids: string[]) => chatApi<{ academias: Record<string, { media: number; votos: number; preco: number; cheio: number[]; minha: number }> }>({ acao: 'academia_ver', ids });
 
-export interface Personal { nome: string; foto: string; bio: string; cidade: string; especialidades: string[]; codigo: string; usuario?: string; mensalidade?: number | null; online: boolean; crn?: string }
+export interface Personal { nome: string; foto: string; bio: string; cidade: string; especialidades: string[]; codigo: string; usuario?: string; mensalidade?: number | null; online: boolean; crn?: string; experimental?: boolean }
 /** Pedido que o aluno mandou e o personal ainda não respondeu. */
 export interface MeuPedido { nome: string; codigo: string; em: number }
 export const buscarPersonais = (texto: string, especialidade: string, nutri = false) => chatApi<{ personais: Personal[]; temPersonal: boolean; pedido: MeuPedido | null }>({ acao: 'personais_buscar', texto, especialidade, ...(nutri ? { tipo: 'nutricionista' } : {}) });

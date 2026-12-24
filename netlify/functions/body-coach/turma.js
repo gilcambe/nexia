@@ -217,7 +217,7 @@ async function acoesTurma(body, uid, db, eu) {
       .filter((d) => !cidade || semAcento(d.cidade).includes(cidade) || d.atendeOnline)
       .filter((d) => !esp || (Array.isArray(d.especialidades) && d.especialidades.some((e) => semAcento(e).includes(esp))))
       .slice(0, 40)
-      .map((d) => ({ nome: d.marca?.nome || d.nome || 'Personal', foto: d.foto || '', bio: limpa(d.bio, 200), cidade: d.cidade || '', especialidades: (d.especialidades || []).slice(0, 5), codigo: d.codigo, usuario: d.usuario || '', mensalidade: Number(d.mensalidade) > 0 ? Number(d.mensalidade) : null, online: !!d.atendeOnline, ...(nutri ? { crn: d.crn } : {}) }));
+      .map((d) => ({ nome: d.marca?.nome || d.nome || 'Personal', foto: d.foto || '', bio: limpa(d.bio, 200), cidade: d.cidade || '', especialidades: (d.especialidades || []).slice(0, 5), codigo: d.codigo, usuario: d.usuario || '', mensalidade: Number(d.mensalidade) > 0 ? Number(d.mensalidade) : null, online: !!d.atendeOnline, ...(nutri ? { crn: d.crn } : {}), ...(d.experimental ? { experimental: true } : {}) }));
     const tem = !!(eu && (nutri ? eu.parceiroUid : eu.coachUid));
     return [200, { personais: lista, temPersonal: tem, pedido: eu && !tem ? await meuPedido(db, uid, nutri) : null }];
   }

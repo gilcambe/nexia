@@ -5,6 +5,7 @@
 // Grátis: um documento por coach em bc_horarios. Ninguém vê horário de outro aluno.
 
 const { avisar, avisarConversa, slot } = require('./push');
+const { agendaAluno, avisarEspera } = require('./agendaAluno');
 
 const limpa = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -77,8 +78,8 @@ async function lembrarAulas(db, t, s) {
     const nomes = [];
     for (const a of aulas) {
       const aluno = await pessoa(a.alunoUid);
-      if (aluno.coachUid !== d.id) continue; // saiu da equipe: o horário antigo não avisa ninguém
-      nomes.push(aluno.nome || 'Aluno');
+      if (aluno.coachUid !== d.id && !a.experimental) continue; // saiu da equipe: o horário antigo não avisa ninguém
+      nomes.push(aluno.nome || a.nome || 'Aluno');
       enviados += await avisar(db, a.alunoUid, { titulo: `Aula às ${a.hora} 💪`, corpo: `Com ${coach.nome || 'seu coach'}${a.local ? `, em ${a.local}` : ''}. Falta 1 hora.`, url: '', tag: 'aula', urgente: true }, 'aulas').catch(() => 0);
     }
     if (nomes.length) enviados += await avisar(db, d.id, { titulo: `Aula às ${aulas[0].hora} 📅`, corpo: `${nomes.join(', ')}${aulas[0].local ? `, em ${aulas[0].local}` : ''}. Falta 1 hora.`, url: 'coach/agenda', tag: 'aula', urgente: true }, 'aulas').catch(() => 0);
@@ -88,6 +89,8 @@ async function lembrarAulas(db, t, s) {
 
 async function horarios(body, uid, db, eu) {
   const acao = body.acao;
+  const doAluno = await agendaAluno(body, uid, db, eu, { proximos, slotsDe, hojeBR });
+  if (doAluno) return doAluno;
   if (!['horarios_ver', 'horarios_salvar', 'horario_cancelar', 'meus_horarios'].includes(acao)) return null;
   const dir = db.collection('bc_diretorio');
   const col = db.collection('bc_horarios');
@@ -107,17 +110,29 @@ async function horarios(body, uid, db, eu) {
   const alunosOk = new Set(alunos.map((a) => a.uid));
   const ref = col.doc(uid);
   const atual = (await ref.get()).data?.() || {};
+  // Horário livre e aula experimental não têm aluno da equipe: antes sumiam ao salvar.
+  const experimentais = new Map((atual.avulsos || []).filter((a) => a.experimental).map((a) => [a.id, a]));
+  alunosOk.add('LIVRE');
+  experimentais.forEach((a) => alunosOk.add(a.alunoUid));
 
   if (acao === 'horarios_ver') {
     const de = DATA.test(body.de) ? body.de : hojeBR();
-    return [200, { fixos: atual.fixos || [], avulsos: atual.avulsos || [], proximos: proximos(atual, de, 7), alunos: alunos.map(({ uid: u, nome }) => ({ uid: u, nome })), hoje: hojeBR() }];
+    const pacotes = {};
+    for (const d of (await db.collection('bc_pacotes').where('coach', '==', uid).limit(300).get()).docs) { const p = d.data(); pacotes[p.aluno] = { total: p.total, dadas: p.dadas || [], restam: Math.max(0, p.total - (p.dadas || []).length) }; }
+    return [200, { experimental: !!atual.experimental, espera: (atual.espera || []).map((e) => e.nome), pacotes, fixos: atual.fixos || [], avulsos: atual.avulsos || [], proximos: proximos(atual, de, 7), alunos: alunos.map(({ uid: u, nome }) => ({ uid: u, nome })), hoje: hojeBR() }];
   }
   if (acao === 'horarios_salvar') {
-    const { fixos, avulsos } = limpar(body, alunosOk);
+    const limpo = limpar(body, alunosOk);
+    const fixos = limpo.fixos.filter((f) => f.alunoUid !== 'LIVRE');
+    const avulsos = limpo.avulsos.map((a) => { const e = experimentais.get(a.id); return e && e.alunoUid === a.alunoUid ? { ...a, experimental: true, nome: e.nome || '' } : a; });
     // Cancelamentos de dias que já passaram não servem mais.
     const ontem = somaDias(hojeBR(), -1);
     const cancelados = Object.fromEntries(Object.entries(atual.cancelados || {}).filter(([k]) => k.slice(0, 10) >= ontem));
-    await ref.set({ coachUid: uid, fixos, avulsos, cancelados, slots: slotsDe({ fixos, avulsos }), em: Date.now() });
+    const novo = { ...atual, coachUid: uid, fixos, avulsos, cancelados };
+    const antes = new Set((atual.avulsos || []).map((a) => a.id));
+    await ref.set({ ...novo, slots: slotsDe({ fixos, avulsos }), em: Date.now() });
+    const vaga = avulsos.find((a) => a.alunoUid === 'LIVRE' && !antes.has(a.id));
+    if (vaga) await avisarEspera(db, novo, vaga);
     return [200, { fixos, avulsos, proximos: proximos({ fixos, avulsos, cancelados }, hojeBR(), 7) }];
   }
   // horario_cancelar: cancela (ou volta) um horário num dia só e avisa o aluno.

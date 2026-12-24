@@ -7,6 +7,7 @@ import { dietasDosDias } from '@/lib/cicloDieta';
 import { hojeDaDieta } from '@/lib/diaDieta';
 import { listaDaSemana } from '@/lib/ferramentas/listaCompras';
 import { listaDosPlanos } from '@/lib/ferramentas/porcoes';
+import { reais } from '@/lib/ferramentas/pix';
 import { linkMercadoLivre } from '@/lib/ferramentas/loja';
 
 export default function ListaCompras() {
@@ -28,6 +29,14 @@ export default function ListaCompras() {
     setMarcados(l);
     try { if (chave) localStorage.setItem(chave, JSON.stringify(l)); } catch { /* sem armazenamento */ }
   };
+  // Preço que a pessoa pagou no mercado dela: fica guardado para a próxima lista.
+  const chavePreco = user ? `bc_precos_${user.id}` : '';
+  const [precos, setPrecos] = useState<Record<string, string>>({});
+  const [comPreco, setComPreco] = useState(false);
+  useEffect(() => { try { setPrecos(chavePreco ? JSON.parse(localStorage.getItem(chavePreco) || '{}') : {}); } catch { setPrecos({}); } }, [chavePreco]);
+  const mudarPreco = (id: string, v: string) => { const n = { ...precos, [id]: v.replace(/[^\d,.]/g, '').slice(0, 8) }; setPrecos(n); try { if (chavePreco) localStorage.setItem(chavePreco, JSON.stringify(n)); } catch { /* sem armazenamento */ } };
+  const total = itens.reduce((s, i) => s + (Number((precos[i.id] || '').replace(/\./g, (_m, p, t: string) => (t.includes(',') ? '' : '.')).replace(',', '.')) || 0), 0);
+  const semPreco = itens.filter((i) => !precos[i.id]).length;
   const texto = () => {
     const grupos = [...new Set(itens.map((i) => i.grupo))];
     return 'Lista de compras da semana (Body Coach)\n' + grupos.map((g) => `\n${g}\n` + itens.filter((i) => i.grupo === g).map((i) => `- ${i.nome}: ${i.total}`).join('\n')).join('\n');
@@ -60,6 +69,10 @@ export default function ListaCompras() {
         <p className="min-w-0 flex-1 text-xs text-foreground-700"><strong className="block text-sm text-foreground-950">Carrinho pronto da sua dieta</strong>Toque no carrinho amarelo de cada item para comprar online e receber em casa.</p>
       </div>
       <p className="text-xs text-foreground-500">{profile?.plano_nutri ? 'Total para os próximos 7 dias da sua dieta. Legumes e folhas são à parte.' : 'Quantidades para 7 dias do seu cardápio, já arredondadas.'} {marcados.length}/{itens.length} no carrinho.</p>
+      <div className="flex items-center gap-3 rounded-2xl border border-background-200 p-3" data-testid="total-compra">
+        <p className="min-w-0 flex-1 text-sm text-foreground-900">{total > 0 ? <><b>Total: {reais(total)}</b>{semPreco > 0 && <span className="block text-xs text-foreground-600">{semPreco} {semPreco === 1 ? 'item sem preço' : 'itens sem preço'}</span>}</> : 'Quer saber quanto vai gastar? Anote o preço de cada item.'}</p>
+        <button type="button" aria-pressed={comPreco} onClick={() => setComPreco(!comPreco)} className="shrink-0 rounded-xl border border-primary-300 px-3 py-2 text-xs font-semibold text-primary-700">{comPreco ? 'Pronto' : 'Anotar preços'}</button>
+      </div>
       {grupos.map((g) => (
         <Card key={g} padding="p-4">
           <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-foreground-400">{g}</h2>
@@ -73,6 +86,7 @@ export default function ListaCompras() {
                     <span className={`flex-1 text-sm ${ok ? 'text-foreground-400 line-through' : 'text-foreground-900'}`}>{i.nome}</span>
                     <span className="text-sm font-semibold text-foreground-700">{i.total}</span>
                   </button>
+                  {comPreco && <input inputMode="decimal" value={precos[i.id] ?? ''} onChange={(e) => mudarPreco(i.id, e.target.value)} placeholder="R$" aria-label={`Preço de ${i.nome}`} className="w-16 rounded-lg border border-background-200 bg-background-50 px-2 py-1.5 text-right text-sm" />}
                   <a href={linkMercadoLivre(i.nome)} target="_blank" rel="noopener sponsored" aria-label={`Comprar ${i.nome} online`} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#ffe600] text-[#2d3277]"><i className="ri-shopping-cart-2-line"></i></a>
                 </li>
               );

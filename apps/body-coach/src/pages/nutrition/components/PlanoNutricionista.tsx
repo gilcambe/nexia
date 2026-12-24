@@ -3,6 +3,7 @@ import { pegarRecebidos, veioCompartilhado } from '@/lib/recebido';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/components/feature/AuthContext';
 import { useNutrition } from '@/components/feature/NutritionContext';
+import { useSearchParams } from 'react-router-dom';
 import { setUserDoc } from '@/lib/userData';
 import { planoConfiavel, type PlanoAlimentar, type RefeicaoPlano } from '@/lib/planoAlimentar';
 import { cicloVale, comecarHoje, hojeNoCiclo, MAX_DIETAS, nomeDaDieta, novaDieta, type CicloDieta } from '@/lib/cicloDieta';
@@ -32,6 +33,14 @@ function proxima(refeicoes: RefeicaoPlano[], agora = new Date()): number {
   return (depois[0] ?? comHora.sort((a, b) => a.t - b.t)[0]).i;
 }
 
+const refeicaoFeita = (r: RefeicaoPlano) => ({
+  id: `m-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+  name: `${r.nome} (plano)`,
+  time: new Date().toTimeString().slice(0, 5),
+  calories: Math.round(r.macros!.kcal), protein: r.macros!.proteina, carbs: r.macros!.carbo, fat: r.macros!.gordura, fiber: 0,
+});
+const comCalorias = (r: RefeicaoPlano) => !!r.macros && r.macros.kcal > 0;
+
 type Trocas = {
   hoje: Record<string, Troca>;
   fixas: TrocaFixa[];
@@ -48,12 +57,7 @@ function Refeicao({ r, idx, prefixo, destaque, trocas }: { r: RefeicaoPlano; idx
   const qtdBase = trocando && base ? quantidadeDoTexto(trocando.qtd, base) : null;
   const { meals, addMeal } = useNutrition();
   const feita = meals.some((m) => m.name === `${r.nome} (plano)`);
-  const registrar = () => r.macros && addMeal({
-    id: `m-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-    name: `${r.nome} (plano)`,
-    time: new Date().toTimeString().slice(0, 5),
-    calories: Math.round(r.macros.kcal), protein: r.macros.proteina, carbs: r.macros.carbo, fat: r.macros.gordura, fiber: 0,
-  });
+  const registrar = () => r.macros && addMeal(refeicaoFeita(r));
   const extras = r.trocas.length + r.obs.length;
   return (
     <div className={`rounded-xl border p-3 ${destaque ? 'border-primary-300 bg-primary-50/60' : 'border-background-200'}`} data-testid="plano-refeicao">
@@ -183,6 +187,21 @@ export default function PlanoNutricionista() {
     await setUserDoc(user.id, 'profile', 'main', { plano_nutri: troca(plano), ...(ciclo ? { ciclo_dieta: { ...ciclo, dietas: ciclo.dietas.map((d) => ({ ...d, plano: troca(d.plano) })) } } : {}) }, true);
     refreshProfile();
   };
+  // "Comi tudo hoje" e o botão "Comi" da notificação: registram as refeições que ainda faltam.
+  const { meals, addMeal, loading: lendoRefeicoes } = useNutrition();
+  const [params, setParams] = useSearchParams();
+  const [aviso, setAviso] = useState('');
+  const faltam = (plano?.refeicoes ?? []).filter((r) => comCalorias(r) && !meals.some((m) => m.name === `${r.nome} (plano)`));
+  const comerTudo = async (l: RefeicaoPlano[]) => { for (const r of l) await addMeal(refeicaoFeita(r)); setAviso(l.length === 1 ? `${l[0].nome}: registrado.` : `${l.length} refeições registradas. Para corrigir, veja a aba Hoje.`); };
+  const comi = params.get('comi');
+  useEffect(() => {
+    if (!comi || !plano || lendoRefeicoes) return;
+    const horas = profile?.horarios_refeicoes ?? {};
+    const l = faltam.filter((r) => (horas[r.nome] ?? r.horario) === comi);
+    setParams((p) => { p.delete('comi'); return p; }, { replace: true });
+    if (l.length) void comerTudo(l); else setAviso('Essa refeição já estava registrada.');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [comi, plano, lendoRefeicoes]);
   const remover = async () => {
     if (!user || !(await confirmar(ciclo ? 'Remover todas as dietas do rodízio?' : 'Remover o plano do nutricionista?'))) return;
     await setUserDoc(user.id, 'profile', 'main', { plano_nutri: null, ciclo_dieta: null }, true);
@@ -306,6 +325,8 @@ export default function PlanoNutricionista() {
           ))}
         </div>
       )}
+      {aviso && <p role="status" className="mt-3 rounded-lg bg-accent-50 px-3 py-2 text-sm text-accent-800">{aviso}</p>}
+      {faltam.length > 1 && <button type="button" onClick={async () => { if (await confirmar(`Registrar as ${faltam.length} refeições que faltam hoje?`)) void comerTudo(faltam); }} data-testid="comi-tudo" className="mt-3 w-full rounded-xl bg-primary-500 py-2.5 text-sm font-semibold text-white">Comi tudo certo hoje</button>}
       {user && <SuplementosDoDia uid={user.id} dia={hojeDieta} lista={suplementosDaDieta(plano)} />}
       <div className="mt-3 space-y-2">
         {plano.refeicoes.map((r, i) => !soSuplementos(r) && <Refeicao key={`${r.nome}-${i}`} r={horarios[r.nome] ? { ...r, horario: horarios[r.nome] } : r} idx={i} prefixo={ciclo ? `${plano.importado_em}|` : ''} destaque={i === prox} trocas={{ hoje, fixas, definirHoje, definirFixa }} />)}

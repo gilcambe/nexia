@@ -14,6 +14,7 @@ export default function Marmitas() {
   const nomes = useMemo(() => (plano?.refeicoes ?? []).filter((r) => !soSuplementos(r)).map((r) => r.nome), [plano]);
   const [escolhidas, setEscolhidas] = useState<string[] | null>(null);
   const [dias, setDias] = useState(4);
+  const [pessoas, setPessoas] = useState(1);
   const [aviso, setAviso] = useState('');
   if (!plano || !nomes.length) return (
     <Card><p className="text-sm text-foreground-600">Importe a sua dieta para o app calcular as marmitas.</p>
@@ -21,7 +22,7 @@ export default function Marmitas() {
   );
   const quais = escolhidas ?? nomes.filter((n) => /almo[cç]o|jantar/i.test(n));
   const planos = dietasDosDias(plano, profile?.ciclo_dieta, hojeDaDieta(profile), dias);
-  const potes = planos.flatMap((p) => p.refeicoes.filter((r) => quais.includes(r.nome)).map((r) => ({ nome: r.nome, itens: r.itens.filter((i) => !ehSuplemento(i)) })));
+  const potes = Array.from({ length: pessoas }, () => planos).flat().flatMap((p) => p.refeicoes.filter((r) => quais.includes(r.nome)).map((r) => ({ nome: r.nome, itens: r.itens.filter((i) => !ehSuplemento(i)) })));
   const total = somarItens(potes.flatMap((p) => p.itens));
   // Potes iguais juntos: "8 potes: Arroz 280g..." (no rodízio pode haver mais de um tipo).
   const tipos = new Map<string, { nomes: Set<string>; n: number; itens: typeof potes[number]['itens'] }>();
@@ -37,6 +38,7 @@ export default function Marmitas() {
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Refeições nas marmitas">
           {nomes.map((n) => { const on = quais.includes(n); return <button key={n} type="button" aria-pressed={on} onClick={() => setEscolhidas(on ? quais.filter((x) => x !== n) : [...quais, n])} className={`rounded-full px-3 py-1.5 text-xs font-semibold ${on ? 'bg-primary-500 text-background-50' : 'border border-background-200 text-foreground-700'}`}>{n}</button>; })}
         </div>
+        <label className="mt-3 flex items-center gap-2 text-sm text-foreground-800">Para<select value={pessoas} onChange={(e) => setPessoas(Number(e.target.value))} aria-label="Quantas pessoas" className="rounded-lg border border-background-200 bg-background-50 px-2 py-2 text-sm">{[1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n === 1 ? 'só eu' : `${n} pessoas`}</option>)}</select></label>
         <div className="mt-3 flex items-center gap-3 text-sm font-semibold text-foreground-900">
           <button type="button" aria-label="Menos dias" disabled={dias <= 1} onClick={() => setDias(dias - 1)} className="h-10 w-10 rounded-lg bg-background-100 text-lg disabled:opacity-40">−</button>
           <span>{dias} dia{dias > 1 ? 's' : ''} · {potes.length} pote{potes.length === 1 ? '' : 's'}</span>

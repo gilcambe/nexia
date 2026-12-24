@@ -4,11 +4,12 @@ import { confirmar } from '@/lib/dialogo';
 
 // Agenda do coach: horários fixos de cada aluno (repetem toda semana), aulas avulsas e cancelar um dia só.
 // O aluno vê os próximos horários dele no cartão "Seu personal" e recebe aviso quando o coach cancela.
-interface Base { id: string; alunoUid: string; hora: string; duracao: number; local: string }
+interface Base { id: string; alunoUid: string; hora: string; duracao: number; local: string; experimental?: boolean; nome?: string }
 interface Fixo extends Base { dia: number }
 interface Avulso extends Base { data: string; obs?: string }
 interface Proximo extends Base { data: string; fixo: boolean; cancelado: boolean }
-interface Resp { fixos: Fixo[]; avulsos: Avulso[]; proximos: Proximo[]; alunos: { uid: string; nome: string }[]; hoje: string }
+interface Pacote { total: number; dadas: string[]; restam: number }
+interface Resp { fixos: Fixo[]; avulsos: Avulso[]; proximos: Proximo[]; alunos: { uid: string; nome: string }[]; hoje: string; experimental?: boolean; espera?: string[]; pacotes?: Record<string, Pacote> }
 
 const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 const campo = 'w-full rounded-lg border border-background-200 bg-background-50 px-2.5 py-2 text-sm text-foreground-900 outline-none focus:border-primary-300';
@@ -28,7 +29,9 @@ export default function Agenda() {
 
   const carregar = () => chatApi<Resp>({ acao: 'horarios_ver' }).then(setR).catch((e: Error) => setErro(e.message));
   useEffect(() => { void carregar(); }, []);
-  const nome = useMemo(() => Object.fromEntries((r?.alunos ?? []).map((a) => [a.uid, a.nome])), [r]);
+  const nome = useMemo<Record<string, string>>(() => ({ LIVRE: 'Horário livre', ...Object.fromEntries((r?.avulsos ?? []).filter((a) => a.experimental).map((a) => [a.alunoUid, `${a.nome || 'Visitante'} (experimental)`])), ...Object.fromEntries((r?.alunos ?? []).map((a) => [a.uid, a.nome])) }), [r]);
+  const [pac, setPac] = useState({ aluno: '', total: '10' });
+  const pedir = async (c: Record<string, unknown>) => { setErro(''); try { await chatApi(c); await carregar(); } catch (e) { setErro((e as Error).message); } };
 
   const salvar = async (fixos: Fixo[], avulsos: Avulso[]) => {
     setSalvando(true); setErro('');
@@ -53,7 +56,7 @@ export default function Agenda() {
   if (!r) return <p className="mx-auto max-w-2xl p-4 text-sm text-foreground-500">{erro || <><i className="ri-loader-4-line mr-2 animate-spin"></i>Carregando agenda...</>}</p>;
 
   const porDia = r.proximos.reduce<Record<string, Proximo[]>>((a, p) => { (a[p.data] ||= []).push(p); return a; }, {});
-  const ativos = r.proximos.filter((p) => !p.cancelado);
+  const ativos = r.proximos.filter((p) => !p.cancelado && p.alunoUid !== 'LIVRE');
   const horas = Math.round(ativos.reduce((a, p) => a + p.duracao, 0) / 6) / 10;
 
   return (
@@ -65,8 +68,15 @@ export default function Agenda() {
         <p className="font-heading text-xl font-bold" data-testid="agenda-resumo">{ativos.length} atendimento{ativos.length === 1 ? '' : 's'} · {horas.toString().replace('.', ',')} h</p>
       </div>
 
+      <div className="rounded-2xl border border-background-200 bg-background-50 p-3" data-testid="agenda-extra">
+        <label className="flex items-center justify-between gap-3 text-sm font-semibold text-foreground-900">Aceitar aula experimental<input type="checkbox" checked={!!r.experimental} onChange={(e) => void pedir({ acao: 'agenda_config', experimental: e.target.checked })} className="h-5 w-5 accent-primary-500" /></label>
+        <p className="text-xs text-foreground-600">Quem acha você na busca marca num horário livre da sua agenda.</p>
+        {!!r.espera?.length && <p className="mt-2 text-sm text-foreground-800">Esperando vaga: <b>{r.espera.join(', ')}</b>. Abra um horário livre e eles recebem o aviso.</p>}
+      </div>
+
       {!r.alunos.length && <p className="rounded-xl border border-background-200 bg-background-50 p-3 text-sm text-foreground-600">Você ainda não tem alunos. Convide um aluno para marcar horários.</p>}
 
+      {!r.alunos.length && !novo && <button type="button" onClick={() => setNovo({ tipo: 'avulso', alunoUid: 'LIVRE', dias: [], data: r.hoje, hora: '07:00', duracao: 60, local: '' })} className="rounded-xl bg-primary-500 px-3 py-3 text-sm font-semibold text-background-50">Abrir horário livre</button>}
       {r.alunos.length > 0 && !novo && (
         <div className="grid grid-cols-3 gap-2">
           <button type="button" onClick={() => setNovo({ tipo: 'fixo', alunoUid: r.alunos[0].uid, dias: [1], data: r.hoje, hora: '07:00', duracao: 60, local: '' })} className="rounded-xl bg-primary-500 px-3 py-3 text-sm font-semibold text-background-50 dark:text-foreground-950" data-testid="agenda-novo-fixo"><i className="ri-repeat-line mr-1"></i>Fixo</button>
@@ -80,6 +90,7 @@ export default function Agenda() {
           <p className="text-sm font-semibold text-foreground-900">{novo.tipo === 'fixo' ? 'Horário fixo (repete toda semana)' : 'Aula avulsa (um dia só)'}</p>
           <label className="block text-xs font-semibold text-foreground-600">Aluno
             <select value={novo.alunoUid} onChange={(e) => setNovo({ ...novo, alunoUid: e.target.value })} className={`${campo} mt-1`} aria-label="Aluno">
+              {novo.tipo === 'avulso' && <option value="LIVRE">Horário livre (o aluno escolhe)</option>}
               {r.alunos.map((a) => <option key={a.uid} value={a.uid}>{a.nome}</option>)}
             </select>
           </label>
@@ -128,6 +139,7 @@ export default function Agenda() {
                     <p className={`truncate text-sm font-semibold text-foreground-900 ${p.cancelado ? 'line-through' : ''}`}>{nome[p.alunoUid] ?? 'Aluno'}</p>
                     <p className="truncate text-xs text-foreground-500">{p.duracao} min{p.local ? ` · ${p.local}` : ''}{p.fixo ? ' · fixo' : ' · avulsa'}{p.cancelado ? ' · cancelado' : ''}</p>
                   </div>
+                  {r.pacotes?.[p.alunoUid] && !p.cancelado && (() => { const c = `${p.data}|${p.id}`; const dada = r.pacotes[p.alunoUid].dadas.includes(c); return <button type="button" aria-pressed={dada} onClick={() => void pedir({ acao: 'pacote_aula', aluno: p.alunoUid, aula: c })} className={`shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-semibold ${dada ? 'bg-emerald-500 text-white' : 'border border-background-200 text-foreground-700'}`}>{dada ? 'Dada ✓' : 'Aula dada'}</button>; })()}
                   <button type="button" onClick={() => void cancelar(p)} className="shrink-0 rounded-lg border border-background-200 px-2.5 py-1.5 text-xs font-semibold text-foreground-700">{p.cancelado ? 'Desfazer' : 'Cancelar dia'}</button>
                 </li>
               ))}
@@ -135,6 +147,18 @@ export default function Agenda() {
           </div>
         ))}
       </section>
+
+      {r.alunos.length > 0 && (
+        <section className="rounded-2xl border border-background-200 bg-background-50 p-3" data-testid="pacotes">
+          <p className="text-sm font-semibold text-foreground-900">Pacotes de aulas</p>
+          <ul>{r.alunos.filter((a) => r.pacotes?.[a.uid]).map((a) => <li key={a.uid} className="flex items-center gap-2 py-1.5 text-sm text-foreground-900"><span className="flex-1"><b>{a.nome}</b>: restam {r.pacotes![a.uid].restam} de {r.pacotes![a.uid].total}</span><button type="button" onClick={async () => { if (await confirmar(`Apagar o pacote de ${a.nome}?`)) void pedir({ acao: 'pacote_salvar', aluno: a.uid, total: 0 }); }} className="text-xs font-semibold text-rose-600">Apagar</button></li>)}</ul>
+          <div className="mt-2 grid grid-cols-[1fr_5rem_auto] gap-2">
+            <select value={pac.aluno} onChange={(e) => setPac({ ...pac, aluno: e.target.value })} aria-label="Aluno do pacote" className={campo}><option value="">Aluno</option>{r.alunos.map((a) => <option key={a.uid} value={a.uid}>{a.nome}</option>)}</select>
+            <input type="number" min={1} max={200} value={pac.total} onChange={(e) => setPac({ ...pac, total: e.target.value })} aria-label="Quantas aulas" className={campo} />
+            <button type="button" disabled={!pac.aluno || !(Number(pac.total) > 0)} onClick={() => void pedir({ acao: 'pacote_salvar', aluno: pac.aluno, total: Number(pac.total) })} className="rounded-lg bg-primary-500 px-3 text-sm font-semibold text-white disabled:opacity-50">Criar</button>
+          </div>
+        </section>
+      )}
 
       {(r.fixos.length > 0 || r.avulsos.length > 0) && (
         <section className="rounded-2xl border border-background-200 bg-background-50 p-3">

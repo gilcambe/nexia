@@ -63,7 +63,8 @@ async function rodarCobrancas(db, t = Date.now()) {
   return { coaches: coaches.docs.length, lembrados };
 }
 
-const TIPOS_VENDA = ['programa', 'aula', 'video', 'desafio', 'curso'];
+const TIPOS_VENDA = ['programa', 'aula', 'video', 'desafio', 'curso', 'consulta', 'revisao'];
+const COM_CONVERSA = ['consulta', 'revisao']; // o profissional atende pelo WhatsApp depois de pago
 const urlVideo = (v) => { const u = limpa(v, 400); return /^https:\/\/[^\s"'<>]+$/i.test(u) ? u : ''; };
 function programaLimpo(b) {
   const preco = dinheiro(b.preco);
@@ -195,6 +196,7 @@ async function negocio(body, uid, db, eu, util) {
       p.hotmart = (atual && atual.hotmart) || ''; p.kiwify = (atual && atual.kiwify) || '';
     }
     if ((p.tipo === 'aula' || p.tipo === 'video') && !p.video) return [400, { error: 'Cole o link do vídeo (YouTube não listado, Vimeo ou Drive).' }];
+    if (COM_CONVERSA.includes(p.tipo) && !eu.whats) return [400, { error: 'Coloque o seu WhatsApp em Minha marca: é por ele que o cliente fala com você depois de pagar.' }];
     if (p.tipo === 'curso' && !totalAulas(p)) return [400, { error: 'Monte pelo menos um módulo com uma aula (título e link do vídeo).' }];
     if (p.tipo === 'desafio' && p.premio.length < 3) return [400, { error: 'Diga o prêmio de quem completar o desafio.' }];
     if (p.tipo === 'desafio' && p.metaTreinos > p.dias) return [400, { error: 'A meta de treinos não pode passar os dias do desafio.' }];
@@ -252,6 +254,7 @@ async function negocio(body, uid, db, eu, util) {
       const x = d.data(); const tipo = x.tipo || 'programa';
       const item = { id: d.id, programa: x.programa, tipo, titulo: x.titulo, preco: x.preco, status: x.status, em: x.em };
       if (x.status === 'pago' && (tipo === 'aula' || tipo === 'video')) item.video = ((await programas.doc(x.programa).get()).data?.() || {}).video || null;
+      if (x.status === 'pago' && COM_CONVERSA.includes(tipo)) item.whats = ((await db.collection('bc_diretorio').doc(x.coachUid).get()).data?.() || {}).whats || '';
       if (x.status === 'pago' && tipo === 'curso') {
         const pr = (await programas.doc(x.programa).get()).data?.() || {};
         const validas = new Set(chavesAulas(pr));

@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import Card from '@/components/base/Card';
 import { painelAlunos, sumiu, type LinhaAluno, type Painel } from '@/lib/coach/alunos';
 import AgenteCarteira from './components/AgenteCarteira';
+import Cuidar from './components/Cuidar';
 import { quemPrecisaDeAtencao, linkMensagem } from '@/lib/coach/atencao';
 import { riscoDesistir } from '@/lib/geniais';
 import HojeCoach from './components/HojeCoach';
@@ -64,6 +65,7 @@ export default function MeusAlunos() {
 
       <PedidosDeAluno aoAceitar={() => { void painelAlunos().then(setP).catch(() => undefined); }} />
 
+      <Cuidar />
       {p && alunos.length === 0 && (
         <Card padding="p-5"><p className="text-sm text-foreground-600">Nenhum aluno ainda. Passe o seu código em <Link to="/chat" className="font-semibold text-primary-600">Conversa</Link> ou traga a sua lista em <Link to="/coach/convites" className="font-semibold text-primary-600">Convidar alunos</Link>.</p></Card>
       )}

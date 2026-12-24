@@ -1,14 +1,20 @@
 import { useState } from 'react';
 import AgendarMensagem from './AgendarMensagem';
+import { perguntar } from '@/lib/coachAI';
 import { aplicarModelo, lerRespostas, salvarRespostas, type Resposta } from '@/lib/respostasProntas';
 
 // Respostas prontas do coach (15/12/2026): um toque põe o texto na caixa, já com o nome do aluno.
 // O coach cria, edita e apaga as suas. Ficam guardadas neste celular.
-export default function RespostasProntas({ nomeAluno, aluno, texto, onUsar }: { nomeAluno: string; aluno: string; texto: string; onUsar: (texto: string) => void }) {
+export default function RespostasProntas({ nomeAluno, aluno, texto, conversa, onUsar }: { nomeAluno: string; aluno: string; texto: string; conversa: () => string; onUsar: (texto: string) => void }) {
   const [aberto, setAberto] = useState(false);
   const [lista, setLista] = useState<Resposta[]>(lerRespostas);
   const [edit, setEdit] = useState<Resposta | null>(null);
   const [agendar, setAgendar] = useState(false);
+  const [resumo, setResumo] = useState('');
+  const resumir = async () => {
+    setResumo('Lendo a conversa...');
+    try { setResumo((await perguntar('coach', `Resuma esta conversa entre coach e aluno em até 5 linhas curtas: como o aluno está, dores ou queixas, o que ele pediu e o que o coach ficou de fazer. Só o que está escrito.\n\n${conversa()}`, {})).trim() || 'Não consegui resumir agora.'); } catch (e) { setResumo((e as Error).message); }
+  };
   const guardar = (l: Resposta[]) => { setLista(l); salvarRespostas(l); };
   return (
     <>
@@ -24,6 +30,8 @@ export default function RespostasProntas({ nomeAluno, aluno, texto, onUsar }: { 
             <div className="mt-2 grid grid-cols-2 gap-1 rounded-xl bg-background-100 p-1 text-sm font-semibold" role="tablist">
               {([[false, 'Prontas'], [true, 'Agendar']] as const).map(([v, n]) => <button key={n} type="button" role="tab" aria-selected={agendar === v} onClick={() => setAgendar(v)} className={`rounded-lg py-2 ${agendar === v ? 'bg-background-50 text-foreground-950 shadow-sm' : 'text-foreground-600'}`}>{n}</button>)}
             </div>
+            <button type="button" onClick={() => void resumir()} className="mt-2 w-full rounded-xl border border-background-200 py-2.5 text-sm font-semibold text-foreground-800"><i className="ri-file-list-line mr-1"></i>Resumir esta conversa</button>
+            {resumo && <p className="mt-2 max-h-40 overflow-y-auto whitespace-pre-line rounded-xl bg-background-100 p-3 text-sm text-foreground-900" data-testid="resumo-conversa">{resumo}</p>}
             {agendar ? <div className="overflow-y-auto"><AgendarMensagem aluno={aluno} nome={nomeAluno} inicial={texto} /></div> : <>
             <p className="mt-2 text-xs text-foreground-500">Use {'{nome}'} para o primeiro nome do aluno.</p>
             {edit ? (

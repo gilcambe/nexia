@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Card from '@/components/base/Card';
+import Duvidas from '@/components/feature/Duvidas';
 import EstadoVazio from '@/components/base/EstadoVazio';
 import { dataCurta, listarVersoes, meuCoach, MOTIVOS, pedidosTroca, type PedidoTroca, type Versao } from '@/lib/coach/acompanha';
 import { LinhaDoTempo, MetasDoAluno } from '../coach/components/Acompanhamento';
@@ -29,6 +30,7 @@ export default function MeuAcompanhamento() {
       <h1 className="font-heading text-xl font-bold text-foreground-950">Meu acompanhamento</h1>
       <p className="-mt-2 text-sm text-foreground-500">Com {coach.nome}</p>
       <MetasDoAluno com={coach.uid} />
+      <Duvidas com={coach.uid} nome={coach.nome.split(' ')[0]} />
       {versoes.length > 0 && (
         <Card padding="p-4">
           <h2 className="mb-2 font-heading text-base font-semibold text-foreground-950"><i className="ri-history-line mr-1 text-primary-500"></i>O que mudou na sua ficha</h2>

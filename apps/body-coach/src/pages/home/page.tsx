@@ -1,3 +1,4 @@
+import { Momento, NotaDoMes, PrimeiraSemana } from './components/Momento';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { andamentoRecente, lerAndamento } from '@/lib/treinoAndamento';
@@ -104,6 +105,7 @@ export default function Home() {
         </ol>
       </section>
 
+      <Momento />
       <TodayCard treinouHoje={semana.some((d) => d.hoje && d.feito)} />
 
       <div className="grid grid-cols-3 gap-2" data-testid="atalhos-hoje">
@@ -140,10 +142,12 @@ export default function Home() {
             <i className="ri-arrow-right-s-line text-xl text-primary-700"></i>
           </Link>
         )}
+        <NotaDoMes />
         <AvisoAnamnese />
         <ProximaReavaliacao />
         <CheckinSemana />
         <ChegouAcademia treinouHoje={semana.some((d) => d.hoje && d.feito)} />
+        <PrimeiraSemana />
         <AvisoFotos />
       </div>
       {/* Funções do dia ficam sempre visíveis (regra do dono: nenhuma função some). */}

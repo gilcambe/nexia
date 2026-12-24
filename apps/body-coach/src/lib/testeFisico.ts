@@ -1,12 +1,15 @@
 // Teste físico do mês: 5 testes simples, sem aparelho. Guardado no perfil; dá para editar e apagar.
 
-export interface ItemTeste { id: string; nome: string; unidade: string; como: string; menorMelhor?: boolean; cronometro?: number }
+export interface ItemTeste { id: string; nome: string; unidade: string; como: string; menorMelhor?: boolean; cronometro?: number; so60?: boolean }
 export const ITENS_TESTE: ItemTeste[] = [
   { id: 'flexoes', nome: 'Flexões em 1 minuto', unidade: 'reps', como: 'Peito perto do chão, corpo reto. Pode apoiar os joelhos (faça sempre do mesmo jeito).', cronometro: 60 },
   { id: 'agachamentos', nome: 'Agachamentos em 1 minuto', unidade: 'reps', como: 'Coxa paralela ao chão, sem peso.', cronometro: 60 },
   { id: 'abdominais', nome: 'Abdominais em 1 minuto', unidade: 'reps', como: 'Crunch: ombros saem do chão, mãos no peito.', cronometro: 60 },
   { id: 'prancha', nome: 'Prancha (tempo máximo)', unidade: 's', como: 'Cotovelos no chão, corpo reto. Pare quando o quadril cair.' },
   { id: 'corrida', nome: 'Correr ou caminhar 1 km', unidade: 's', como: 'O mais rápido que conseguir. Opcional.', menorMelhor: true },
+  // Para 60 anos ou mais: força das pernas e equilíbrio, que evitam quedas.
+  { id: 'levantar', nome: 'Levantar da cadeira em 30 segundos', unidade: 'reps', como: 'Braços cruzados no peito, levante e sente. Cadeira encostada na parede.', cronometro: 30, so60: true },
+  { id: 'equilibrio', nome: 'Ficar num pé só', unidade: 's', como: 'Perto da parede para se apoiar. Pare quando encostar o outro pé, no máximo 60 segundos.', so60: true },
 ];
 
 export interface ResultadoTeste { id: string; em: string; valores: Record<string, number> }

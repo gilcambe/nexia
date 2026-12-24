@@ -167,7 +167,7 @@ test('telas: Parcerias no coach, produtos no fim do treino, agenda nos avisos e 
   assert.match(ler('lib/navegadorInterno.ts'), /Instagram/);
   assert.match(ler('lib/navegadorInterno.ts'), /FBAN/);
   // aula e vídeo não mostram "semanas"
-  assert.match(ler('pages/coach/Programas.tsx'), /p\.tipo === 'aula' \|\| p\.tipo === 'video' \? ''/);
+  assert.match(ler('pages/coach/Programas.tsx'), /\['aula', 'video', 'consulta', 'revisao'\]\.includes\(p\.tipo \|\| ''\) \? ''/);
 });
 
 test('perfil do personal para o aluno: foto, bio, cidade, especialidades e loja; sem Pix nem e-mail', async () => {

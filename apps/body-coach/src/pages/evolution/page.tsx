@@ -13,6 +13,7 @@ import RegisterProgress from './components/RegisterProgress';
 import PeriodoEAnalise from './components/PeriodoEAnalise';
 import ResumoEvolucao from './ResumoEvolucao';
 import AbaAvaliacoes from './avaliacao/AbaAvaliacoes';
+import FasesDieta from './components/FasesDieta';
 import GraficosEvolucao from './avaliacao/GraficosEvolucao';
 import AbaFotos from './fotos/AbaFotos';
 import TreinoDietaCorpo from './avaliacao/TreinoDietaCorpo';
@@ -127,6 +128,7 @@ export default function Evolution() {
       {querAvaliar && <AbaAvaliacoes uid={user?.id} perfil={perfil} entries={entries} serie={serie} onMudou={reload} />}
       {aba === 'corpo' && <ResumoEvolucao parte="corpo" uid={user?.id} altura={height} serie={serie} perfil={perfil} volume={volumeSemana} metaGordura={goalBodyFat || null} metaPeso={goalWeight} irPara={irPara} onMudou={reload} />}
       {aba === 'corpo' && !querAvaliar && <AbaAvaliacoes uid={user?.id} perfil={perfil} entries={entries} serie={serie} onMudou={reload} />}
+      {aba === 'corpo' && <FasesDieta serie={serie} />}
       {aba === 'treinos' && <HistoricoTreinos uid={user?.id} />}
       {aba === 'fotos' && <AbaFotos uid={user?.id} entries={entries} serie={serie} onMudou={reload} />}
       {aba === 'graficos' && (

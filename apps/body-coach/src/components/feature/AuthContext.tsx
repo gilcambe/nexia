@@ -23,6 +23,7 @@ import { getUserDoc, setUserDoc } from '@/lib/userData';
 import { dietaDeHoje, type CicloDieta } from '@/lib/cicloDieta';
 import { diaEm, hojeDaDieta, viradaDoPerfil } from '@/lib/diaDieta';
 import { definirPerfilIA } from '@/lib/coachAI';
+import type { Pausa } from '@/lib/pausa';
 import type { PlanoAlimentar } from '@/lib/planoAlimentar';
 import { aplicarMarca } from '@/lib/coach/profissionais';
 import { esquecerPapel } from '@/lib/papelCoach';
@@ -40,6 +41,12 @@ export interface AthleteProfile {
   goal_body_fat_pct: number | null;
   coach_notes: string | null;
   nickname?: string | null;
+  created_at?: string;
+  evento?: { nome: string; data: string } | null; // data importante, com contagem na tela Hoje
+  pausa?: Pausa | null;
+  voltou_em?: string | null; // "já voltei" da pausa: 7 dias de volta leve
+  duvidas?: { id: string; texto: string }[];
+  estoque_sup?: Record<string, string>; // nome do suplemento -> dia em que acaba
   photo_data?: string | null;
   mobility?: string[];
   ajuste_kcal?: number;
