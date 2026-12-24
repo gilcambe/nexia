@@ -7,7 +7,7 @@ import { dicasDo, faltam, lerEstado, proximaDica, registrarRota, rotasUsadas, sa
 
 const hoje = () => new Date().toISOString().slice(0, 10);
 // Telas onde a dica atrapalharia (no meio do treino, escrevendo, nas perguntas iniciais).
-const SEM_DICA = [/^\/workout/, /^\/chat/, /^\/onboarding/, /^\/auth/, /^\/anamnese/, /^\/ferramentas\/(contador|corrida|hyrox|dupla)/];
+const SEM_DICA = [/^\/workout/, /^\/chat/, /^\/onboarding/, /^\/auth/, /^\/anamnese/, /^\/coach\/programas/, /^\/ferramentas\/(contador|corrida|hyrox|dupla)/];
 
 // Pop-up de dica: uma vez por dia, mostra UMA função que a pessoa ainda não usou. Some quando ela já usou.
 export default function DicaDoApp() {
