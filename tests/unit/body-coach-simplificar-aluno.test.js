@@ -66,7 +66,7 @@ test('telas sem rolagem: Progresso e Perfil viram páginas com abas no celular (
   assert.doesNotMatch(p, /'Ver tudo|maxHeight/, 'dono 18/12 (#4647): sem Ver tudo, bloco alto aparece inteiro');
   assert.match(p, /new MutationObserver/, 'refaz quando o conteúdo muda');
   const evo = fs.readFileSync(path.join(__dirname, '../../apps/body-coach/src/pages/evolution/page.tsx'), 'utf8');
-  assert.match(evo, /<Paginas chave=\{aba === 'graficos' \? aba \+ grafico : aba\}>/);
+  assert.match(evo, /<Paginas chave=\{aba === 'graficos' \? aba \+ grafico : querAvaliar \? 'avaliacoes' : aba\}>/);
   const perfil = fs.readFileSync(path.join(__dirname, '../../apps/body-coach/src/pages/profile/page.tsx'), 'utf8');
   assert.match(perfil, /<Paginas chave=\{aba\}>/);
   assert.match(perfil, /grid grid-cols-2 gap-x-3" data-testid="dados-treino"/);

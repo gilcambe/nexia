@@ -26,10 +26,21 @@ self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) =
 function naoGuarda(req, url) {
   return req.method !== 'GET' || url.origin !== self.location.origin || url.pathname.includes('/api/') || url.pathname.includes('/__/');
 }
+// Arquivo compartilhado de outro app (WhatsApp, Arquivos...): guarda e abre a tela que pergunta o que é.
+async function receber(req) {
+  try {
+    const arquivos = (await req.formData()).getAll('arquivos').filter((a) => a && a.size > 0).slice(0, 4);
+    await caches.delete('bc-recebido');
+    const c = await caches.open('bc-recebido');
+    await Promise.all(arquivos.map((a, i) => c.put(`./recebido-${i}`, new Response(a, { headers: { 'content-type': a.type || 'application/octet-stream', 'x-nome': encodeURIComponent(a.name || `arquivo-${i + 1}`) } }))));
+  } catch { /* a tela avisa que nada chegou */ }
+  return Response.redirect(new URL('./receber', self.registration.scope).href, 303);
+}
 const guardavel = (res) => res && res.ok && res.type === 'basic';
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   const url = new URL(req.url);
+  if (req.method === 'POST' && url.origin === self.location.origin && url.pathname === new URL('./receber', self.registration.scope).pathname) { e.respondWith(receber(req)); return; }
   if (naoGuarda(req, url)) return;
   if (req.mode === 'navigate') {
     // Rede primeiro (deploy novo chega na hora). Rede lenta ou sem internet: a casca guardada abre na hora.

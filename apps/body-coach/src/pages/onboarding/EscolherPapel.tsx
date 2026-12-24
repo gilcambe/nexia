@@ -36,7 +36,7 @@ export default function EscolherPapel({ nome, onAluno }: { nome: string; onAluno
       <p className="text-sm text-foreground-500">Escolha uma vez. O app mostra só o que é seu.</p>
       <button data-testid="papel-coach" disabled={salvando} onClick={() => void escolher('coach')} className={opcao}>
         <p className="font-semibold text-foreground-900">Sou personal / coach</p>
-        <p className="text-sm text-foreground-500">Monto treino e dieta para meus alunos.</p>
+        <p className="text-sm text-foreground-500">Sou personal ou nutricionista e acompanho alunos.</p>
       </button>
       <button data-testid="papel-aluno" disabled={salvando} onClick={() => setComCoach(true)} className={opcao}>
         <p className="font-semibold text-foreground-900">Tenho um personal</p>

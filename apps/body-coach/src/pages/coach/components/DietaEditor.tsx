@@ -1,5 +1,5 @@
 import { useRef, useState, type ChangeEvent, type ReactNode } from 'react';
-import type { Macros, PlanoAlimentar, RefeicaoPlano } from '@/lib/planoAlimentar';
+import { planoConfiavel, type Macros, type PlanoAlimentar, type RefeicaoPlano } from '@/lib/planoAlimentar';
 import { confirmar } from '../../../lib/dialogo';
 import { perguntar } from '@/lib/coachAI';
 import { planoDoJson } from '@/lib/dietaDoJson';
@@ -41,7 +41,7 @@ export default function DietaEditor({ nomeAluno, inicial, salvando, onSalvar, on
       if (/\.pdf$/i.test(f.name) || f.type === 'application/pdf') {
         const { lerPlanoPdf } = await import('@/lib/planoAlimentarPdf');
         const p = await lerPlanoPdf(f).catch(() => null);
-        if (p?.refeicoes.length) { setPlano({ refeicoes: p.refeicoes, totais: p.totais, extras: p.extras }); return; }
+        if (planoConfiavel(p)) { setPlano({ refeicoes: p.refeicoes, totais: p.totais, extras: p.extras }); return; }
       }
       const { textoDoArquivo } = await import('@/lib/avaliacao/lerArquivo');
       const texto = (await textoDoArquivo(f, () => undefined)).trim();

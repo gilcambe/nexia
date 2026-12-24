@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useAuth } from '@/components/feature/AuthContext';
 import { useNutrition } from '@/components/feature/NutritionContext';
 import Card from '@/components/base/Card';
 import MacroSummary from './components/MacroSummary';
@@ -23,7 +24,7 @@ import Abas, { useAba } from '@/components/base/Abas';
 const ABAS = [
   { id: 'hoje', label: 'Hoje', icone: 'ri-restaurant-2-line' },
   { id: 'cardapio', label: 'Cardápio', icone: 'ri-book-open-line' },
-  { id: 'ferramentas', label: 'Ideias', icone: 'ri-magic-line' },
+  { id: 'ferramentas', label: 'Ferramentas', icone: 'ri-magic-line' },
 ] as const;
 
 const FERRAMENTAS = [
@@ -68,6 +69,19 @@ function Horarios({ meals, onAdd }: { meals: { id: string; name: string; time: s
   );
 }
 
+// Atalho na primeira aba (24/12/2026: o dono não achou onde importar a dieta). Some quando a pessoa já tem uma.
+function ImportarDieta({ onAbrir }: { onAbrir: () => void }) {
+  const { profile } = useAuth();
+  if (!profile || profile.plano_nutri) return null;
+  return (
+    <button type="button" onClick={onAbrir} data-testid="atalho-importar-dieta" className="flex items-center gap-2 rounded-2xl border border-dashed border-primary-300 px-3 py-2 text-left">
+      <i className="ri-file-upload-line text-lg text-primary-500"></i>
+      <span className="min-w-0 flex-1 text-sm font-semibold text-foreground-900">Já tem dieta? Importe por PDF ou foto</span>
+      <i className="ri-arrow-right-s-line text-lg text-foreground-500"></i>
+    </button>
+  );
+}
+
 export default function Nutrition() {
   const { meals, water, waterGoal, targets, addMeal, removeMeal, addWater, resetWater, loading, error, reload } = useNutrition();
   const [showAdd, setShowAdd] = useState(false);
@@ -92,6 +106,7 @@ export default function Nutrition() {
           <Card padding="p-3">
             <MacroSummary meals={meals} targets={targets} />
           </Card>
+          <ImportarDieta onAbrir={() => setAba('cardapio')} />
           <Favoritas />
           <Card padding="p-3" className="flex flex-1 flex-col">
             <div className="flex items-center justify-between">
@@ -135,7 +150,7 @@ export default function Nutrition() {
         </>
       )}
 
-      {/* Ideias: uma ferramenta por vez, escolhida numa grade de 4 (cabe sem rolar). */}
+      {/* Ferramentas: uma ferramenta por vez, escolhida numa grade de 4 (cabe sem rolar). */}
       {aba === 'ferramentas' && (
         <>
           {/* "O que comer agora" saiu da aba Hoje (tela limpa) e abre aqui primeiro */}

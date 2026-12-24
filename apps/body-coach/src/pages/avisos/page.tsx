@@ -89,12 +89,17 @@ export default function Avisos() {
           {refeicao.ativo && (
             <div className="flex flex-wrap items-center gap-2 pb-1.5 text-xs text-foreground-600">
               {refeicao.horas.map((h, i) => (
-                <input key={i} type="time" step={300} value={h} onChange={(e) => e.target.value && mudar({ ...prefs, refeicao: { ...refeicao, horas: refeicao.horas.map((x, j) => (j === i ? e.target.value : x)) } })} aria-label={`Horário da refeição ${i + 1}`} className={campo} />
+                <label key={i} className="flex items-center gap-1">{refeicao.nomes?.[h] && <span className="max-w-[9rem] truncate">{refeicao.nomes[h]}</span>}
+                  <input type="time" step={300} value={h} onChange={(e) => e.target.value && mudar({ ...prefs, refeicao: { ...refeicao, horas: refeicao.horas.map((x, j) => (j === i ? e.target.value : x)), nomes: { ...refeicao.nomes, [e.target.value]: refeicao.nomes?.[h] ?? '' } } })} aria-label={`Horário da refeição ${i + 1}`} className={campo} />
+                </label>
               ))}
-              {refeicao.horas.length < 4 && <button type="button" onClick={() => mudar({ ...prefs, refeicao: { ...refeicao, horas: [...refeicao.horas, '16:00'] } })} className="rounded-lg border border-background-200 px-2 py-1.5 font-semibold text-primary-700">+ horário</button>}
+              {refeicao.horas.length < 12 && <button type="button" onClick={() => mudar({ ...prefs, refeicao: { ...refeicao, horas: [...refeicao.horas, '16:00'] } })} className="rounded-lg border border-background-200 px-2 py-1.5 font-semibold text-primary-700">+ horário</button>}
               {refeicao.horas.length > 1 && <button type="button" onClick={() => mudar({ ...prefs, refeicao: { ...refeicao, horas: refeicao.horas.slice(0, -1) } })} className="rounded-lg border border-background-200 px-2 py-1.5 text-foreground-600">− horário</button>}
             </div>
           )}
+        </div>
+        <div className="border-t border-background-200">
+          <Chave on={prefs.aulas !== false} onChange={(v) => mudar({ ...prefs, aulas: v })} rotulo="Aulas marcadas" detalhe="1 hora antes, para o coach e o aluno" />
         </div>
         <div className="border-t border-background-200">
           <Chave on={!!prefs.auto} onChange={(v) => mudar({ ...prefs, auto: v })} rotulo="Ajustar horários sozinho" detalhe="Usa a hora em que você costuma treinar e comer" />

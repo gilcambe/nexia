@@ -68,7 +68,8 @@ export const corCss = (cor: Cor, passo = 500) => {
 };
 
 const CHAVE = 'bc_marca';
-export interface Busca { cidade?: string; especialidades?: string[]; buscavel?: boolean; atendeOnline?: boolean }
+export type Profissao = 'personal' | 'nutricionista' | 'ambos';
+export interface Busca { cidade?: string; especialidades?: string[]; buscavel?: boolean; atendeOnline?: boolean; profissao?: Profissao; crn?: string }
 export interface Depoimento { nome: string; texto: string }
 export interface Vitrine { depoimentos?: Depoimento[]; mensalidade?: number | null }
 export const salvarMarca = (m: Marca & { bio?: string; whats?: string; site?: string } & Busca & Vitrine) => chatApi<{ marca: Marca | null; codigo?: string; site?: string }>({ acao: 'marca_salvar', ...m });
