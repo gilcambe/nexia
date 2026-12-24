@@ -12,7 +12,7 @@ import CameraGuia from './CameraGuia';
 import Silhueta from './Silhueta';
 import Postura from './Postura';
 import AjustarFoto from './AjustarFoto';
-import MontagemFotos from './MontagemFotos';
+import MontagemFotos, { temVariasFotos } from './MontagemFotos';
 
 const fmt = (n: number | undefined, u: string) => (n == null ? null : `${n.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} ${u}`);
 
@@ -49,10 +49,14 @@ export default function AbaFotos({
     }
   };
 
-  const daGaleria = (e: ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0];
+  // Várias fotos, ou uma montagem com várias poses, vão para a tela que separa e descobre os ângulos.
+  const [varias, setVarias] = useState<File[] | null>(null);
+  const daGaleria = async (e: ChangeEvent<HTMLInputElement>) => {
+    const l = Array.from(e.target.files ?? []);
     e.target.value = '';
-    if (f) setAjustar({ pose: poseGaleria.current, arquivo: f });
+    if (!l.length) return;
+    if (l.length > 1 || (await temVariasFotos(l[0]))) setVarias(l);
+    else setAjustar({ pose: poseGaleria.current, arquivo: l[0] });
   };
 
   const salvar = async () => {
@@ -157,8 +161,8 @@ export default function AbaFotos({
             </div>
           ))}
         </div>
-        <input ref={galeria} type="file" accept="image/*" className="hidden" onChange={daGaleria} data-testid="galeria-pose" />
-        <MontagemFotos uid={uid} entries={entries} onSalvo={(m) => { setMsg(m); onMudou(); }} />
+        <input ref={galeria} type="file" accept="image/*" multiple className="hidden" onChange={(e) => void daGaleria(e)} data-testid="galeria-pose" />
+        <MontagemFotos uid={uid} entries={entries} data={data} arquivos={varias} onSalvo={(m) => { setMsg(m); onMudou(); }} />
         {ajustar && (
           <AjustarFoto
             arquivo={ajustar.arquivo}

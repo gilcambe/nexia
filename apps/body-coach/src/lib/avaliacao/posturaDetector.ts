@@ -6,23 +6,26 @@ const VERSAO = '0.10.14';
 const WASM = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VERSAO}/wasm`;
 const MODELO = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
 
-type Detector = { detect: (img: HTMLImageElement) => { landmarks: Ponto[][] } };
-let carregando: Promise<Detector> | null = null;
+type Detector = { detect: (img: HTMLImageElement | HTMLCanvasElement) => { landmarks: Ponto[][] } };
+const carregando = new Map<number, Promise<Detector>>();
 
-function detector(): Promise<Detector> {
-  carregando ??= (async () => {
+function detector(pessoas = 1): Promise<Detector> {
+  const pronto = carregando.get(pessoas);
+  if (pronto) return pronto;
+  const novo = (async () => {
     const { FilesetResolver, PoseLandmarker } = await import('@mediapipe/tasks-vision');
     const arquivos = await FilesetResolver.forVisionTasks(WASM);
     return (await PoseLandmarker.createFromOptions(arquivos, {
       baseOptions: { modelAssetPath: MODELO, delegate: 'CPU' },
       runningMode: 'IMAGE',
-      numPoses: 1,
+      numPoses: pessoas,
     })) as unknown as Detector;
   })().catch((e) => {
-    carregando = null;
+    carregando.delete(pessoas);
     throw e;
   });
-  return carregando;
+  carregando.set(pessoas, novo);
+  return novo;
 }
 
 function imagem(src: string): Promise<HTMLImageElement> {
@@ -32,6 +35,11 @@ function imagem(src: string): Promise<HTMLImageElement> {
     img.onerror = () => erro(new Error('Não consegui abrir a foto.'));
     img.src = src;
   });
+}
+
+/** Pontos de cada pessoa da imagem (até 6), para separar montagens e descobrir o ângulo. */
+export async function pessoasDaImagem(tela: HTMLCanvasElement): Promise<Ponto[][]> {
+  return (await detector(6)).detect(tela).landmarks ?? [];
 }
 
 export async function pontosDaFoto(src: string): Promise<{ pontos: Ponto[] | null; largura: number; altura: number }> {
