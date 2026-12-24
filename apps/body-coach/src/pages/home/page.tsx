@@ -7,6 +7,7 @@ import { useNutrition } from '@/components/feature/NutritionContext';
 import DailyCheckIn from './components/DailyCheckIn';
 import TodayCard from './components/TodayCard';
 import MeuPersonal from './components/MeuPersonal';
+import VitrineProgramas from '@/components/feature/VitrineProgramas';
 import HabitosHoje from './components/HabitosHoje';
 import CheckinSemana from './components/CheckinSemana';
 import TermoAceite from './components/TermoAceite';
@@ -148,6 +149,7 @@ export default function Home() {
       {/* Funções do dia ficam sempre visíveis (regra do dono: nenhuma função some). */}
       <HabitosHoje />
       <MeuPersonal />
+      <VitrineProgramas compacto />
       <AgenteDia />
 
       {/* Atalhos discretos para o que saiu da tela (nada some). */}

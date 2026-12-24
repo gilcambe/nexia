@@ -19,6 +19,7 @@ const { acoesPush, avisarConversa } = require('./body-coach/push');
 const { negocio, lojaVer, entregarCompra } = require('./body-coach/negocio');
 const { acoesVendas } = require('./body-coach/vendasExternas');
 const { kernexVenda } = require('./body-coach/kernexVenda');
+const { vitrine } = require('./body-coach/divulgarProgramas');
 const { personal, acharCoach } = require('./body-coach/personal');
 const { meusExercicios } = require('./body-coach/meusExercicios');
 const videoBusca = require('./body-coach/videoBusca');
@@ -393,6 +394,8 @@ async function executar(body, uid, db, ctx = {}) {
   { const rp = await personal(body, uid, db, eu); if (rp) return rp; }
   // Programas prontos KERNEX: o dono libera a venda e muda preço e comissão.
   { const rk = await kernexVenda(body, uid, db, ehDonoDoApp(ctx)); if (rk) return rk; }
+  // Programas à venda para quem treina sozinho (ou só os do próprio coach).
+  { const rv = await vitrine(body, uid, db, eu); if (rv) return rv; }
   // Venda pela Hotmart/Kiwify: o coach liga e vê as vendas; o comprador resgata pelo e-mail confirmado.
   if (['vendas_config_ver', 'vendas_config_salvar', 'vendas_resgatar'].includes(acao)) return acoesVendas(body, uid, db, eu, ctx, fazerGravarPrescricao, entregarCompra);
   // Comprar um programa na loja de um coach: quem compra pode ainda não ter escolhido aluno/coach.
