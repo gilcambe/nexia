@@ -1,4 +1,0 @@
-Movimentos (.mp4): captados de videos do Mixkit (https://mixkit.co), licenca "Mixkit Stock Video Free License"
-(uso comercial, edicao e distribuicao permitidos, sem exigir credito), transformados em arte por este projeto.
-Numeros: 725, 727, 731, 733, 32792, 32799, 40234, 40260, 50959, 52084, 52086, 52099, 52106, 52110, 100527, 100530, 100532, 100550, 100555.
-Personagens e cenarios (.webp): gerados com FLUX.1-schnell (Apache-2.0). Personagens ficticios.

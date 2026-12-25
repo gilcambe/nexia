@@ -1,14 +1,16 @@
-// Movimentos do avatar (25/12/2026): captados de pessoas reais, em public/avatar/{sexo}-{movimento}.mp4 (ver pintor.ts).
+// Movimentos do atleta 3D (26/12/2026). `clipe` = movimento gravado (public/avatar3d/mov-*.glb); sem clipe, é calculado em poses.ts.
 export type SexoAvatar = 'm' | 'f';
-export type Movimento = 'caminhada' | 'corrida' | 'rua' | 'bike' | 'remo' | 'corda' | 'kettlebell' | 'boxe' | 'agachamento' | 'afundo' | 'flexao' | 'rosca' | 'desenvolvimento' | 'parado' | 'vitoria';
-// real = quanto do lugar filmado aparece no fundo (para não sumir com o aparelho). met = gasto médio em ritmo moderado (Compêndio de Atividades Físicas); só os de cardio têm.
-export const MOVIMENTOS: { id: Movimento; nome: string; so?: SexoAvatar; met?: number; real?: number }[] = [
-  { id: 'corrida', nome: 'Corrida na esteira', met: 9 }, { id: 'caminhada', nome: 'Caminhada', met: 3.8 }, { id: 'rua', nome: 'Corrida na rua', met: 9 },
-  { id: 'bike', nome: 'Bicicleta', met: 6.8 }, { id: 'remo', nome: 'Remo', so: 'm', met: 7, real: 0.8 }, { id: 'corda', nome: 'Pular corda', met: 11, real: 0.35 }, { id: 'boxe', nome: 'Boxe', so: 'f', met: 7.8 },
-  { id: 'kettlebell', nome: 'Kettlebell', met: 9, real: 0.25 },
-  { id: 'agachamento', nome: 'Agachamento', so: 'f' }, { id: 'afundo', nome: 'Afundo', so: 'f' }, { id: 'flexao', nome: 'Flexão', so: 'm' }, { id: 'rosca', nome: 'Rosca com halter', so: 'm', real: 0.4 },
-  { id: 'desenvolvimento', nome: 'Desenvolvimento', so: 'm', real: 0.4 }, { id: 'parado', nome: 'Descanso' }, { id: 'vitoria', nome: 'Meta batida', real: 0.35 },
+export type Aparelho = 'esteira' | 'bike' | 'eliptico' | 'remo' | 'corda' | 'halter' | 'kettlebell';
+export type Movimento = 'corrida' | 'caminhada' | 'rua' | 'bike' | 'remo' | 'corda' | 'eliptico' | 'polichinelo' | 'burpee' | 'boxe' | 'kettlebell' | 'agachamento' | 'afundo' | 'flexao' | 'rosca' | 'desenvolvimento' | 'danca' | 'parado' | 'cansado' | 'vitoria';
+// ciclo = segundos de uma repetição (só dos calculados). met = gasto médio em ritmo moderado (Compêndio de Atividades Físicas); só os de cardio têm.
+export interface InfoMovimento { id: Movimento; nome: string; clipe?: string; ciclo?: number; aparelho?: Aparelho; met?: number; baixo?: boolean; lado?: number }
+export const MOVIMENTOS: InfoMovimento[] = [
+  { id: 'corrida', nome: 'Corrida na esteira', clipe: 'corrida', aparelho: 'esteira', met: 9, lado: 0.95 }, { id: 'caminhada', nome: 'Caminhada', clipe: 'caminhada', aparelho: 'esteira', met: 3.8, lado: 0.95 }, { id: 'rua', nome: 'Corrida na rua', clipe: 'rua', met: 9, lado: 0.7 },
+  { id: 'bike', nome: 'Bicicleta', ciclo: 0.8, aparelho: 'bike', met: 6.8, lado: 1.15 }, { id: 'remo', nome: 'Remo', ciclo: 2.3, aparelho: 'remo', met: 7, lado: 1.2 }, { id: 'corda', nome: 'Pular corda', ciclo: 0.5, aparelho: 'corda', met: 11, lado: 0.35 }, { id: 'eliptico', nome: 'Elíptico', ciclo: 1.1, aparelho: 'eliptico', met: 5, lado: 1.0 },
+  { id: 'polichinelo', nome: 'Polichinelo', clipe: 'polichinelo', met: 7.7, lado: 0.3 }, { id: 'burpee', nome: 'Burpee', clipe: 'burpee', met: 8, lado: 1.0 }, { id: 'boxe', nome: 'Boxe', clipe: 'boxe', met: 7.8, lado: 0.5 }, { id: 'kettlebell', nome: 'Kettlebell', ciclo: 1.7, aparelho: 'kettlebell', met: 9, lado: 1.0 }, { id: 'danca', nome: 'Dança', clipe: 'danca', met: 6, lado: 0.3 },
+  { id: 'agachamento', nome: 'Agachamento', ciclo: 2.8, aparelho: 'kettlebell', lado: 0.8 }, { id: 'afundo', nome: 'Afundo', ciclo: 2.8, aparelho: 'halter', lado: 1.0 }, { id: 'flexao', nome: 'Flexão', clipe: 'flexao', baixo: true, lado: 1.0 }, { id: 'rosca', nome: 'Rosca com halter', ciclo: 2.6, aparelho: 'halter', lado: 0.5 }, { id: 'desenvolvimento', nome: 'Desenvolvimento', ciclo: 2.8, aparelho: 'halter', lado: 0.4 },
+  { id: 'parado', nome: 'Parado', clipe: 'parado', lado: 0.35 }, { id: 'cansado', nome: 'Descanso', clipe: 'cansado', lado: 0.5 }, { id: 'vitoria', nome: 'Meta batida', clipe: 'vitoria', lado: 0.3 },
 ];
-/** Nome do arquivo: o do sexo da pessoa; quando só existe um vídeo do exercício, usa esse. */
-export function clipe(m: Movimento, sexo: SexoAvatar): string { return `${MOVIMENTOS.find((x) => x.id === m)?.so ?? sexo}-${m}`; }
-export const CARDIOS = (sexo: SexoAvatar) => MOVIMENTOS.filter((m) => m.met && (!m.so || m.so === sexo));
+export const infoDe = (m: Movimento) => MOVIMENTOS.find((x) => x.id === m)!;
+export const CARDIOS = MOVIMENTOS.filter((m) => m.met);
+export const FORCA = MOVIMENTOS.filter((m) => ['agachamento', 'afundo', 'flexao', 'rosca', 'desenvolvimento'].includes(m.id));

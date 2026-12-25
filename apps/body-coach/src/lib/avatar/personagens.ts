@@ -1,27 +1,19 @@
-// Personagens do Body Coach (25/12/2026): arte original no clima de jogo dos anos 80. Cada um tem roupa, cabelo, pele, cenário e jeito de falar.
+// O personagem da pessoa: atleta 3D (Microsoft Rocketbox, MIT), o lugar onde treina, nome, frase e barras que só sobem treinando.
 import type { TreinoFeito } from '@/lib/ferramentas/conquistas';
 import type { SessaoCardio } from '@/lib/ferramentas/cardio';
-import type { Pele } from '@/lib/avaliacao/avatar';
 import type { SexoAvatar } from './movimentos';
-export type Cena = 'orla' | 'noite';
-// Só entra na lista quem já tem a arte pronta em public/avatar.
-export const COM_ARTE = ['m-1', 'f-1'];
-export const CENAS: { id: Cena; nome: string }[] = [{ id: 'orla', nome: 'Pôr do sol' }, { id: 'noite', nome: 'Noite neon' }];
-export interface Heroi { id: string; nome: string; sexo: SexoAvatar; pele: Pele; roupa: string; cabelo: string; cena: Cena; lema: string; frases: string[] }
-const TODOS: Heroi[] = [
-  { id: 'm-1', nome: 'Leão', sexo: 'm', pele: 'media', roupa: '#c01238', cabelo: '#2a1a16', cena: 'orla', lema: 'Sempre em frente.', frases: ['Bora, que a rua é nossa!', 'Respira e segue. Você manda aqui.', 'Quem para agora não vê o pôr do sol.', 'Isso! Mais um quarteirão.'] },
-  { id: 'm-2', nome: 'Duda Onda', sexo: 'm', pele: 'negra', roupa: '#0fb5ae', cabelo: '#17110f', cena: 'orla', lema: 'Calma, mas sem parar.', frases: ['Sente o ritmo, sem pressa.', 'Tá bonito de ver, hein!', 'Solta o ombro e continua.', 'A maré tá a seu favor.'] },
-  { id: 'm-3', nome: 'Theo Neon', sexo: 'm', pele: 'clara', roupa: '#ff3f8e', cabelo: '#d9a441', cena: 'noite', lema: 'Aumenta o som.', frases: ['Aumenta o som e vai!', 'Hoje a noite é sua.', 'Mais um refrão, sem parar.', 'Você tá voando!'] },
-  { id: 'f-1', nome: 'Mel Furacão', sexo: 'f', pele: 'media', roupa: '#ff1f8f', cabelo: '#1d1214', cena: 'orla', lema: 'Ninguém me segura.', frases: ['Vem comigo, sem desculpa!', 'Olha a postura. Linda!', 'Falta pouco, não larga agora.', 'Ninguém segura a gente!'] },
-  { id: 'f-2', nome: 'Nina Trovão', sexo: 'f', pele: 'negra', roupa: '#12b8b0', cabelo: '#1a1110', cena: 'orla', lema: 'Força com alegria.', frases: ['Sorriso no rosto e força na perna!', 'Você é mais forte do que ontem.', 'Respira fundo. Isso!', 'Vai que é sua!'] },
-  { id: 'f-3', nome: 'Rubi Volt', sexo: 'f', pele: 'clara', roupa: '#8b3ff0', cabelo: '#b8431f', cena: 'noite', lema: 'Foco total.', frases: ['Foco. Só mais um pouco.', 'Cada segundo conta.', 'Bateu o cansaço? Bate de volta.', 'Energia lá em cima!'] },
+export type Cena = 'academia' | 'estadio' | 'praia' | 'cidade';
+export const CENAS: { id: Cena; nome: string }[] = [{ id: 'academia', nome: 'Academia' }, { id: 'estadio', nome: 'Estádio' }, { id: 'praia', nome: 'Praia' }, { id: 'cidade', nome: 'Cidade' }];
+export interface Heroi { id: string; nome: string; sexo: SexoAvatar; lema: string; frases: string[] }
+export const HEROIS: Heroi[] = [
+  { id: 'm-1', nome: 'Leo', sexo: 'm', lema: 'Sempre em frente.', frases: ['Bora, vamos juntos!', 'Respira e segue. Você manda aqui.', 'Olha a postura. Isso!', 'Falta pouco, não larga agora.'] },
+  { id: 'f-1', nome: 'Mel', sexo: 'f', lema: 'Ninguém me segura.', frases: ['Vem comigo, sem desculpa!', 'Olha a postura. Linda!', 'Falta pouco, não larga agora.', 'Ninguém segura a gente!'] },
 ];
-export const HEROIS = TODOS.filter((h) => COM_ARTE.includes(h.id));
-export interface Personagem { base: string; nome?: string; lema?: string; pele?: Pele; cena?: Cena; foto?: string }
-export interface PersonagemPronto extends Heroi { foto?: string }
-export function montar(p: Personagem | null, sexo: SexoAvatar, pele?: Pele): PersonagemPronto {
-  const h = HEROIS.find((x) => x.id === p?.base) ?? HEROIS.find((x) => x.sexo === sexo && x.pele === pele) ?? HEROIS.find((x) => x.sexo === sexo)!;
-  return { ...h, nome: p?.nome?.trim() || h.nome, lema: p?.lema?.trim() || h.lema, pele: p?.pele ?? pele ?? h.pele, cena: CENAS.find((c) => c.id === p?.cena)?.id ?? h.cena, foto: p?.foto };
+export interface Personagem { base: string; nome?: string; lema?: string; cena?: string }
+export interface PersonagemPronto extends Heroi { cena: Cena }
+export function montar(p: Personagem | null, sexo: SexoAvatar): PersonagemPronto {
+  const h = HEROIS.find((x) => x.id === p?.base) ?? HEROIS.find((x) => x.sexo === sexo)!;
+  return { ...h, nome: p?.nome?.trim() || h.nome, lema: p?.lema?.trim() || h.lema, cena: CENAS.find((c) => c.id === p?.cena)?.id ?? 'academia' };
 }
 export interface Barra { nome: string; valor: number; como: string }
 /** Barras do personagem, de 0 a 100, só com o que foi registrado nos últimos 28 dias. */
@@ -36,4 +28,3 @@ export function barras(treinos: TreinoFeito[], cardio: SessaoCardio[], refeicoes
   ];
 }
 export const nivel = (b: Barra[]) => Math.max(1, Math.round(b.reduce((a, x) => a + x.valor, 0) / b.length));
-export const PEDIDO_IA = (s: SexoAvatar) => `Transforme a minha foto em uma arte de capa de videogame no clima de Miami dos anos 80: pintura digital realista com contorno forte, luz dourada de pôr do sol, palmeiras, prédios e céu laranja e roxo. Mantenha o meu rosto e o meu corpo iguais. Roupa de treino${s === 'f' ? ' feminina' : ''}. Sem armas, sem logotipos e sem texto. Formato vertical, da cintura para cima.`;

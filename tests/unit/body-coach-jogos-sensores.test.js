@@ -37,15 +37,21 @@ test('ferramentas: cada uma está em um tópico só', async () => {
   const { TOPICOS } = await carregar('ferramentas/topicos.ts'); const l = TOPICOS.flatMap((t) => t.itens); assert.equal(new Set(l).size, l.length);
   const pg = fs.readFileSync(path.join(SRC, 'pages/ferramentas/page.tsx'), 'utf8'); const ids = [...pg.matchAll(/\{ id: '([\w-]+)', grupo:/g)].map((m) => m[1]); assert.deepEqual(ids.filter((i) => !l.includes(i)), []); assert.deepEqual(l.filter((i) => !ids.includes(i)), []);
 });
-test('avatar: todo movimento tem arquivo leve para homem e mulher', async () => {
-  const { MOVIMENTOS, clipe, CARDIOS } = await carregar('avatar/movimentos.ts'); const pasta = path.join(SRC, '../public/avatar');
-  for (const m of MOVIMENTOS) for (const s of ['m', 'f']) assert.ok(fs.existsSync(path.join(pasta, `${clipe(m.id, s)}.mp4`)), `${s} ${m.id}`);
-  for (const f of fs.readdirSync(pasta)) assert.ok(fs.statSync(path.join(pasta, f)).size < 800 * 1024, f); assert.ok(CARDIOS('f').length >= 6 && CARDIOS('m').length >= 6);
+const PASTA3D = path.join(SRC, '../public/avatar3d');
+test('atleta 3D: todo movimento tem arquivo ou é calculado, e tudo vai para o ar', async () => {
+  const { MOVIMENTOS, CARDIOS } = await carregar('avatar/movimentos.ts'); const { DEFAULT_EXTENSIONS } = require('../../lib/safe-path');
+  for (const m of MOVIMENTOS) assert.ok(m.clipe ? fs.existsSync(path.join(PASTA3D, `mov-${m.clipe}.glb`)) : m.ciclo > 0, m.id); assert.ok(CARDIOS.length >= 10); assert.equal(new Set(MOVIMENTOS.map((m) => m.id)).size, MOVIMENTOS.length);
+  for (const f of ['m.glb', 'f.glb', 'mov-base.glb', 'foto-m.webp', 'foto-f.webp', 'LICENCA.txt']) assert.ok(fs.existsSync(path.join(PASTA3D, f)), f);
+  for (const f of fs.readdirSync(PASTA3D)) { assert.ok(DEFAULT_EXTENSIONS.has(path.extname(f)), `${f} não vai para o ar`); assert.ok(fs.statSync(path.join(PASTA3D, f)).size < 3.6e6, f); }
 });
-test('personagem: arte existe e as barras só contam o que foi registrado em 4 semanas', async () => {
-  const { HEROIS, CENAS, montar, barras, nivel } = await carregar('avatar/personagens.ts'); const pasta = path.join(SRC, '../public/avatar');
-  for (const x of [...HEROIS.map((h) => h.id), ...CENAS.map((c) => `cena-${c.id}`)]) assert.ok(fs.existsSync(path.join(pasta, `${x}.webp`)), x);
-  assert.equal(montar(null, 'f').sexo, 'f'); assert.equal(montar({ base: 'm-1', nome: ' Zé ', pele: 'negra' }, 'f').nome, 'Zé'); assert.equal(montar({ base: 'nao-existe' }, 'm').sexo, 'm');
+test('atleta 3D: exercício calculado fecha a volta sem tranco e nunca atravessa o chão', async () => {
+  const { MOVIMENTOS } = await carregar('avatar/movimentos.ts'); const { poseDe } = await carregar('avatar/poses.ts'); const num = (o) => (typeof o === 'number' ? [o] : o && typeof o === 'object' ? Object.values(o).flatMap(num) : []);
+  for (const m of MOVIMENTOS.filter((x) => !x.clipe)) { let ant = poseDe(m.id, 0.999, 0.95, 0.09, 0.95); for (let k = 0; k < 1000; k += 1) { const p = poseDe(m.id, k / 1000, 0.95, 0.09, 0.95); assert.ok(num(p).every(Number.isFinite), m.id); for (const x of p.pes) assert.ok(x.p[1] > 0.05, `${m.id} pé`); [p.quadril, ...p.maos, ...p.pes.map((x) => x.p)].forEach((v, i) => { const a = [ant.quadril, ...ant.maos, ...ant.pes.map((x) => x.p)][i]; assert.ok(Math.hypot(v[0] - a[0], v[1] - a[1], v[2] - a[2]) < 0.01, `${m.id} pulo em ${k}`); }); ant = p; } }
+});
+test('personagem: cenário existe e as barras só contam o que foi registrado em 4 semanas', async () => {
+  const { HEROIS, CENAS, montar, barras, nivel } = await carregar('avatar/personagens.ts'); assert.equal(HEROIS.length, 2);
+  for (const c of CENAS) assert.ok(fs.existsSync(path.join(PASTA3D, `cena-${c.id}.webp`)), c.id);
+  assert.equal(montar(null, 'f').sexo, 'f'); assert.equal(montar({ base: 'm-1', nome: ' Zé ' }, 'f').nome, 'Zé'); assert.equal(montar({ base: 'nao-existe', cena: 'orla' }, 'm').cena, 'academia');
   const agora = Date.parse('2026-12-25T12:00:00Z'); const zero = barras([], [], [], 70, 4, agora); assert.ok(zero.every((b) => b.valor === 0)); assert.equal(nivel(zero), 1);
   const b = barras([{ done_at: '2026-12-20T10:00:00Z', volume_kg: 17500, cardio: [{ minutos: 300 }] }, { done_at: '2026-10-01T10:00:00Z', volume_kg: 99999 }], [], [], 70, 4, agora);
   assert.deepEqual(b.map((x) => x.valor), [6, 50, 50, 0, 25]);
