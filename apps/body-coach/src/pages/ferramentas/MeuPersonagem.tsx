@@ -25,7 +25,7 @@ export function useBarras() {
 export default function MeuPersonagem() {
   const { personagem: p, escolha, salvar } = usePersonagem(); const b = useBarras(); const [msg, setMsg] = useState(''); const [mov, setMov] = useState<Movimento | null>(null); const [nome, setNome] = useState(''); const [lema, setLema] = useState(''); const arq = useRef<HTMLInputElement>(null);
   useEffect(() => { setNome(p.nome); setLema(p.lema); }, [p.nome, p.lema]);
-  const muda = async (x: Partial<Personagem>) => { try { await salvar({ ...(escolha ?? {}), base: p.id, ...x }); setMsg(''); } catch { setMsg('Sem internet agora. A escolha vale neste celular e você pode salvar de novo depois.'); } };
+  const muda = async (x: Partial<Personagem>) => { setMsg(''); try { await salvar({ ...(escolha ?? {}), base: p.id, ...x }); } catch { setMsg('Sem internet agora. A escolha vale neste celular e você pode salvar de novo depois.'); } };
   const foto = async (f?: File) => { if (!f) return; try { await muda({ foto: await compressImageToDataUrl(f, 1000) }); setMsg('Pronto, essa é a sua capa.'); } catch { setMsg('Não consegui abrir essa imagem. Tente uma foto em JPG ou PNG.'); } };
   const pedido = async () => { try { await navigator.clipboard.writeText(PEDIDO_IA(p.sexo)); setMsg('Pedido copiado. Cole no ChatGPT ou no Gemini junto com a sua foto e depois envie a imagem aqui.'); } catch { setMsg(PEDIDO_IA(p.sexo)); } };
   const chip = (on: boolean) => `shrink-0 rounded-full px-3 py-2 text-sm font-semibold ${on ? 'bg-primary-500 text-white' : 'bg-background-100 text-foreground-800'}`;
