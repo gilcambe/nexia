@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { compressImageToDataUrl } from '@/lib/userData';
-import { MAX_FOTO_BYTES, POSES, salvarAvaliacao, type Fotos, type Pose } from '@/lib/avaliacao/dados';
-import { anguloDe, separarPessoas } from '@/lib/anguloFoto';
-import { dividir, separarFotos, type Caixa } from '@/lib/separarFotos';
+import { MAX_FOTO_BYTES, POSES, salvarAvaliacao, tirarFoto, type Fotos, type Pose } from '@/lib/avaliacao/dados';
+import { anguloDe } from '@/lib/anguloFoto';
+import { dividir, type Caixa } from '@/lib/separarFotos';
+import { fotosDaImagem } from '@/lib/avaliacao/separarMontagem';
 import type { ProgressEntry } from '@/hooks/useProgressData';
 
 interface Parte { id: number; img: HTMLImageElement; caixa: Caixa; url: string; pose: Pose; data: string }
@@ -18,24 +19,20 @@ async function abrirImagem(f: Blob): Promise<HTMLImageElement> {
   const url = URL.createObjectURL(f);
   try { const i = new Image(); i.src = url; await i.decode(); return i; } finally { URL.revokeObjectURL(url); }
 }
-/** Fotos que existem dentro da imagem, pelas divisórias e emendas. */
-function caixasDaImagem(i: HTMLImageElement): Caixa[] {
-  const tudo = { x: 0, y: 0, w: i.naturalWidth, h: i.naturalHeight };
-  const k = recorte(i, tudo, Math.max(640, (640 * tudo.h) / tudo.w)); const esc = k.width / tudo.w;
-  const l = separarFotos(k.getContext('2d')!.getImageData(0, 0, k.width, k.height));
-  return l.length ? l.map((c) => ({ x: Math.round(c.x / esc), y: Math.round(c.y / esc), w: Math.round(c.w / esc), h: Math.round(c.h / esc) })) : [tudo];
-}
-
-export const temVariasFotos = async (f: File): Promise<boolean> => { try { return caixasDaImagem(await abrirImagem(f)).length > 1; } catch { return false; } };
+// A mesma imagem não é analisada duas vezes (ao escolher e ao abrir).
+const analisadas = new WeakMap<Blob, Promise<{ img: HTMLImageElement; caixas: Caixa[]; conferido: boolean }>>();
+const analisar = (f: Blob) => { let r = analisadas.get(f); if (!r) { r = abrirImagem(f).then(async (img) => { const l = await fotosDaImagem(img); if (!l.conferido) analisadas.delete(f); return { img, ...l }; }); analisadas.set(f, r); } return r; };
+/** null = não deu para conferir agora (detector sem internet): quem chama não pode dar a foto como boa. */
+export const temVariasFotos = async (f: Blob): Promise<boolean | null> => { try { const r = await analisar(f); return r.caixas.length > 1 || (r.conferido ? false : null); } catch { return null; } };
 
 // Várias fotos de uma vez, soltas ou em montagem: o app separa, descobre o ângulo e a pessoa só confere o dia.
-export default function MontagemFotos({ uid, entries, data, arquivos, onSalvo }: { uid: string | undefined; entries: ProgressEntry[]; data: string; arquivos: File[] | null; onSalvo: (msg: string) => void }) {
+export default function MontagemFotos({ uid, entries, data, arquivos, tirar = null, onSalvo }: { uid: string | undefined; entries: ProgressEntry[]; data: string; arquivos: Blob[] | null; tirar?: { id: number; pose: Pose } | null; onSalvo: (msg: string) => void }) {
   const ref = useRef<HTMLInputElement>(null);
   const [partes, setPartes] = useState<Parte[]>([]);
   const [erro, setErro] = useState('');
   const [ocupado, setOcupado] = useState('');
 
-  const abrir = async (lista: File[]) => {
+  const abrir = async (lista: Blob[]) => {
     if (!lista.length) return;
     setErro(''); setOcupado('Abrindo as fotos...');
     const novas: Parte[] = []; let falhas = 0; let detector: typeof import('@/lib/avaliacao/posturaDetector') | null = null;
@@ -43,13 +40,8 @@ export default function MontagemFotos({ uid, entries, data, arquivos, onSalvo }:
     for (const [n, f] of lista.slice(0, 24).entries()) {
       setOcupado(lista.length > 1 ? `Separando as fotos (${n + 1} de ${lista.length})...` : 'Separando as fotos...');
       try {
-        const img = await abrirImagem(f);
-        let caixas = caixasDaImagem(img);
+        const { img, caixas } = await analisar(f);
         const pessoas = async (c: Caixa) => { if (!detector) return []; try { return await detector.pessoasDaImagem(recorte(img, c, 900)); } catch { detector = null; return []; } };
-        // Fotos coladas sem divisória: separa pelas pessoas.
-        const cortadas: Caixa[] = [];
-        for (const c of caixas) cortadas.push(...(c.w / c.h > 0.75 ? separarPessoas(await pessoas(c), c) : [c]));
-        caixas = cortadas.slice(0, 24);
         const k4 = caixas.length > 1 && caixas.length % 4 === 0 ? caixas.length / 4 : 0;
         for (const [i, caixa] of caixas.entries()) {
           const pose = anguloDe((await pessoas(caixa))[0], caixa.w, caixa.h) ?? (k4 ? POSES[Math.floor(i / k4)].id : 'frente');
@@ -82,8 +74,11 @@ export default function MontagemFotos({ uid, entries, data, arquivos, onSalvo }:
     setOcupado('Salvando...');
     try {
       const dias = [...new Set(partes.map((p) => p.data))];
+      // Veio de uma montagem já salva: a foto junta sai do lugar dela (as outras fotos e medidas do dia ficam).
+      const velha = tirar ? entries.find((e) => e.id === tirar.id) : undefined;
+      const diaVelho = velha?.taken_at.slice(0, 10);
       for (const [n, dia] of dias.entries()) {
-        const fotos: Fotos = {};
+        const fotos: Fotos = tirar && dia === diaVelho ? { [tirar.pose]: null } : {};
         for (const p of partes.filter((x) => x.data === dia)) {
           const blob = await new Promise<Blob>((ok, no) => recorte(p.img, p.caixa, 2000).toBlob((b) => (b ? ok(b) : no(new Error('foto'))), 'image/jpeg', 0.92));
           fotos[p.pose] = await compressImageToDataUrl(blob, 900, MAX_FOTO_BYTES);
@@ -91,6 +86,7 @@ export default function MontagemFotos({ uid, entries, data, arquivos, onSalvo }:
         const existe = entries.some((e) => e.taken_at.slice(0, 10) === dia);
         await salvarAvaliacao(uid, { data: dia, valores: {}, fonte: 'Fotos' }, { fotos, existentes: entries, ...(existe ? {} : { id: Date.now() + n }) });
       }
+      if (tirar && velha && diaVelho && !dias.includes(diaVelho)) await tirarFoto(uid, velha, tirar.pose, entries);
       onSalvo(partes.length === 1 ? 'Foto salva.' : `${partes.length} fotos salvas em ${dias.length} data${dias.length > 1 ? 's' : ''}.`); setPartes([]);
     } catch { setErro('Não consegui salvar as fotos agora. Tente de novo.'); } finally { setOcupado(''); }
   };

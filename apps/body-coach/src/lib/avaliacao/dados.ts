@@ -136,6 +136,13 @@ export async function salvarAvaliacao(
   return id;
 }
 
+/** Apaga uma foto. Se a data não tiver mais nada (outra foto ou medida), a data sai junto. */
+export async function tirarFoto(uid: string, e: ProgressEntry, pose: Pose, existentes: ProgressEntry[]): Promise<void> {
+  const av = avaliacaoDoRegistro(e); const resto = { ...fotosDoRegistro(e), [pose]: null };
+  if (!Object.values(resto).some(Boolean) && !Object.values(av.valores).some((v) => v != null) && !av.segmental && !av.notas) return apagarAvaliacao(uid, e.id);
+  await salvarAvaliacao(uid, av, { fotos: { [pose]: null }, existentes, id: e.id });
+}
+
 export async function apagarAvaliacao(uid: string, id: number): Promise<void> {
   await deleteUserDoc(uid, 'progress_entries', String(id));
 }

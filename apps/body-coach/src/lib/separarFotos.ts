@@ -44,6 +44,24 @@ function emenda(p: Pixels, c: Caixa, x: number): number {
   }
   return n / c.h;
 }
+/** A linha reta (em pé ou deitada) onde a imagem mais muda, e em que fração do comprimento ela muda. */
+export function melhorEmenda(p: Pixels, c: Caixa, eixo: 'x' | 'y'): { em: number; forca: number } {
+  if (eixo === 'x') {
+    let m = { em: 0, forca: 0 };
+    for (let x = c.x + Math.round(c.w * 0.2); x < c.x + c.w * 0.8; x += 1) { const v = emenda(p, c, x); if (v > m.forca) m = { em: x, forca: v }; }
+    return m;
+  }
+  let m = { em: 0, forca: 0 };
+  for (let y = c.y + Math.round(c.h * 0.2); y < c.y + c.h * 0.8; y += 1) {
+    let n = 0;
+    for (let x = c.x; x < c.x + c.w; x += 1) {
+      const a = ((y - 1) * p.width + x) * 4; const b = ((y + 1) * p.width + x) * 4;
+      if (Math.abs(p.data[a] - p.data[b]) + Math.abs(p.data[a + 1] - p.data[b + 1]) + Math.abs(p.data[a + 2] - p.data[b + 2]) > 45) n += 1;
+    }
+    if (n / c.w > m.forca) m = { em: y, forca: n / c.w };
+  }
+  return m;
+}
 function cortarEmendas(p: Pixels, c: Caixa): Caixa[] {
   if (c.w / c.h < 0.62) return [c]; // já tem formato de uma foto em pé
   const min = Math.round(c.h * 0.25);
