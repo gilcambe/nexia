@@ -144,7 +144,7 @@ export const FERRAMENTAS = [
   { id: 'indique', grupo: 'Loja e comunidade', nome: 'Indique e compartilhe', desc: 'Seu link, cartão do treino e embaixador', icone: 'ri-gift-line', el: Indique },
   { id: 'planos', grupo: 'Loja e comunidade', nome: 'Planos', desc: 'Grátis, Premium e para personais', icone: 'ri-vip-crown-line', el: Planos },
   // Vagão de 25/12/2026: tecnologia, jogos e conexões.
-  { id: 'personagem', grupo: 'Treino', nome: 'Meu personagem', desc: 'Vire personagem de jogo, com barras que sobem treinando', icone: 'ri-user-star-line', el: MeuPersonagem },
+  { id: 'personagem', grupo: 'Treino', nome: 'Meu personagem', desc: 'Atleta 3D com barras que sobem quando você treina', icone: 'ri-user-star-line', el: MeuPersonagem },
   { id: 'avatar', grupo: 'Cardio', nome: 'Cardio com o personagem', desc: 'O seu personagem faz o cardio junto com você', icone: 'ri-user-heart-line', el: MeuAvatar },
   { id: 'jogos', grupo: 'Treino', nome: 'Jogos do treino', desc: 'Chefão da semana, missões e volta ao Brasil', icone: 'ri-gamepad-line', el: Jogos },
   { id: 'entretenimento', grupo: 'Treino', nome: 'Filmes, séries e música', desc: 'Netflix, Prime Video, YouTube, Spotify, Deezer e mais', icone: 'ri-movie-2-line', el: Entretenimento },

@@ -1,0 +1,54 @@
+// O esqueleto do atleta: toca movimento gravado em outro esqueleto (corrida, polichinelo…) e monta os exercícios calculados.
+import * as THREE from 'three';
+import type { PoseIK, P3 } from './poses';
+
+type Q = THREE.Quaternion; const V = (p: P3) => new THREE.Vector3(...p); const qM = (o: THREE.Object3D) => o.getWorldQuaternion(new THREE.Quaternion()); const pM = (o: THREE.Object3D) => o.getWorldPosition(new THREE.Vector3());
+const DE: Record<string, string> = { pelvis: 'Pelvis', spine_01: 'Spine', spine_02: 'Spine1', spine_03: 'Spine2', neck_01: 'Neck', head: 'Head' };
+for (const [s, L] of [['l', 'L'], ['r', 'R']]) { for (const [a, b] of [['clavicle', 'Clavicle'], ['upperarm', 'UpperArm'], ['lowerarm', 'Forearm'], ['hand', 'Hand'], ['thigh', 'Thigh'], ['calf', 'Calf'], ['foot', 'Foot'], ['ball', 'Toe0']]) DE[`${a}_${s}`] = `${L}_${b}`; ['thumb', 'index', 'middle', 'ring', 'pinky'].forEach((d, i) => { for (const n of [1, 2, 3]) DE[`${d}_0${n}_${s}`] = `${L}_Finger${i}${n > 1 ? n - 1 : ''}`; }); }
+const FILHO: Record<string, string> = { upperarm: 'lowerarm', lowerarm: 'hand', hand: 'middle_01', thigh: 'calf', calf: 'foot', foot: 'ball' }; for (const d of ['thumb', 'index', 'middle', 'ring', 'pinky']) { FILHO[`${d}_01`] = `${d}_02`; FILHO[`${d}_02`] = `${d}_03`; }
+/** Eixos a partir da direção do osso e de para onde o joelho/cotovelo aponta. */
+function eixos(dir: THREE.Vector3, polo: THREE.Vector3): Q { const x = dir.clone().normalize(); const y = polo.clone().addScaledVector(x, -polo.dot(x)); if (y.lengthSq() < 1e-6) y.set(0, 1, 0).addScaledVector(x, -x.y); y.normalize(); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, new THREE.Vector3().crossVectors(x, y))); }
+interface Gravado { pares: { de: THREE.Object3D; b: THREE.Object3D; inv: Q; alvo: Q }[]; quadril: THREE.Object3D; h0: THREE.Vector3; k: number }
+
+export class Esqueleto {
+  readonly H: number; readonly T: number; readonly k: number; private r = new Map<string, { b: THREE.Object3D; q: Q; p: THREE.Vector3 }>(); private lig = new Map<string, Gravado>();
+  constructor(raiz: THREE.Object3D) { raiz.updateMatrixWorld(true); raiz.traverse((b) => { if ((b as THREE.Bone).isBone && b.name.startsWith('Bip01_')) this.r.set(b.name.slice(6), { b, q: qM(b), p: pM(b) }); }); this.H = this.o('Pelvis').p.y; this.T = this.o('L_Foot').p.y; this.k = (this.o('L_Thigh').p.distanceTo(this.o('L_Calf').p) + this.o('L_Calf').p.distanceTo(this.o('L_Foot').p)) / 0.89; }
+  private o(n: string) { return this.r.get(n)!; }
+  osso(n: string) { return this.o(n).b; }
+  private por(n: string, q: Q) { const b = this.o(n).b; b.parent!.updateWorldMatrix(true, false); b.quaternion.copy(qM(b.parent!).invert().multiply(q)); b.updateWorldMatrix(false, false); }
+  /** Liga uma gravação: guarda a diferença entre os dois esqueletos em repouso. */
+  ligar(nome: string, repouso: THREE.Object3D, animado: THREE.Object3D) {
+    repouso.updateMatrixWorld(true); const pares: Gravado['pares'] = [];
+    for (const [s, t] of Object.entries(DE)) { const a = repouso.getObjectByName(s); const de = animado.getObjectByName(s); const alvo = this.r.get(t); if (!a || !de || !alvo) continue; const lado = s.slice(-2); const f = FILHO[s.replace(/_[lr]$/, '')]; const C = new THREE.Quaternion(); if (f) { const ds = pM(repouso.getObjectByName(f + lado)!).sub(pM(a)).normalize(); const dt = this.o(DE[f + lado]).p.clone().sub(alvo.p).normalize(); C.setFromUnitVectors(dt, ds); } pares.push({ de, b: alvo.b, inv: qM(a).invert(), alvo: C.multiply(alvo.q) }); }
+    const h0 = pM(repouso.getObjectByName('pelvis')!); this.lig.set(nome, { pares, quadril: animado.getObjectByName('pelvis')!, h0, k: this.H / h0.y });
+  }
+  gravado(nome: string, piso: number) {
+    const g = this.lig.get(nome); if (!g) return; const v = pM(g.quadril).sub(g.h0).multiplyScalar(g.k); v.x *= 0.4; v.z = 0; v.add(this.o('Pelvis').p); v.y += piso; const pel = this.o('Pelvis').b; pel.parent!.updateWorldMatrix(true, false); pel.position.copy(pel.parent!.worldToLocal(v));
+    for (const { de, b, inv, alvo } of g.pares) { b.parent!.updateWorldMatrix(true, false); b.quaternion.copy(qM(b.parent!).invert().multiply(qM(de).multiply(inv).multiply(alvo))); b.updateWorldMatrix(false, false); }
+  }
+  private membro(a: string, b: string, c: string, alvo: THREE.Vector3, polo: THREE.Vector3, poloRep: THREE.Vector3) {
+    const [A, B, C] = [this.o(a), this.o(b), this.o(c)]; const l1 = A.p.distanceTo(B.p); const l2 = B.p.distanceTo(C.p); const s = pM(A.b); const d = alvo.clone().sub(s); const L = Math.min(l1 + l2 - 0.002, Math.max(0.08, d.length())); const u = d.normalize(); const p = polo.clone().addScaledVector(u, -polo.dot(u)).normalize(); const x = (l1 * l1 - l2 * l2 + L * L) / (2 * L); const h = Math.sqrt(Math.max(0, l1 * l1 - x * x)); const meio = s.clone().addScaledVector(u, x).addScaledVector(p, h); const fim = s.clone().addScaledVector(u, L);
+    const gira = (o: { q: Q }, dr: THREE.Vector3, dn: THREE.Vector3) => eixos(dn, p).multiply(eixos(dr, poloRep).invert()).multiply(o.q); this.por(a, gira(A, B.p.clone().sub(A.p), meio.clone().sub(s))); this.por(b, gira(B, C.p.clone().sub(B.p), fim.sub(meio)));
+  }
+  pose(p: PoseIK) {
+    const X = new THREE.Vector3(1, 0, 0); const rx = (g: number) => new THREE.Quaternion().setFromAxisAngle(X, (g * Math.PI) / 180); const pel = this.o('Pelvis').b; pel.parent!.updateWorldMatrix(true, false); pel.position.copy(pel.parent!.worldToLocal(V(p.quadril)));
+    const t = p.tronco; for (const [n, f] of [['Pelvis', 0.55], ['Spine', 0.7], ['Spine1', 0.85], ['Spine2', 1]] as [string, number][]) this.por(n, rx(t * f).multiply(this.o(n).q)); const cab = t + (p.cabeca ?? -t * 0.6); this.por('Neck', rx((t + cab) / 2).multiply(this.o('Neck').q)); this.por('Head', rx(cab).multiply(this.o('Head').q));
+    (['L', 'R'] as const).forEach((l, i) => {
+      const s = i ? -1 : 1; const pe = p.pes[i]; const abre = ((pe.abre ?? 0) * Math.PI) / 180; const polo = new THREE.Vector3(s * (p.joelhoAbre ?? 0.06) + s * Math.sin(abre), 0, 1); this.membro(`${l}_Thigh`, `${l}_Calf`, `${l}_Foot`, V(pe.p), polo, new THREE.Vector3(0, 0, 1));
+      const gp = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), s * abre).multiply(rx(-(pe.ponta ?? 0))); this.por(`${l}_Foot`, gp.clone().multiply(this.o(`${l}_Foot`).q)); const pt = pe.ponta ?? 0; this.por(`${l}_Toe0`, (pt < -8 && p.base !== 'cena' ? new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), s * abre) : gp).multiply(this.o(`${l}_Toe0`).q));
+      this.por(`${l}_Clavicle`, rx(t).multiply(this.o(`${l}_Clavicle`).q));
+    });
+    const om = pM(this.osso('L_UpperArm')).add(pM(this.osso('R_UpperArm'))).multiplyScalar(0.5); const gt = rx(t);
+    (['L', 'R'] as const).forEach((l, i) => {
+      const alvo = p.base === 'cena' ? V(p.maos[i]) : V(p.maos[i]).applyQuaternion(p.base === 'peito' ? gt : new THREE.Quaternion()).add(om); const [M, F1, F2, F4] = ['Hand', 'Finger1', 'Finger2', 'Finger4'].map((n) => this.o(`${l}_${n}`)); this.membro(`${l}_UpperArm`, `${l}_Forearm`, `${l}_Hand`, alvo, V(p.cotovelo[i]).applyQuaternion(p.base === 'peito' ? gt : new THREE.Quaternion()), new THREE.Vector3(0, 0, -1));
+      const dr = F2.p.clone().sub(M.p); const nr = new THREE.Vector3().crossVectors(F1.p.clone().sub(F4.p), dr); if (nr.y > 0) nr.negate(); const ante = pM(M.b).sub(pM(this.osso(`${l}_Forearm`))); const dn = p.dedos ? V(p.dedos[i]) : ante; const pn = p.palma ? V(p.palma[i]) : null; const giro = pn ? eixos(dn, pn).multiply(eixos(dr, nr).invert()) : qM(this.osso(`${l}_Forearm`)).multiply(this.o(`${l}_Forearm`).q.clone().invert()); this.por(`${l}_Hand`, giro.clone().multiply(M.q)); this.fechar(l, giro, p.fecha);
+    });
+  }
+  private fechar(l: 'L' | 'R', giro: Q, g: number) {
+    const f = (n: string) => this.o(`${l}_${n}`); const ax = f('Finger1').p.clone().sub(f('Finger4').p).normalize(); const nr = new THREE.Vector3().crossVectors(ax, f('Finger2').p.clone().sub(f('Hand').p)); const sinal = nr.y > 0 ? 1 : -1; const e = ax.multiplyScalar(-sinal);
+    for (let d = 1; d < 5; d += 1) for (let n = 0; n < 3; n += 1) { const nome = `Finger${d}${n || ''}`; this.por(`${l}_${nome}`, giro.clone().multiply(new THREE.Quaternion().setFromAxisAngle(e, (g * [0.8, 1.75, 2.3][n] * Math.PI) / 180)).multiply(f(nome).q)); }
+    for (let n = 0; n < 3; n += 1) { const nome = `Finger0${n || ''}`; this.por(`${l}_${nome}`, giro.clone().multiply(new THREE.Quaternion().setFromAxisAngle(e, (g * [0.25, 0.5, 0.8][n] * Math.PI) / 180)).multiply(f(nome).q)); }
+  }
+  /** Centro da mão fechada e a direção do cabo que ela segura. */
+  mao(l: 'L' | 'R'): { p: THREE.Vector3; eixo: THREE.Vector3 } { const a = pM(this.osso(`${l}_Finger1`)); const b = pM(this.osso(`${l}_Finger4`)); const h = pM(this.osso(`${l}_Hand`)); const m = a.clone().add(b).multiplyScalar(0.5); const p1 = pM(this.osso(`${l}_Finger21`)); return { p: m.clone().lerp(h, 0.12).lerp(p1, 0.55), eixo: a.sub(b).normalize() }; }
+}

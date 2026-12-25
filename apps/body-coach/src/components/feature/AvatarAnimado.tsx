@@ -1,28 +1,26 @@
 import { useEffect, useRef, useState } from 'react';
-import { clipe, MOVIMENTOS, type Movimento } from '@/lib/avatar/movimentos';
-import { criarPintor, type Pintor } from '@/lib/avatar/pintor';
-import { cenaComBicicleta } from '@/lib/avatar/bicicleta';
+import type { CenaAtleta } from '@/lib/avatar/cena';
+import type { Movimento } from '@/lib/avatar/movimentos';
 import { usePersonagem } from '@/lib/avatar/usePersonagem';
 
-const BASE = `${import.meta.env.BASE_URL}avatar/`;
-/** O personagem da pessoa fazendo o movimento: captado de gente de verdade e pintado na hora com a pele, a roupa e o cenário dele. */
-export default function AvatarAnimado({ movimento, velocidade = 1, className = 'h-80', onTela }: { movimento: Movimento; velocidade?: number; className?: string; onTela?: (c: HTMLCanvasElement | null) => void }) {
-  const { personagem: p } = usePersonagem(); const nome = clipe(movimento, p.sexo); const v = useRef<HTMLVideoElement>(null); const c = useRef<HTMLCanvasElement>(null); const pintor = useRef<Pintor | null>(null); const [estado, setEstado] = useState<'indo' | 'ok' | 'erro'>('indo');
+const BASE = `${import.meta.env.BASE_URL}avatar3d/`;
+/** Atleta 3D ao vivo, num lugar real em 360 graus. A pessoa gira com o dedo. Baixa só quando aparece; sem 3D no aparelho, fica a foto. */
+export default function AvatarAnimado({ movimento, velocidade = 1, className = 'h-80', onTela, fixo }: { movimento: Movimento; velocidade?: number; className?: string; onTela?: (c: HTMLCanvasElement | null) => void; fixo?: [number, number] }) {
+  const { personagem: p } = usePersonagem(); const caixa = useRef<HTMLDivElement>(null); const cena = useRef<CenaAtleta | null>(null); const [estado, setEstado] = useState<'indo' | 'ok' | 'erro'>('indo'); const lugar = movimento === 'rua' && p.cena === 'academia' ? 'cidade' : p.cena; const agora = useRef({ movimento, lugar, velocidade }); agora.current = { movimento, lugar, velocidade };
   useEffect(() => {
-    const cv = c.current; const vd = v.current; if (!cv || !vd) return undefined; pintor.current = criarPintor(cv); if (!pintor.current) { setEstado('erro'); return undefined; } onTela?.(cv); let id = 0; let ult = 0;
-    const laco = (t: number) => { id = requestAnimationFrame(laco); if (t - ult < 30 || document.hidden) return; ult = t; pintor.current?.quadro(vd); if (vd.readyState >= 2) setEstado('ok'); }; id = requestAnimationFrame(laco);
-    const volta = () => { if (!document.hidden) void vd.play().catch(() => undefined); }; document.addEventListener('visibilitychange', volta);
-    return () => { cancelAnimationFrame(id); document.removeEventListener('visibilitychange', volta); pintor.current = null; onTela?.(null); };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { const vd = v.current; if (!vd) return; vd.muted = true; vd.src = `${BASE}${nome}.mp4`; void vd.play().catch(() => undefined); }, [nome]);
-  useEffect(() => { if (v.current) { v.current.defaultPlaybackRate = velocidade; v.current.playbackRate = velocidade; } }, [velocidade, nome]);
-  useEffect(() => { pintor.current?.cor({ pele: p.pele, roupa: p.roupa, cabelo: p.cabelo, real: MOVIMENTOS.find((m) => m.id === movimento)?.real ?? 0, parado: movimento === 'bike' }); }, [p.pele, p.roupa, p.cabelo, movimento]);
-  useEffect(() => { let vivo = true; const i = new Image(); i.onload = () => { if (vivo) pintor.current?.cena(movimento === 'bike' ? cenaComBicicleta(i, p.sexo) : i); }; i.src = `${BASE}cena-${p.cena}.webp`; return () => { vivo = false; }; }, [p.cena, p.sexo, movimento]);
+    const el = caixa.current; if (!el) return undefined; let vivo = true; setEstado('indo'); const i = agora.current;
+    void import('@/lib/avatar/cena').then(({ criarCena }) => (vivo ? criarCena(el, { base: BASE, sexo: p.sexo, movimento: i.movimento, cena: i.lugar, velocidade: i.velocidade, fixo }) : null)).then((c) => { if (!c) return; if (!vivo) { c.fechar(); return; } cena.current = c; const n = agora.current; c.velocidade(n.velocidade); void c.mudar(n.movimento).catch(() => undefined); void c.lugar(n.lugar).catch(() => undefined); setEstado('ok'); onTela?.(c.tela); }).catch(() => { if (vivo) setEstado('erro'); });
+    return () => { vivo = false; cena.current?.fechar(); cena.current = null; onTela?.(null); };
+  }, [p.sexo]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { void cena.current?.mudar(movimento).catch(() => undefined); }, [movimento]);
+  useEffect(() => { void cena.current?.lugar(lugar).catch(() => undefined); }, [lugar]);
+  useEffect(() => { cena.current?.velocidade(velocidade); }, [velocidade]);
   return (
-    <div className={`relative overflow-hidden rounded-2xl bg-[#1a0b2e] ${className}`} data-testid="avatar-animado" data-clipe={nome} data-estado={estado}>
-      {estado !== 'ok' && <img src={`${BASE}${p.id}.webp`} alt="" className="absolute inset-0 h-full w-full object-cover object-top" />}
-      <video ref={v} loop muted playsInline preload="auto" onError={() => setEstado('erro')} className="pointer-events-none absolute left-0 top-0 h-px w-px opacity-0" aria-hidden="true" />
-      <canvas ref={c} className={`absolute inset-0 h-full w-full object-cover ${estado === 'ok' ? '' : 'opacity-0'}`} role="img" aria-label={`${p.nome} fazendo o exercício`} />
+    <div className={`relative overflow-hidden rounded-2xl bg-[#15171c] ${className}`} data-testid="avatar-animado" data-movimento={movimento} data-estado={estado}>
+      <div ref={caixa} className="absolute inset-0" role="img" aria-label={`${p.nome} fazendo o exercício`} />
+      {estado !== 'ok' && <img src={`${BASE}foto-${p.sexo}.webp`} alt="" className="absolute inset-0 h-full w-full object-cover" />}
+      {estado === 'indo' && <span className="absolute left-1/2 top-3 -translate-x-1/2 rounded-full bg-black/60 px-3 py-1 text-xs font-semibold text-white">Carregando o 3D…</span>}
+      {estado === 'erro' && <span className="absolute right-2 top-1/2 rounded-full bg-black/60 px-3 py-1 text-xs text-white">Foto: sem 3D aqui</span>}
     </div>
   );
 }
