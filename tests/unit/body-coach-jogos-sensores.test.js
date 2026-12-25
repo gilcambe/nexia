@@ -39,9 +39,9 @@ test('ferramentas: cada uma está em um tópico só', async () => {
 });
 const PASTA3D = path.join(SRC, '../public/avatar3d');
 test('atleta 3D: todo movimento tem arquivo ou é calculado, e tudo vai para o ar', async () => {
-  const { MOVIMENTOS, CARDIOS } = await carregar('avatar/movimentos.ts'); const { DEFAULT_EXTENSIONS } = require('../../lib/safe-path');
+  const { MOVIMENTOS, CARDIOS, CORPOS } = await carregar('avatar/movimentos.ts'); const { DEFAULT_EXTENSIONS } = require('../../lib/safe-path');
   for (const m of MOVIMENTOS) assert.ok(m.corpo ? ['m', 'f'].every((x) => fs.existsSync(path.join(PASTA3D, `corpo-${x}-${m.corpo}.json`))) : m.clipe ? fs.existsSync(path.join(PASTA3D, `mov-${m.clipe}.glb`)) : m.ciclo > 0, m.id); assert.ok(CARDIOS.length >= 10); assert.equal(new Set(MOVIMENTOS.map((m) => m.id)).size, MOVIMENTOS.length);
-  for (const f of ['m.glb', 'f.glb', 'mov-base.glb', 'foto-m.webp', 'foto-f.webp', 'LICENCA.txt']) assert.ok(fs.existsSync(path.join(PASTA3D, f)), f);
+  for (const f of [CORPOS.m.corpo, CORPOS.f.corpo, CORPOS.m.foto, CORPOS.f.foto, 'mov-base.glb', 'LICENCA.txt']) assert.ok(fs.existsSync(path.join(PASTA3D, f)), f);
   for (const f of fs.readdirSync(PASTA3D)) { assert.ok(DEFAULT_EXTENSIONS.has(path.extname(f)), `${f} não vai para o ar`); assert.ok(fs.statSync(path.join(PASTA3D, f)).size < 3.6e6, f); }
 });
 test('atleta 3D: gravação completa, e quem corre fica com o quadril alto (nunca agachado)', () => {

@@ -14,6 +14,7 @@ interface Gravado { pares: { de: THREE.Object3D; b: THREE.Object3D; inv: Q; alvo
 export interface Corpo { dur: number; n: number; vel: number; ossos: string[]; fixos: Record<string, number[]>; quadril: number[]; giros: string; g?: Int16Array }
 
 export class Esqueleto {
+  /** Quanto este corpo é maior que o da gravação (altura do quadril). */ escala = 1;
   readonly H: number; readonly T: number; readonly k: number; private r = new Map<string, { b: THREE.Object3D; q: Q; p: THREE.Vector3; l: Q }>(); private lig = new Map<string, Gravado>();
   constructor(raiz: THREE.Object3D) { raiz.updateMatrixWorld(true); raiz.traverse((b) => { if ((b as THREE.Bone).isBone && b.name.startsWith('Bip01_')) this.r.set(b.name.slice(6), { b, q: qM(b), p: pM(b), l: b.quaternion.clone() }); }); this.H = this.o('Pelvis').p.y; this.T = this.o('L_Foot').p.y; this.k = (this.o('L_Thigh').p.distanceTo(this.o('L_Calf').p) + this.o('L_Calf').p.distanceTo(this.o('L_Foot').p)) / 0.89; }
   private o(n: string) { return this.r.get(n)!; }
@@ -28,12 +29,16 @@ export class Esqueleto {
   gravado(nome: string, piso: number) {
     const g = this.lig.get(nome); if (!g) return; const v = pM(g.quadril).sub(g.h0).multiplyScalar(g.k); v.x *= 0.4; v.z = 0; v.add(this.o('Pelvis').p); v.y += piso; const pel = this.o('Pelvis').b; pel.parent!.updateWorldMatrix(true, false); pel.position.copy(pel.parent!.worldToLocal(v));
     for (const { de, b, inv, alvo } of g.pares) { b.parent!.updateWorldMatrix(true, false); b.quaternion.copy(qM(b.parent!).invert().multiply(qM(de).multiply(inv).multiply(alvo))); b.updateWorldMatrix(false, false); }
+    // Mão apoiada no chão na gravação (flexão, burpee) apoia aqui também: o corpo inclina em volta da ponta do pé até encostar.
+    const ms = ['hand_l', 'hand_r'].map((n) => g.quadril.parent!.getObjectByName(n)).filter(Boolean).map((o) => pM(o!).y); const apoio = ms.length ? 1 - THREE.MathUtils.smoothstep(Math.min(...ms) * g.k, 0.12, 0.34) : 0;
+    if (apoio > 0) for (let volta = 0; volta < 2; volta += 1) { pel.updateWorldMatrix(true, true); const m = pM(this.osso('L_Hand')).add(pM(this.osso('R_Hand'))).multiplyScalar(0.5); const t = pM(this.osso('L_Toe0')).add(pM(this.osso('R_Toe0'))).multiplyScalar(0.5); const dz = m.z - t.z; if (Math.abs(dz) < 0.25) break; const sobe = (piso + Math.min(...ms) * g.k + 0.015 - m.y) * apoio; const R = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.asin(THREE.MathUtils.clamp(sobe / Math.hypot(dz, m.y - t.y), -0.4, 0.4)) * Math.sign(dz)); const p = pM(pel).sub(t).applyQuaternion(R).add(t); const q = R.multiply(qM(pel)); pel.position.copy(pel.parent!.worldToLocal(p)); pel.quaternion.copy(qM(pel.parent!).invert().multiply(q)); }
+    pel.updateWorldMatrix(true, true);
   }
   corpo(c: Corpo, seg: number, piso: number) {
     if (!c.g) { const b = atob(c.giros); const u = new Uint8Array(b.length); for (let i = 0; i < b.length; i += 1) u[i] = b.charCodeAt(i); c.g = new Int16Array(u.buffer); for (const [n, q] of Object.entries(c.fixos)) this.r.get(n)?.b.quaternion.fromArray(q); }
     const f = ((((seg / c.dur) % 1) + 1) % 1) * c.n; const a = Math.floor(f) % c.n; const b = (a + 1) % c.n; const w = f - Math.floor(f); const [qa, qb] = [new THREE.Quaternion(), new THREE.Quaternion()]; const pel = this.o('Pelvis').b;
     c.ossos.forEach((n, j) => { const o = this.r.get(n); if (!o) return; const i = (j * c.n + a) * 4; const k = (j * c.n + b) * 4; const g = c.g!; qa.set(g[i], g[i + 1], g[i + 2], g[i + 3]).normalize(); qb.set(g[k], g[k + 1], g[k + 2], g[k + 3]).normalize(); o.b.quaternion.copy(qa.slerp(qb, w)); });
-    const p = (k: number) => c.quadril[a * 3 + k] * (1 - w) + c.quadril[b * 3 + k] * w; pel.position.set(p(0), p(1) + piso, p(2));
+    const p = (k: number) => c.quadril[a * 3 + k] * (1 - w) + c.quadril[b * 3 + k] * w; const e = this.escala; pel.position.set(p(0) * e, p(1) * e + piso, p(2) * e);
   }
   /** Volta todos os ossos ao repouso (dedos e rosto) antes de trocar de movimento. */
   repousar() { for (const { b, l } of this.r.values()) b.quaternion.copy(l); }
