@@ -20,6 +20,8 @@ import PreTreinoCoach from './components/PreTreinoCoach';
 import PreTreino from './components/PreTreino';
 import MusicaTreino from './components/MusicaTreino';
 import EntretenimentoTreino from './components/EntretenimentoTreino';
+import Fantasma from './components/Fantasma';
+import { falarMomento } from '@/lib/ferramentas/vozGravada';
 import { minutosDoTexto } from '@/lib/entretenimento';
 import GravarParaCoach from '@/components/feature/GravarParaCoach';
 import { dicaAoVivo } from '@/lib/liveCoach';
@@ -336,7 +338,7 @@ function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSes
   useEffect(() => {
     if (phase !== 'EXERCISE_ACTIVE') return;
     const sug = sugerirCarga(historicoSeries[exercise.name], exercise.targetReps);
-    falar(fraseExercicio(exercise.name, exercise.targetSets || 3, exercise.targetReps || '8-12', sug));
+    { const t = fraseExercicio(exercise.name, exercise.targetSets || 3, exercise.targetReps || '8-12', sug); if (exIndex === 0 && !(setsByEx[exercise.id] ?? []).length) falarMomento('inicio', t); else falar(t); }
     void enviarStatusDupla({ exercicio: exercise.name, series: (setsByEx[exercise.id] ?? []).length, bpm: estadoFC().bpm || 0 }, true);
     // só ao trocar de exercício
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -408,7 +410,7 @@ function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSes
       setExIndex(exIndex - 1); startRest(exercise.restSec); falar(`Descanse e volte para ${primeiro.name}.`); return;
     }
     startRest(exercise.restSec);
-    falar(fraseSerie(setLog.set, exercise.targetSets || 3, newSet.weight, newSet.reps, recorde, exercise.restSec));
+    falarMomento(recorde ? 'recorde' : setLog.set === (exercise.targetSets || 3) - 1 ? 'ultima' : setLog.set % 2 ? 'serie' : 'forca', fraseSerie(setLog.set, exercise.targetSets || 3, newSet.weight, newSet.reps, recorde, exercise.restSec));
     void enviarStatusDupla({ exercicio: exercise.name, series: setLog.set, bpm: estadoFC().bpm || 0, recado: recorde ? 'Recorde! 🏆' : '' }, true);
   };
 
@@ -815,6 +817,7 @@ function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSes
 
             {/* registrar série */}
             <div className="mt-2 border-t border-background-200 pt-2">
+              {!ehPorTempo(exercise.name) && <Fantasma antes={historicoSeries[exercise.name]?.[0]} feitas={currentSets} />}
               <SetEntry
                 key={exercise.id}
                 minWeight={exercise.minWeight}
@@ -1146,7 +1149,7 @@ function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSes
               destaque: rec ? `Novo recorde: ${rec.name}` : undefined,
             });
             void postarNosGrupos({ tipo: 'treino', titulo: session.title, minutos: durationMin, kcal: kcalTreino });
-            falar(fraseFim(durationMin, kcalTreino));
+            falarMomento('fim', fraseFim(durationMin, kcalTreino));
             void enviarStatusDupla({ exercicio: 'Treino concluído', series: totalSets, recado: 'Terminei! 💪' }, true);
             setPhase('SESSION_COMPLETE');
           };

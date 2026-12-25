@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import Card from '@/components/base/Card';
+import RefazSemana from './RefazSemana';
 import EscolherHorario from '@/components/feature/EscolherHorario';
 import { useAuth } from '@/components/feature/AuthContext';
 import { desmarcar, mudarEspera, quandoHorario, verLivres, type Horario, type MinhaAgenda } from '@/lib/agendaAluno';
@@ -65,6 +66,8 @@ export default function MinhaSemana() {
         </ul>
         {!treino && <p className="mt-1 text-xs text-foreground-600">Para o treino aparecer aqui, escolha os dias em Lembretes.</p>}
       </Card>
+
+      {!parado && treino && <RefazSemana hoje={hoje} dias={treino.dias} evento={profile.evento?.data} />}
 
       {temCoach && agenda && (
         <Card padding="p-3">

@@ -1,6 +1,6 @@
 // Versão do cache: suba a cada mudança deste arquivo (o activate apaga os caches antigos).
 // Regras: HTML e API sempre pela rede primeiro; /api/ e o login do Firebase (/__/) nunca vão para o cache.
-const CACHE = 'body-coach-v6';
+const CACHE = 'body-coach-v7';
 // Abertura instantânea: sem resposta da rede neste tempo, abre a casca guardada e a rede atualiza depois.
 const ESPERA_REDE_MS = 3500;
 const MAX_ITENS = 120;
@@ -87,6 +87,8 @@ self.addEventListener('fetch', (e) => {
 
 // Avisos no celular (Web Push): mensagem do coach/aluno, hora do treino, beber água.
 self.addEventListener('push', (e) => {
+  // Bolinha no ícone do app; some quando a pessoa abre (25/12/2026).
+  if (self.navigator && self.navigator.setAppBadge) self.navigator.setAppBadge().catch(() => {});
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch { d = { corpo: e.data ? e.data.text() : '' }; }
   e.waitUntil(self.registration.showNotification(d.titulo || 'Body Coach', {

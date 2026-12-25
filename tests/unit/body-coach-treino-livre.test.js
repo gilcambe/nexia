@@ -47,8 +47,7 @@ test('cardio por foto sempre na parte do treino', () => {
 
 test('ferramentas: sessão Treinos por categoria; loja destacada na tela inicial; ícone novo', () => {
   const f = ler('apps/body-coach/src/pages/ferramentas/page.tsx');
-  assert.match(f, /\{ id: 'treinos', label: 'Treinos' \}/);
-  assert.match(f, /useAba\(ABAS_FERRAMENTAS\.map\(\(a\) => a\.id\), 'treinos'\)/);
+  assert.match(f, /ABA_ANTIGA[^\n]*treinos: 'treino'/); // links antigos continuam abrindo o assunto certo
   assert.match(f, /data-testid="categorias-treinos"/);
   assert.match(ler('apps/body-coach/src/pages/home/page.tsx'), /data-testid="home-loja"[^>]*bg-gradient-to-r/);
   const icone = ler('apps/body-coach/public/icon.svg');

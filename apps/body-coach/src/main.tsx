@@ -57,3 +57,7 @@ if ('serviceWorker' in navigator && !import.meta.env.DEV) {
 mostrarAbertura();
 // Logo esculpindo o corpo logo depois da KERNEX, voando para o canto do topo (src/esculpir.ts).
 mostrarEsculpir(DURACAO_ABERTURA_MS - 300);
+
+// Abriu o app: a bolinha do ícone some (25/12/2026).
+const semBolinha = () => { if (!document.hidden) void (navigator as Navigator & { clearAppBadge?: () => Promise<void> }).clearAppBadge?.().catch(() => undefined); };
+document.addEventListener('visibilitychange', semBolinha); semBolinha();

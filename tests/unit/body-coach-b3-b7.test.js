@@ -126,7 +126,7 @@ function rodarSW({ rede }) {
 
 test('B7: service worker versionado, rede primeiro no HTML e nunca guarda /api nem o login do Firebase', async () => {
   const sw = fs.readFileSync(path.join(APP, 'public', 'sw.js'), 'utf8');
-  assert.match(sw, /const CACHE = 'body-coach-v6'/);
+  assert.match(sw, /const CACHE = 'body-coach-v7'/);
   assert.match(sw, /skipWaiting\(\)/);
   assert.match(sw, /clients\.claim\(\)/);
   assert.match(sw, /k !== CACHE/);

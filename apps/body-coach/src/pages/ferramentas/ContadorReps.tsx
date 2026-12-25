@@ -7,6 +7,7 @@ import { EXERCICIOS_CAMERA, anguloDoExercicio, estadoInicial, passo, type Estado
 import { detectorVideo } from '@/lib/ferramentas/poseVideo';
 import { Falador, checarForma, mediaNotas, notaDaRep, rotuloNota } from '@/lib/ferramentas/formaExercicio';
 import { Link } from 'react-router-dom';
+import { horaDeParar } from '@/lib/ferramentas/sensores';
 import CompartilharCartao from '@/components/feature/CompartilharCartao';
 
 const FRASES: Record<string, string> = { tronco: 'peito para cima', joelhoFrente: 'quadril para trás', quadril: 'quadril alinhado', cotovelo: 'cotovelo colado', embalo: 'sem embalar o tronco', assimetria: 'braços juntos', troncoAfundo: 'tronco reto', curta: 'descer mais' };
@@ -36,6 +37,7 @@ export default function ContadorReps() {
   const falador = useRef(new Falador());
   const falhasRep = useRef(new Set<string>());
   const [notas, setNotas] = useState<number[]>([]);
+  const ritmo = useRef({ ini: 0, tempos: [] as number[], avisou: false }); // hora de parar: repetições ficando lentas
   const [correcao, setCorrecao] = useState('');
   const [falhasSerie, setFalhasSerie] = useState<Record<string, number>>({});
   useWakeLock(status === 'rodando');
@@ -53,7 +55,7 @@ export default function ContadorReps() {
   const iniciar = async () => {
     setErro(''); setSalvo(false);
     est.current = estadoInicial(); setEstado(est.current);
-    falador.current = new Falador(); falhasRep.current = new Set(); setNotas([]); setCorrecao(''); setFalhasSerie({});
+    falador.current = new Falador(); falhasRep.current = new Set(); setNotas([]); ritmo.current = { ini: 0, tempos: [], avisou: false }; setCorrecao(''); setFalhasSerie({});
     if (!navigator.mediaDevices?.getUserMedia) { setErro('Este navegador não libera a câmera.'); return; }
     setStatus('carregando');
     try {
@@ -84,6 +86,7 @@ export default function ContadorReps() {
               const embaixo = novo.fase === 'baixo' || a < (ex.parcial + ex.flexionado) / 2;
               const dita = falador.current.quadro(est.current.fase === 'cima' ? [] : checarForma(ex.id, pts, embaixo), t);
               for (const id of falador.current.confirmadas()) falhasRep.current.add(id);
+              if (est.current.fase === 'cima' && novo.fase !== 'cima') ritmo.current.ini = t;
               const fechou = novo.reps !== est.current.reps || novo.parciais !== est.current.parciais;
               if (fechou) {
                 if (novo.parciais !== est.current.parciais) falhasRep.current.add('curta');
@@ -94,6 +97,7 @@ export default function ContadorReps() {
                 falhasRep.current = new Set();
                 if (novo.reps !== est.current.reps) falar(nota >= 90 ? `${novo.reps}, perfeita` : String(novo.reps), voz);
                 else falar('Desça mais', voz);
+                if (novo.reps !== est.current.reps && ritmo.current.ini) { ritmo.current.tempos.push(t - ritmo.current.ini); if (!ritmo.current.avisou && horaDeParar(ritmo.current.tempos)) { ritmo.current.avisou = true; const f = 'Você ficou mais lento. Mais uma e pode parar.'; falar(f, voz); setCorrecao(f); setTimeout(() => setCorrecao(''), 3500); } }
               } else if (dita) { falar(dita.frase, voz); setCorrecao(dita.frase); setTimeout(() => setCorrecao(''), 2200); }
               est.current = novo;
               setEstado(novo);

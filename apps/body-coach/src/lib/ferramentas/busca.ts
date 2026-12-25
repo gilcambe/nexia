@@ -16,6 +16,12 @@ const OUTRAS: Record<string, string> = {
   '/ferramentas/minha-semana': 'agenda aula remarcar desmarcar pausa viagem ferias doente evento casamento calendario',
   '/ferramentas/caneta': 'ozempic mounjaro wegovy semaglutida injecao',
   '/ferramentas/consulta': 'relatorio medico nutricionista pdf duvidas',
+  '/ferramentas/avatar': 'boneco 3d esteira bicicleta eliptico escada remo corda cardio',
+  '/ferramentas/entretenimento': 'netflix prime amazon disney globoplay youtube spotify deezer musica filme serie podcast',
+  '/ferramentas/publicar': 'instagram facebook tiktok whatsapp story reels postar compartilhar rede social linkedin',
+  '/ferramentas/conexoes': 'google agenda calendario planilha excel sheets claude chatgpt meta muse gemini ia telegram integracao conectar',
+  '/ferramentas/voz': 'audio coach amigo motivacao falar',
+  '/ferramentas/batimento': 'coracao bpm frequencia pulso',
   '/avisos': 'lembrete notificacao alarme aviso horario agua',
 };
 
