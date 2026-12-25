@@ -13,6 +13,6 @@ export function usePersonagem() {
   useEffect(() => { const f = () => muda((n) => n + 1); ouvintes.add(f); if (uid && guardado?.uid !== uid) void getUserDoc<Personagem>(uid, 'profile', 'personagem').then((p) => { guardado = { uid, p }; ouvintes.forEach((o) => o()); }).catch(() => undefined); return () => { ouvintes.delete(f); }; }, [uid]);
   const p = uid && guardado?.uid === uid ? guardado.p : null; const temAvatar = !!b.avatar; const a = lerAvatar(b.avatar, b.sexo ?? (sexoDoCadastro() || null));
   const pronto = useMemo(() => montar(p, a.sexo, temAvatar ? a.pele : undefined), [p, a.sexo, a.pele, temAvatar]);
-  const salvar = useCallback(async (n: Personagem) => { if (!uid) return; guardado = { uid, p: n }; ouvintes.forEach((o) => o()); await setUserDoc(uid, 'profile', 'personagem', { base: n.base, nome: n.nome ?? '', lema: n.lema ?? '', pele: n.pele ?? null, cena: n.cena ?? null, foto: n.foto ?? null }, false); }, [uid]);
+  const salvar = useCallback(async (n: Personagem) => { if (!uid) return; guardado = { uid, p: n }; ouvintes.forEach((o) => o()); await setUserDoc(uid, 'profile', 'personagem', { base: n.base, nome: n.nome ?? '', lema: n.lema ?? '', pele: n.pele ?? null, cena: n.cena ?? null, foto: n.foto ?? null, eu: n.eu ?? null, rosto: n.rosto ?? null }, false); }, [uid]);
   return { personagem: pronto, escolha: p, salvar };
 }

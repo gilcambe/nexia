@@ -17,11 +17,11 @@ const TODOS: Heroi[] = [
   { id: 'f-3', nome: 'Rubi Volt', sexo: 'f', pele: 'clara', roupa: '#8b3ff0', cabelo: '#b8431f', cena: 'noite', lema: 'Foco total.', frases: ['Foco. Só mais um pouco.', 'Cada segundo conta.', 'Bateu o cansaço? Bate de volta.', 'Energia lá em cima!'] },
 ];
 export const HEROIS = TODOS.filter((h) => COM_ARTE.includes(h.id));
-export interface Personagem { base: string; nome?: string; lema?: string; pele?: Pele; cena?: Cena; foto?: string }
-export interface PersonagemPronto extends Heroi { foto?: string }
+export interface Personagem { base: string; nome?: string; lema?: string; pele?: Pele; cena?: Cena; foto?: string; eu?: string; rosto?: { x: number; y: number; h: number } | null }
+export interface PersonagemPronto extends Heroi { foto?: string; eu?: string; rosto?: { x: number; y: number; h: number } | null }
 export function montar(p: Personagem | null, sexo: SexoAvatar, pele?: Pele): PersonagemPronto {
   const h = HEROIS.find((x) => x.id === p?.base) ?? HEROIS.find((x) => x.sexo === sexo && x.pele === pele) ?? HEROIS.find((x) => x.sexo === sexo)!;
-  return { ...h, nome: p?.nome?.trim() || h.nome, lema: p?.lema?.trim() || h.lema, pele: p?.pele ?? pele ?? h.pele, cena: CENAS.find((c) => c.id === p?.cena)?.id ?? h.cena, foto: p?.foto };
+  return { ...h, nome: p?.nome?.trim() || h.nome, lema: p?.lema?.trim() || h.lema, pele: p?.pele ?? pele ?? h.pele, cena: CENAS.find((c) => c.id === p?.cena)?.id ?? h.cena, foto: p?.foto || undefined, eu: p?.eu || undefined, rosto: p?.rosto };
 }
 export interface Barra { nome: string; valor: number; como: string }
 /** Barras do personagem, de 0 a 100, só com o que foi registrado nos últimos 28 dias. */

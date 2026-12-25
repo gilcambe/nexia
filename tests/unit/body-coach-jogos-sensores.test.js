@@ -50,3 +50,12 @@ test('personagem: arte existe e as barras só contam o que foi registrado em 4 s
   const b = barras([{ done_at: '2026-12-20T10:00:00Z', volume_kg: 17500, cardio: [{ minutos: 300 }] }, { done_at: '2026-10-01T10:00:00Z', volume_kg: 99999 }], [], [], 70, 4, agora);
   assert.deepEqual(b.map((x) => x.valor), [6, 50, 50, 0, 25]);
 });
+test('virar personagem: acha a pessoa, corta em volta e escolhe a melhor repetição', async () => {
+  const { medirPessoa, corte, maiorPedaco, melhorVolta } = await carregar('avatar/transformar.ts'); const w = 64; const h = 72; const m = new Float32Array(w * h); const f = new Float32Array(w * h);
+  const pinta = (a, x0, y0, x1, y1) => { for (let y = y0; y < y1; y += 1) for (let x = x0; x < x1; x += 1) a[y * w + x] = 1; };
+  pinta(m, 20, 10, 44, 72); pinta(f, 28, 12, 36, 22); pinta(m, 0, 0, 5, 5);
+  const so = maiorPedaco(m, w, h); assert.equal(so[0], 0); assert.equal(so[30 * w + 30], 1); assert.equal(medirPessoa(new Float32Array(w * h), f, w, h), null);
+  const p = medirPessoa(so, f, w, h); assert.ok(Math.abs(p.pessoa.x - 20 / 64) < 0.02 && Math.abs(p.pessoa.y - 10 / 72) < 0.02 && p.rosto);
+  for (const todo of [true, false]) { const c = corte(p.pessoa, p.rosto, 640, 720, todo); assert.ok(Math.abs(c.w / c.h - 8 / 9) < 0.001); assert.ok(c.y <= p.pessoa.y * 720 + 1 && c.y + c.h <= 721); }
+  const q = Array.from({ length: 40 }, (_, i) => Float32Array.from({ length: 8 }, (_v, k) => Math.sin((i / 14) * Math.PI * 2 + k))); const b = melhorVolta(q, 10); assert.equal((b.ate - b.de) % 14, 0); assert.ok(b.dif < 0.01);
+});
