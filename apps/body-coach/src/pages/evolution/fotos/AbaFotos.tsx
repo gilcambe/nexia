@@ -3,7 +3,7 @@ import Card from '@/components/base/Card';
 import EstadoVazio from '@/components/base/EstadoVazio';
 import { compressImageToDataUrl } from '@/lib/userData';
 import { dataBr } from '@/lib/avaliacao/calculos';
-import { MAX_FOTO_BYTES, POSES, salvarAvaliacao, type Fotos, type Pose } from '@/lib/avaliacao/dados';
+import { MAX_FOTO_BYTES, POSES, salvarAvaliacao, tirarFoto, type Fotos, type Pose } from '@/lib/avaliacao/dados';
 import { hojeIso } from '@/lib/avaliacao/importar';
 import { compartilharArquivo, montagem, videoEvolucao, videoSuportado } from '@/lib/avaliacao/imagens';
 import type { ItemSerie } from '@/lib/avaliacao/serie';
@@ -12,6 +12,7 @@ import CameraGuia from './CameraGuia';
 import Silhueta from './Silhueta';
 import Postura from './Postura';
 import AjustarFoto from './AjustarFoto';
+import CompararFotos from './CompararFotos';
 import MontagemFotos, { temVariasFotos } from './MontagemFotos';
 
 const fmt = (n: number | undefined, u: string) => (n == null ? null : `${n.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} ${u}`);
@@ -50,12 +51,19 @@ export default function AbaFotos({
   };
 
   // Várias fotos, ou uma montagem com várias poses, vão para a tela que separa e descobre os ângulos.
-  const [varias, setVarias] = useState<File[] | null>(null);
+  const [varias, setVarias] = useState<Blob[] | null>(null);
+  const [tirar, setTirar] = useState<{ id: number; pose: Pose } | null>(null); // montagem já salva que está sendo separada
+  const [msgComparar, setMsgComparar] = useState('');
+  const [vendoFoto, setVendoFoto] = useState(false);
+  const [iguais, setIguais] = useState<[string, string] | null>(null);
   const daGaleria = async (e: ChangeEvent<HTMLInputElement>) => {
     const l = Array.from(e.target.files ?? []);
     e.target.value = '';
     if (!l.length) return;
-    if (l.length > 1 || (await temVariasFotos(l[0]))) setVarias(l);
+    setTirar(null); setErro(null); setVendoFoto(true);
+    const varias = l.length > 1 || (await temVariasFotos(l[0]));
+    setVendoFoto(false);
+    if (varias) setVarias(l);
     else setAjustar({ pose: poseGaleria.current, arquivo: l[0] });
   };
 
@@ -94,7 +102,7 @@ export default function AbaFotos({
     try {
       const linhas = (todas ? POSES.map((p) => p.id) : [pose])
         .filter((p) => antes.fotos[p] && depois.fotos[p])
-        .map((p) => [{ src: antes.fotos[p]!, legenda: legenda(antes) }, { src: depois.fotos[p]!, legenda: legenda(depois) }]);
+        .map((p) => { const [a, d] = p === pose && iguais ? iguais : [antes.fotos[p]!, depois.fotos[p]!]; return [{ src: a, legenda: legenda(antes) }, { src: d, legenda: legenda(depois) }]; });
       const blob = await montagem(linhas);
       await compartilharArquivo(blob, `evolucao-${antes.data}-${depois.data}.jpg`);
     } catch (e) {
@@ -162,7 +170,8 @@ export default function AbaFotos({
           ))}
         </div>
         <input ref={galeria} type="file" accept="image/*" multiple className="hidden" onChange={(e) => void daGaleria(e)} data-testid="galeria-pose" />
-        <MontagemFotos uid={uid} entries={entries} data={data} arquivos={varias} onSalvo={(m) => { setMsg(m); onMudou(); }} />
+        {vendoFoto && <p role="status" className="mt-2 text-center text-sm text-foreground-600"><i className="ri-loader-4-line mr-1 inline-block animate-spin"></i>Conferindo a foto…</p>}
+        <MontagemFotos uid={uid} entries={entries} data={data} arquivos={tirar ? null : varias} onSalvo={(m) => { setMsg(m); setVarias(null); onMudou(); }} />
         {ajustar && (
           <AjustarFoto
             arquivo={ajustar.arquivo}
@@ -186,7 +195,7 @@ export default function AbaFotos({
         <div className="mb-2 grid grid-cols-4 gap-1 rounded-xl bg-background-100 p-1">
           {POSES.map((p) => (
             <button key={p.id} type="button" onClick={() => setPose(p.id)} className={`rounded-lg py-1.5 text-xs font-semibold ${pose === p.id ? 'bg-background-50 text-foreground-950 shadow-sm' : 'text-foreground-500'}`}>
-              {p.label.replace('Lado ', '')}
+              {p.label.replace('Lado d', 'D').replace('Lado e', 'E')}
             </button>
           ))}
         </div>
@@ -220,27 +229,11 @@ export default function AbaFotos({
                 </button>
               ))}
             </div>
-            {modo === 'lado' ? (
-              <div className="grid grid-cols-2 gap-1.5">
-                {[antes, depois].map((s, i) => (
-                  <figure key={i} className="relative overflow-hidden rounded-xl bg-background-100">
-                    <img src={s.fotos[pose]!} alt={`${pose} ${dataBr(s.data)}`} className="aspect-[3/4] w-full object-cover object-top" />
-                    <figcaption className="absolute left-1.5 top-1.5 rounded-full bg-black/60 px-2 py-0.5 text-xs font-semibold text-white">{legenda(s)}</figcaption>
-                  </figure>
-                ))}
-              </div>
-            ) : (
-              <div>
-                <div className="relative mx-auto aspect-[3/4] w-full max-w-[340px] overflow-hidden rounded-xl bg-background-100">
-                  <img src={depois.fotos[pose]!} alt={`Depois ${dataBr(depois.data)}`} className="absolute inset-0 h-full w-full select-none object-cover object-top" draggable={false} />
-                  <img src={antes.fotos[pose]!} alt={`Antes ${dataBr(antes.data)}`} className="absolute inset-0 h-full w-full select-none object-cover object-top" draggable={false} style={{ clipPath: `inset(0 ${100 - corte}% 0 0)` }} />
-                  <div className="pointer-events-none absolute inset-y-0 w-0.5 bg-white" style={{ left: `${corte}%` }} />
-                  <span className="absolute left-1.5 top-1.5 rounded-full bg-black/60 px-2 py-0.5 text-xs font-semibold text-white">{dataBr(antes.data)}</span>
-                  <span className="absolute right-1.5 top-1.5 rounded-full bg-primary-500 px-2 py-0.5 text-xs font-semibold text-white">{dataBr(depois.data)}</span>
-                </div>
-                <input type="range" min={0} max={100} value={corte} onChange={(e) => setCorte(Number(e.target.value))} className="mx-auto mt-2 block w-full max-w-[340px] accent-primary-500" aria-label="Arraste para comparar" />
-              </div>
-            )}
+            {/* Separar uma montagem já salva: abre aqui mesmo, no lugar da comparação. */}
+            {tirar ? <div><MontagemFotos uid={uid} entries={entries} data="" arquivos={varias} tirar={tirar} onSalvo={(m) => { setMsgComparar(m); setVarias(null); setTirar(null); setAntesId(null); setDepoisId(null); onMudou(); }} /><button type="button" onClick={() => { setTirar(null); setVarias(null); }} className="mt-1 w-full py-2 text-sm font-semibold text-foreground-600">Cancelar</button></div> : <CompararFotos antes={antes} depois={depois} pose={pose} legenda={legenda} modo={modo} corte={corte} setCorte={setCorte} soVer={somenteComparar} onAlinhadas={setIguais}
+              onSeparar={(item, arquivo) => { setTirar({ id: item.id, pose }); setVarias([arquivo]); }}
+              onApagar={async (item) => { if (!uid) return; try { await tirarFoto(uid, item.registro, pose, entries); setMsgComparar('Foto apagada.'); onMudou(); } catch { setMsgComparar('Não consegui apagar agora. Tente de novo.'); } }} />}
+            {msgComparar && <p role="status" className="mt-2 rounded-lg bg-accent-100 px-3 py-2 text-sm text-accent-700">{msgComparar}</p>}
             <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
               <button type="button" disabled={!!gerando} onClick={() => void baixarMontagem(false)} className="rounded-lg border border-background-300 px-3 py-2 text-xs font-semibold text-foreground-800 disabled:opacity-50">
                 <i className="ri-image-2-line mr-1"></i>Imagem antes/depois
