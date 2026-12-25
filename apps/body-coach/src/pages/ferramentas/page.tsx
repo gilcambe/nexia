@@ -70,6 +70,7 @@ const AudiosGuiados = carregar(() => import('./AudiosGuiados'));
 const TvCardio = carregar(() => import('./TvCardio'));
 const TrocarApp = carregar(() => import('./TrocarApp'));
 // 25/12/2026: avatar, jogos, sensores, conexões e redes.
+const MeuPersonagem = carregar(() => import('./MeuPersonagem'));
 const MeuAvatar = carregar(() => import('./MeuAvatar'));
 const Jogos = carregar(() => import('./Jogos'));
 const Entretenimento = carregar(() => import('./Entretenimento'));
@@ -143,7 +144,8 @@ export const FERRAMENTAS = [
   { id: 'indique', grupo: 'Loja e comunidade', nome: 'Indique e compartilhe', desc: 'Seu link, cartão do treino e embaixador', icone: 'ri-gift-line', el: Indique },
   { id: 'planos', grupo: 'Loja e comunidade', nome: 'Planos', desc: 'Grátis, Premium e para personais', icone: 'ri-vip-crown-line', el: Planos },
   // Vagão de 25/12/2026: tecnologia, jogos e conexões.
-  { id: 'avatar', grupo: 'Cardio', nome: 'Cardio com o avatar', desc: 'Uma pessoa real faz o cardio junto com você', icone: 'ri-user-heart-line', el: MeuAvatar },
+  { id: 'personagem', grupo: 'Treino', nome: 'Meu personagem', desc: 'Vire personagem de jogo, com barras que sobem treinando', icone: 'ri-user-star-line', el: MeuPersonagem },
+  { id: 'avatar', grupo: 'Cardio', nome: 'Cardio com o personagem', desc: 'O seu personagem faz o cardio junto com você', icone: 'ri-user-heart-line', el: MeuAvatar },
   { id: 'jogos', grupo: 'Treino', nome: 'Jogos do treino', desc: 'Chefão da semana, missões e volta ao Brasil', icone: 'ri-gamepad-line', el: Jogos },
   { id: 'entretenimento', grupo: 'Treino', nome: 'Filmes, séries e música', desc: 'Netflix, Prime Video, YouTube, Spotify, Deezer e mais', icone: 'ri-movie-2-line', el: Entretenimento },
   { id: 'espelho', grupo: 'Treino', nome: 'Espelho inteligente', desc: 'Você e o avatar lado a lado, com um treinador que responde', icone: 'ri-aspect-ratio-line', el: Espelho },

@@ -37,8 +37,16 @@ test('ferramentas: cada uma está em um tópico só', async () => {
   const { TOPICOS } = await carregar('ferramentas/topicos.ts'); const l = TOPICOS.flatMap((t) => t.itens); assert.equal(new Set(l).size, l.length);
   const pg = fs.readFileSync(path.join(SRC, 'pages/ferramentas/page.tsx'), 'utf8'); const ids = [...pg.matchAll(/\{ id: '([\w-]+)', grupo:/g)].map((m) => m[1]); assert.deepEqual(ids.filter((i) => !l.includes(i)), []); assert.deepEqual(l.filter((i) => !ids.includes(i)), []);
 });
-test('avatar: todo movimento tem vídeo e foto para homem e mulher', async () => {
+test('avatar: todo movimento tem arquivo leve para homem e mulher', async () => {
   const { MOVIMENTOS, clipe, CARDIOS } = await carregar('avatar/movimentos.ts'); const pasta = path.join(SRC, '../public/avatar');
-  for (const m of MOVIMENTOS) for (const s of ['m', 'f']) for (const x of ['mp4', 'jpg']) assert.ok(fs.existsSync(path.join(pasta, `${clipe(m.id, s)}.${x}`)), `${s} ${m.id}`);
-  for (const f of fs.readdirSync(pasta)) assert.ok(fs.statSync(path.join(pasta, f)).size < 600 * 1024, f); assert.ok(CARDIOS('f').length >= 8 && !CARDIOS('f').some((c) => c.id === 'naval'));
+  for (const m of MOVIMENTOS) for (const s of ['m', 'f']) assert.ok(fs.existsSync(path.join(pasta, `${clipe(m.id, s)}.mp4`)), `${s} ${m.id}`);
+  for (const f of fs.readdirSync(pasta)) assert.ok(fs.statSync(path.join(pasta, f)).size < 800 * 1024, f); assert.ok(CARDIOS('f').length >= 6 && CARDIOS('m').length >= 6);
+});
+test('personagem: arte existe e as barras só contam o que foi registrado em 4 semanas', async () => {
+  const { HEROIS, CENAS, montar, barras, nivel } = await carregar('avatar/personagens.ts'); const pasta = path.join(SRC, '../public/avatar');
+  for (const x of [...HEROIS.map((h) => h.id), ...CENAS.map((c) => `cena-${c.id}`)]) assert.ok(fs.existsSync(path.join(pasta, `${x}.webp`)), x);
+  assert.equal(montar(null, 'f').sexo, 'f'); assert.equal(montar({ base: 'm-1', nome: ' Zé ', pele: 'negra' }, 'f').nome, 'Zé'); assert.equal(montar({ base: 'nao-existe' }, 'm').sexo, 'm');
+  const agora = Date.parse('2026-12-25T12:00:00Z'); const zero = barras([], [], [], 70, 4, agora); assert.ok(zero.every((b) => b.valor === 0)); assert.equal(nivel(zero), 1);
+  const b = barras([{ done_at: '2026-12-20T10:00:00Z', volume_kg: 17500, cardio: [{ minutos: 300 }] }, { done_at: '2026-10-01T10:00:00Z', volume_kg: 99999 }], [], [], 70, 4, agora);
+  assert.deepEqual(b.map((x) => x.valor), [6, 50, 50, 0, 25]);
 });

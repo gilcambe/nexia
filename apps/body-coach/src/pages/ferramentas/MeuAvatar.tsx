@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Card from '@/components/base/Card';
-import AvatarAnimado, { useSexoAvatar } from '@/components/feature/AvatarAnimado';
+import AvatarAnimado from '@/components/feature/AvatarAnimado';
 import { useAuth } from '@/components/feature/AuthContext';
 import { CARDIOS, MOVIMENTOS, type Movimento } from '@/lib/avatar/movimentos';
+import { usePersonagem } from '@/lib/avatar/usePersonagem';
 import { useWakeLock } from '@/lib/useWakeLock';
 import { anotarTreino } from '@/lib/ferramentas/anotar';
 import { estadoFC, ouvirFC } from '@/lib/ferramentas/frequencia';
@@ -14,7 +15,7 @@ const mmss = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${St
 
 // Cardio com o avatar (25/12/2026): ele faz o mesmo que você, no seu ritmo, até a meta. No fim, o cardio fica salvo.
 export default function MeuAvatar() {
-  const { user, profile } = useAuth(); const sexo = useSexoAvatar(); const [mov, setMov] = useState<Movimento>('corrida'); const [ritmo, setRitmo] = useState(1); const [meta, setMeta] = useState(20);
+  const { user, profile } = useAuth(); const { personagem: heroi } = usePersonagem(); const sexo = heroi.sexo; const [mov, setMov] = useState<Movimento>('corrida'); const [ritmo, setRitmo] = useState(1); const [meta, setMeta] = useState(20);
   const [fase, setFase] = useState<'escolher' | 'indo' | 'pausa' | 'fim'>('escolher'); const [seg, setSeg] = useState(0); const [bpm, setBpm] = useState(estadoFC().bpm || 0); const [msg, setMsg] = useState(''); const base = useRef({ ini: 0, antes: 0 }); const avisos = useRef(new Set<number>());
   useWakeLock(fase === 'indo'); useEffect(() => ouvirFC((e) => setBpm(e.bpm || 0)), []);
   useEffect(() => { if (fase !== 'indo') return undefined; base.current.ini = Date.now(); const id = setInterval(() => setSeg(base.current.antes + (Date.now() - base.current.ini) / 1000), 250); return () => { clearInterval(id); base.current.antes += (Date.now() - base.current.ini) / 1000; }; }, [fase]);
@@ -27,6 +28,8 @@ export default function MeuAvatar() {
     <div className="space-y-3" data-testid="meu-avatar">
       <div className="relative">
         <AvatarAnimado movimento={fase === 'fim' ? 'vitoria' : fase === 'pausa' ? 'parado' : mov} velocidade={r.v} className="h-[52vh] min-h-[320px]" />
+        {fase === 'indo' && Math.floor(seg) % 40 < 7 && <p className="absolute inset-x-4 bottom-4 rounded-2xl bg-black/70 px-4 py-2 text-center text-base font-bold text-white" data-testid="fala"><span className="block text-xs font-semibold text-primary-300">{heroi.nome}</span>{heroi.frases[Math.floor(seg / 40) % heroi.frases.length]}</p>}
+        {fase === 'escolher' && <span className="absolute bottom-3 left-3 rounded-full bg-black/60 px-3 py-1.5 text-sm font-bold text-white">{heroi.nome}</span>}
         {fase !== 'escolher' && (
           <div className="pointer-events-none absolute inset-x-0 top-0 rounded-t-2xl bg-gradient-to-b from-black/75 to-transparent p-4 pb-10 text-white">
             <div className="flex items-end justify-between"><b className="font-heading text-4xl tabular-nums">{mmss(seg)}</b><span className="text-right text-sm">{kcal} kcal*{bpm ? <><br />❤️ {bpm} bpm</> : null}</span></div>
@@ -44,7 +47,7 @@ export default function MeuAvatar() {
             <label className="text-xs text-foreground-600">Ritmo<select value={ritmo} onChange={(e) => setRitmo(Number(e.target.value))} className="mt-1 w-full rounded-lg border border-background-200 bg-background-50 px-3 py-2.5 text-sm text-foreground-950">{RITMOS.map((x, i) => <option key={x.n} value={i}>{x.n}</option>)}</select></label>
           </div>
           <button type="button" onClick={() => { setMsg(''); zerar(); setFase('indo'); falar(`${nome}. ${meta} minutos. Vamos juntos!`); }} className="mt-3 w-full rounded-xl bg-primary-500 py-3 text-sm font-bold text-white">Começar junto</button>
-          <p className="mt-2 text-xs text-foreground-600">São pessoas reais treinando junto com você. Para trocar entre homem e mulher, abra <Link to="/evolution?aba=corpo" className="font-semibold text-primary-700">Evolução › Corpo</Link>.</p>
+          <p className="mt-2 text-xs text-foreground-600">Quer trocar o personagem, a pele ou o cenário? Abra <Link to="/ferramentas/personagem" className="font-semibold text-primary-700">Meu personagem</Link>.</p>
         </Card>
       ) : fase === 'fim' ? (
         <Card padding="p-4"><p className="font-heading text-lg font-bold text-foreground-950">Meta batida! 🎉</p><p className="text-sm text-foreground-700">{nome}: {Math.round(seg / 60)} minutos, cerca de {kcal} kcal.</p><button type="button" onClick={() => void salvar()} className="mt-3 w-full rounded-xl bg-primary-500 py-3 text-sm font-bold text-white">Salvar cardio</button></Card>

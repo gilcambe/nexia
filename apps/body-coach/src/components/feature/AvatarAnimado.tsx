@@ -1,19 +1,28 @@
 import { useEffect, useRef, useState } from 'react';
-import { useCorpoBase } from '@/pages/ferramentas/useCorpoBase';
-import { lerAvatar } from '@/lib/avaliacao/avatar';
-import { sexoDoCadastro } from '@/lib/sexoCadastro';
-import { clipe, type Movimento, type SexoAvatar } from '@/lib/avatar/movimentos';
+import { clipe, MOVIMENTOS, type Movimento } from '@/lib/avatar/movimentos';
+import { criarPintor, type Pintor } from '@/lib/avatar/pintor';
+import { cenaComBicicleta } from '@/lib/avatar/bicicleta';
+import { usePersonagem } from '@/lib/avatar/usePersonagem';
 
-/** Sexo do avatar: o escolhido na Evolução, senão o do perfil, senão o que a pessoa marcou ao criar a conta. */
-export function useSexoAvatar(): SexoAvatar { const b = useCorpoBase(); return lerAvatar(b.avatar, b.sexo ?? (sexoDoCadastro() || null)).sexo; }
-/** Pessoa real fazendo o movimento, em vídeo curto que se repete sem som. Sem vídeo no aparelho, fica a foto. */
-export default function AvatarAnimado({ movimento, velocidade = 1, className = 'h-80', onVideo }: { movimento: Movimento; velocidade?: number; className?: string; onVideo?: (v: HTMLVideoElement | null) => void }) {
-  const sexo = useSexoAvatar(); const nome = clipe(movimento, sexo); const base = `${import.meta.env.BASE_URL}avatar/${nome}`; const v = useRef<HTMLVideoElement>(null); const [estado, setEstado] = useState<'indo' | 'ok' | 'erro'>('indo');
-  useEffect(() => { const el = v.current; if (!el) return undefined; setEstado('indo'); el.defaultMuted = true; el.muted = true; const toca = () => { if (!document.hidden) void el.play().catch(() => undefined); }; toca(); onVideo?.(el); document.addEventListener('visibilitychange', toca); return () => { document.removeEventListener('visibilitychange', toca); onVideo?.(null); }; }, [nome]); // eslint-disable-line react-hooks/exhaustive-deps
+const BASE = `${import.meta.env.BASE_URL}avatar/`;
+/** O personagem da pessoa fazendo o movimento: captado de gente de verdade e pintado na hora com a pele, a roupa e o cenário dele. */
+export default function AvatarAnimado({ movimento, velocidade = 1, className = 'h-80', onTela }: { movimento: Movimento; velocidade?: number; className?: string; onTela?: (c: HTMLCanvasElement | null) => void }) {
+  const { personagem: p } = usePersonagem(); const nome = clipe(movimento, p.sexo); const v = useRef<HTMLVideoElement>(null); const c = useRef<HTMLCanvasElement>(null); const pintor = useRef<Pintor | null>(null); const [estado, setEstado] = useState<'indo' | 'ok' | 'erro'>('indo');
+  useEffect(() => {
+    const cv = c.current; const vd = v.current; if (!cv || !vd) return undefined; pintor.current = criarPintor(cv); if (!pintor.current) { setEstado('erro'); return undefined; } onTela?.(cv); let id = 0; let ult = 0;
+    const laco = (t: number) => { id = requestAnimationFrame(laco); if (t - ult < 30 || document.hidden) return; ult = t; pintor.current?.quadro(vd); if (vd.readyState >= 2) setEstado('ok'); }; id = requestAnimationFrame(laco);
+    const volta = () => { if (!document.hidden) void vd.play().catch(() => undefined); }; document.addEventListener('visibilitychange', volta);
+    return () => { cancelAnimationFrame(id); document.removeEventListener('visibilitychange', volta); pintor.current = null; onTela?.(null); };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const vd = v.current; if (!vd) return; vd.muted = true; vd.src = `${BASE}${nome}.mp4`; void vd.play().catch(() => undefined); }, [nome]);
   useEffect(() => { if (v.current) { v.current.defaultPlaybackRate = velocidade; v.current.playbackRate = velocidade; } }, [velocidade, nome]);
+  useEffect(() => { pintor.current?.cor({ pele: p.pele, roupa: p.roupa, cabelo: p.cabelo, real: MOVIMENTOS.find((m) => m.id === movimento)?.real ?? 0, parado: movimento === 'bike' }); }, [p.pele, p.roupa, p.cabelo, movimento]);
+  useEffect(() => { let vivo = true; const i = new Image(); i.onload = () => { if (vivo) pintor.current?.cena(movimento === 'bike' ? cenaComBicicleta(i, p.sexo) : i); }; i.src = `${BASE}cena-${p.cena}.webp`; return () => { vivo = false; }; }, [p.cena, p.sexo, movimento]);
   return (
-    <div className={`relative overflow-hidden rounded-2xl bg-[#0b0c0f] ${className}`} data-testid="avatar-animado" data-clipe={nome} data-estado={estado}>
-      <video key={nome} ref={v} src={`${base}.mp4`} poster={`${base}.jpg`} loop muted playsInline disablePictureInPicture preload="auto" onPlaying={() => setEstado('ok')} onError={() => setEstado('erro')} className="absolute inset-0 h-full w-full object-cover" aria-label="Avatar fazendo o exercício" />
+    <div className={`relative overflow-hidden rounded-2xl bg-[#1a0b2e] ${className}`} data-testid="avatar-animado" data-clipe={nome} data-estado={estado}>
+      {estado !== 'ok' && <img src={`${BASE}${p.id}.webp`} alt="" className="absolute inset-0 h-full w-full object-cover object-top" />}
+      <video ref={v} loop muted playsInline preload="auto" onError={() => setEstado('erro')} className="pointer-events-none absolute left-0 top-0 h-px w-px opacity-0" aria-hidden="true" />
+      <canvas ref={c} className={`absolute inset-0 h-full w-full object-cover ${estado === 'ok' ? '' : 'opacity-0'}`} role="img" aria-label={`${p.nome} fazendo o exercício`} />
     </div>
   );
 }

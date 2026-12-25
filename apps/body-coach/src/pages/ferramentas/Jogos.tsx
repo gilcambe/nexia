@@ -8,13 +8,14 @@ import { diasPorSemana } from '@/lib/ficha';
 import { useHistorico } from '@/lib/ferramentas/useHistorico';
 import { chefao, mediaDasSemanas, missoes, ROTA, semanaDe, viagem } from '@/lib/ferramentas/jogos';
 import type { SessaoCardio } from '@/lib/ferramentas/cardio';
+import { usePersonagem } from '@/lib/avatar/usePersonagem';
 import type { Movimento } from '@/lib/avatar/movimentos';
 
 const RELAMPAGO: { t: string; m: Movimento; s: number }[] = [{ t: '10 flexões (pode apoiar o joelho)', m: 'flexao', s: 45 }, { t: '15 agachamentos', m: 'agachamento', s: 50 }, { t: '60 segundos de corda (com ou sem corda)', m: 'corda', s: 60 }, { t: '45 segundos de boxe', m: 'boxe', s: 45 }, { t: '20 agachamentos sem parar', m: 'agachamento', s: 60 }];
 
 // Jogos (25/12/2026): só andam com treino de verdade registrado no app. Nada de ponto por abrir a tela.
 export default function Jogos() {
-  const { user, profile } = useAuth(); const h = useHistorico(user?.id, false); const [ref, setRef] = useState<string[]>([]); const [rel, setRel] = useState<{ i: number; falta: number } | null>(null); const [feito, setFeito] = useState('');
+  const { user, profile } = useAuth(); const { personagem: heroi } = usePersonagem(); const h = useHistorico(user?.id, false); const [ref, setRef] = useState<string[]>([]); const [rel, setRel] = useState<{ i: number; falta: number } | null>(null); const [feito, setFeito] = useState('');
   useEffect(() => { if (user) void listUserDocs<{ created_at?: string }>(user.id, 'meals', 'created_at', 'desc').then((l) => setRef(l.flatMap((x) => (x.created_at ? [x.created_at] : [])))).catch(() => undefined); }, [user]);
   const cardio = ((profile as unknown as { cardio?: SessaoCardio[] } | null)?.cardio ?? []) as SessaoCardio[]; const dias = Math.min(6, Math.max(2, diasPorSemana(profile?.onboarding as Record<string, unknown> | undefined)));
   const j = useMemo(() => { const s = semanaDe(h.treinos, cardio, ref); return { s, m: missoes(s, mediaDasSemanas(h.treinos, cardio, ref), dias), c: chefao(s, dias), v: viagem(h.treinos, cardio) }; }, [h.treinos, cardio, ref, dias]);
@@ -24,7 +25,7 @@ export default function Jogos() {
   return (
     <div className="space-y-3" data-testid="jogos">
       <Card padding="p-0">
-        <div className="relative"><AvatarAnimado movimento={rel ? RELAMPAGO[rel.i].m : venceu ? 'vitoria' : 'boxe'} className="h-72 rounded-b-none" />
+        <div className="relative"><AvatarAnimado movimento={rel ? RELAMPAGO[rel.i].m : venceu ? 'vitoria' : heroi.sexo === 'f' ? 'boxe' : 'kettlebell'} className="h-72 rounded-b-none" />
           <div className="pointer-events-none absolute inset-x-0 top-0 bg-gradient-to-b from-black/85 via-black/50 to-transparent p-4 pb-12 text-white"><p className="text-xs font-semibold uppercase tracking-wide" style={{ color: j.c.cor }}>Chefão da semana</p><p className="font-heading text-xl font-extrabold">{j.c.nome}</p><div className="mt-2 h-3 overflow-hidden rounded-full bg-white/20"><div className="h-full rounded-full transition-[width] duration-700" style={{ width: `${vidaPct}%`, background: j.c.cor }} /></div><p className="mt-1 text-xs text-white/80">{venceu ? 'Derrotado! Você venceu a semana.' : `Vida: ${j.c.vida} de ${j.c.total}`}</p></div>
           {rel && <b className="absolute inset-x-0 bottom-3 text-center font-heading text-5xl text-white [text-shadow:0_2px_10px_#000]">{rel.falta}</b>}</div>
         <div className="p-4">{!venceu && <p className="text-sm italic text-foreground-700">“{j.c.fala}”</p>}
