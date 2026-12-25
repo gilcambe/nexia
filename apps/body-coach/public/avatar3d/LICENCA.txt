@@ -1,7 +1,6 @@
-Atleta masculino (m2.glb): forma gerada com TripoSG (VAST-AI, MIT) a partir de referencia do dono do app, sem marcas de terceiros;
-esqueleto do Microsoft Rocketbox (MIT). Fone e relogio: feitos por este projeto.
-Atleta feminina (f.glb): Microsoft Rocketbox, MIT License, Copyright (c) 2020 Microsoft
-(https://github.com/microsoft/Microsoft-Rocketbox), convertida por ch-bas/rocketbox-threejs (MIT).
+Atletas Gil (m3.glb) e Luana (f3.glb): forma gerada com TripoSG (VAST-AI, MIT) a partir de fichas de personagem enviadas
+pelo dono do app; roupa com a marca Body Coach, sem marcas de terceiros. Esqueleto e pesos: Microsoft Rocketbox, MIT License,
+Copyright (c) 2020 Microsoft (https://github.com/microsoft/Microsoft-Rocketbox), convertido por ch-bas/rocketbox-threejs (MIT).
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
 documentation files, to deal in the Software without restriction, subject to including this notice.
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.

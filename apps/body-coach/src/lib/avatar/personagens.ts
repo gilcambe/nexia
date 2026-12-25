@@ -6,14 +6,14 @@ export type Cena = 'academia' | 'estadio' | 'praia' | 'cidade';
 export const CENAS: { id: Cena; nome: string }[] = [{ id: 'academia', nome: 'Academia' }, { id: 'estadio', nome: 'Estádio' }, { id: 'praia', nome: 'Praia' }, { id: 'cidade', nome: 'Cidade' }];
 export interface Heroi { id: string; nome: string; sexo: SexoAvatar; lema: string; frases: string[] }
 export const HEROIS: Heroi[] = [
-  { id: 'm-1', nome: 'Leo', sexo: 'm', lema: 'Sempre em frente.', frases: ['Bora, vamos juntos!', 'Respira e segue. Você manda aqui.', 'Olha a postura. Isso!', 'Falta pouco, não larga agora.'] },
-  { id: 'f-1', nome: 'Mel', sexo: 'f', lema: 'Ninguém me segura.', frases: ['Vem comigo, sem desculpa!', 'Olha a postura. Linda!', 'Falta pouco, não larga agora.', 'Ninguém segura a gente!'] },
+  { id: 'm-1', nome: 'Gil', sexo: 'm', lema: 'Sempre em frente.', frases: ['Bora, vamos juntos!', 'Respira e segue. Você manda aqui.', 'Olha a postura. Isso!', 'Falta pouco, não larga agora.'] },
+  { id: 'f-1', nome: 'Luana', sexo: 'f', lema: 'Ninguém me segura.', frases: ['Vem comigo, sem desculpa!', 'Olha a postura. Linda!', 'Falta pouco, não larga agora.', 'Ninguém segura a gente!'] },
 ];
 export interface Personagem { base: string; nome?: string; lema?: string; cena?: string }
 export interface PersonagemPronto extends Heroi { cena: Cena }
 export function montar(p: Personagem | null, sexo: SexoAvatar): PersonagemPronto {
   const h = HEROIS.find((x) => x.id === p?.base) ?? HEROIS.find((x) => x.sexo === sexo)!;
-  return { ...h, nome: p?.nome?.trim() || h.nome, lema: p?.lema?.trim() || h.lema, cena: CENAS.find((c) => c.id === p?.cena)?.id ?? 'academia' };
+  return { ...h, nome: (['Leo', 'Mel'].includes(p?.nome?.trim() ?? '') ? '' : p?.nome?.trim()) || h.nome, lema: p?.lema?.trim() || h.lema, cena: CENAS.find((c) => c.id === p?.cena)?.id ?? 'academia' };
 }
 export interface Barra { nome: string; valor: number; como: string }
 /** Barras do personagem, de 0 a 100, só com o que foi registrado nos últimos 28 dias. */

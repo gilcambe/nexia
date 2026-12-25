@@ -33,7 +33,7 @@ export async function criarCena(caixa: HTMLElement, o: Opcoes): Promise<CenaAtle
   const chao = new THREE.Mesh(new THREE.PlaneGeometry(24, 24), new THREE.ShadowMaterial({ opacity: 0.42 })); chao.rotation.x = -Math.PI / 2; chao.receiveShadow = true; cena.add(chao);
   const ler = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder); const [atl, rep] = await Promise.all([ler.loadAsync(`${o.base}${CORPOS[o.sexo].corpo}`), ler.loadAsync(`${o.base}mov-base.glb`)]);
   atl.scene.traverse((x) => { const m = x as THREE.Mesh; if (!m.isMesh) return; m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; const mt = m.material as THREE.MeshStandardMaterial; for (const t of [mt.map, mt.normalMap]) if (t) t.anisotropy = 8; pele(mt); });
-  const esq = new Esqueleto(atl.scene); if (o.sexo === 'm') esq.escala = esq.H / 0.895; cena.add(atl.scene); const mixers = new Map<string, { m: THREE.AnimationMixer; raiz: THREE.Object3D; dur: number }>();
+  const esq = new Esqueleto(atl.scene); esq.escala = esq.H / (o.sexo === 'm' ? 0.895 : 0.923); cena.add(atl.scene); const mixers = new Map<string, { m: THREE.AnimationMixer; raiz: THREE.Object3D; dur: number }>();
   const corpos = new Map<string, Corpo>(); let info = infoDe(o.movimento); let ap: AparelhoPronto | null = null; let apId = ''; let vel = o.velocidade ?? 1; let tempo = 0; let giro = 0; let pedido = 0;
   const solta = (g: THREE.Object3D) => g.traverse((x) => { const m = x as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (Array.isArray(m.material) ? m.material : [m.material]).forEach((k) => k.dispose()); } });
   const mudar = async (id: Movimento) => {
