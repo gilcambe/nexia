@@ -1,5 +1,7 @@
 // A pessoa vira personagem (25/12/2026), tudo dentro do celular: recorta com o MediaPipe, pinta em estilo de jogo e guarda pronto para o pintor.
 // Cada quadro sai com a pintura em cima (640x720) e a máscara embaixo (640x240), o mesmo formato dos movimentos do app.
+import { corte, maiorPedaco, medirPessoa, melhorVolta, type Caixa, type Rosto } from './recorte';
+
 const WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm';
 const MODELO = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite';
 type Mascara = { width: number; height: number; getAsFloat32Array: () => Float32Array }; type Recortador = { segment: (i: TexImageSource) => { confidenceMasks?: Mascara[]; close: () => void } };
@@ -8,19 +10,7 @@ function recortador(): Promise<Recortador> {
   carga ??= (async () => { const { FilesetResolver, ImageSegmenter } = await import('@mediapipe/tasks-vision'); const f = await FilesetResolver.forVisionTasks(WASM); const c = (delegate: 'GPU' | 'CPU') => ImageSegmenter.createFromOptions(f, { baseOptions: { modelAssetPath: MODELO, delegate }, runningMode: 'IMAGE', outputConfidenceMasks: true, outputCategoryMask: false }); return (await c('GPU').catch(() => c('CPU'))) as unknown as Recortador; })().catch((e) => { carga = null; throw e; });
   return carga;
 }
-export interface Caixa { x: number; y: number; w: number; h: number }
-export interface Rosto { x: number; y: number; h: number } // centro e altura, de 0 a 1, dentro do quadro pintado
 const L = 256; const A = 288;
-/** Pessoa e rosto na máscara; null quando ninguém aparece direito. Puro. */
-export function medirPessoa(pessoa: Float32Array, rosto: Float32Array, w: number, h: number): { pessoa: Caixa; rosto: Caixa | null; parte: number } | null {
-  const cx = (m: Float32Array, min: number): { c: Caixa; n: number } | null => { const col = new Uint32Array(w); const lin = new Uint32Array(h); let n = 0; for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) if (m[y * w + x] > 0.5) { col[x] += 1; lin[y] += 1; n += 1; } if (n < w * h * min) return null; const lim = (a: Uint32Array, t: number): [number, number] => { let i = 0; let j = a.length - 1; while (i < j && a[i] < t) i += 1; while (j > i && a[j] < t) j -= 1; return [i, j + 1]; }; const [x0, x1] = lim(col, h * 0.012); const [y0, y1] = lim(lin, w * 0.012); return { c: { x: x0 / w, y: y0 / h, w: (x1 - x0) / w, h: (y1 - y0) / h }, n }; };
-  const p = cx(pessoa, 0.03); if (!p) return null; const r = cx(rosto, 0.0008); return { pessoa: p.c, rosto: r?.c ?? null, parte: p.n / (w * h) };
-}
-/** Corte 8:9 em volta da pessoa. Na foto, da cabeça ao quadril; no vídeo, o corpo todo. Puro. */
-export function corte(p: Caixa, r: Caixa | null, iw: number, ih: number, corpoTodo: boolean): Caixa {
-  const topo = p.y * ih; let h = (p.h * ih) * 1.1; if (!corpoTodo && r) h = Math.min(h, r.h * ih * 5.2); h = Math.max(h, corpoTodo ? (p.w * iw * 1.12 * 9) / 8 : 40); const w = (h * 8) / 9; const y = Math.max(0, Math.min(topo - h * 0.09, ih - h)); const meio = (!corpoTodo && r ? (r.x + r.w / 2) * 0.5 + (p.x + p.w / 2) * 0.5 : p.x + p.w / 2) * iw;
-  return { x: meio - w / 2, y: h > ih ? ih - h : y, w, h };
-}
 const V = '#version 300 es\nin vec2 p;out vec2 u;void main(){u=p*.5+.5;gl_Position=vec4(p,0,1);}'; const CAB = '#version 300 es\nprecision highp float;in vec2 u;out vec4 o;const vec2 px=vec2(1./640.,1./720.);\n';
 const TINTA = `${CAB}uniform sampler2D t,m;void main(){float R=mix(4.5,1.8,smoothstep(.2,.7,texture(m,u).g));vec3 mm[8];vec3 s2[8];float ww[8];for(int i=0;i<8;i++){mm[i]=vec3(0);s2[i]=vec3(0);ww[i]=0.;}
 for(int y=-4;y<=4;y++)for(int x=-4;x<=4;x++){vec2 d=vec2(x,y)/4.;float r=length(d);if(r>1.01)continue;vec3 k=texture(t,u+d*R*px).rgb;float a=atan(d.y,d.x)/6.28318+.5;for(int i=0;i<8;i++){float da=abs(fract(a-float(i)/8.+.5)-.5);float w=r<.01?.125:max(0.,1.-da*6.)*exp(-r*r*1.5);mm[i]+=k*w;s2[i]+=k*k*w;ww[i]+=w;}}
@@ -40,11 +30,6 @@ function estudio() {
 }
 const tela = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 function mascaras(r: Recortador, c: HTMLCanvasElement): { p: Float32Array; f: Float32Array; pele: Float32Array; w: number; h: number } { const s = r.segment(c); const m = s.confidenceMasks!; const [w, h] = [m[0].width, m[0].height]; const x = m.map((k) => k.getAsFloat32Array().slice()); s.close(); const p = new Float32Array(w * h); for (let i = 0; i < p.length; i += 1) p[i] = 1 - x[0][i]; return { p, f: x[3], pele: x[2], w, h }; }
-/** Só a maior pessoa: tira gente e manchas do fundo. Puro. */
-export function maiorPedaco(m: Float32Array, w: number, h: number, corteMin = 0.35): Float32Array {
-  const id = new Int32Array(w * h); const tam = [0]; const pilha: number[] = []; for (let i = 0; i < id.length; i += 1) { if (id[i] || m[i] < corteMin) continue; const k = tam.length; let n = 0; pilha.push(i); id[i] = k; while (pilha.length) { const q = pilha.pop()!; n += 1; const x = q % w; for (const v of [x ? q - 1 : -1, x < w - 1 ? q + 1 : -1, q - w, q + w]) if (v >= 0 && v < id.length && !id[v] && m[v] >= corteMin) { id[v] = k; pilha.push(v); } } tam.push(n); }
-  let mx = 1; tam.forEach((n, i) => { if (n > tam[mx]) mx = i; }); return m.map((v, i) => (id[i] === mx ? v : 0));
-}
 function preparar(r: Recortador, fonte: CanvasImageSource, cx: Caixa, ant: Float32Array | null) {
   const c = tela(640, 720); const x = c.getContext('2d', { willReadFrequently: true })!; x.fillStyle = '#777'; x.fillRect(0, 0, 640, 720); const k = 640 / cx.w; x.setTransform(k, 0, 0, k, -cx.x * k, -cx.y * k); x.drawImage(fonte, 0, 0); x.setTransform(1, 0, 0, 1, 0, 0);
   const s = tela(L, A); s.getContext('2d')!.drawImage(c, 0, 0, L, A); const m = mascaras(r, s); let p = maiorPedaco(m.p, m.w, m.h); const mudou = p; if (ant) p = p.map((v, i) => v * 0.72 + ant[i] * 0.28); const d = new Uint8Array(L * A * 4); for (let i = 0; i < L * A; i += 1) { d[i * 4] = Math.min(1, p[i]) * 255; d[i * 4 + 1] = m.f[i] * 255; d[i * 4 + 3] = 255; }
@@ -62,8 +47,6 @@ export async function fotoParaPersonagem(arq: Blob): Promise<{ img: string; rost
     let img = ''; for (const z of [0.86, 0.75, 0.6, 0.45]) { img = est.cv.toDataURL('image/jpeg', z); if (img.length < 230_000) break; } return { img, rosto: ro ? { x: ro.x + ro.w / 2, y: ro.y + ro.h / 2, h: ro.h } : null };
   } finally { URL.revokeObjectURL(u); est.fechar(); }
 }
-/** Melhor pedaço para repetir sem tranco: o par de quadros mais parecido. Puro. */
-export function melhorVolta(q: Float32Array[], min: number): { de: number; ate: number; dif: number } { let m = { de: 0, ate: q.length, dif: Infinity }; for (let a = 0; a < q.length - min; a += 1) for (let b = a + min; b < q.length; b += 1) { let s = 0; for (let k = 0; k < 2; k += 1) { const [x, y] = [q[a + k], q[b + k]]; if (!x || !y) { s = Infinity; break; } for (let i = 0; i < x.length; i += 1) s += (x[i] - y[i]) ** 2; } if (s < m.dif) m = { de: a, ate: b, dif: s }; } if (Number.isFinite(m.dif)) m.dif = Math.sqrt(m.dif / (2 * q[0].length)); return m; }
 export interface Clipe { fps: number; quadros: Blob[]; vaiVolta: boolean }
 export const FPS_CLIPE = 14;
 export async function videoParaPersonagem(arq: Blob, aviso: (parte: number) => void): Promise<Clipe> {

@@ -51,7 +51,7 @@ test('personagem: arte existe e as barras só contam o que foi registrado em 4 s
   assert.deepEqual(b.map((x) => x.valor), [6, 50, 50, 0, 25]);
 });
 test('virar personagem: acha a pessoa, corta em volta e escolhe a melhor repetição', async () => {
-  const { medirPessoa, corte, maiorPedaco, melhorVolta } = await carregar('avatar/transformar.ts'); const w = 64; const h = 72; const m = new Float32Array(w * h); const f = new Float32Array(w * h);
+  const { medirPessoa, corte, maiorPedaco, melhorVolta } = await carregar('avatar/recorte.ts'); const w = 64; const h = 72; const m = new Float32Array(w * h); const f = new Float32Array(w * h);
   const pinta = (a, x0, y0, x1, y1) => { for (let y = y0; y < y1; y += 1) for (let x = x0; x < x1; x += 1) a[y * w + x] = 1; };
   pinta(m, 20, 10, 44, 72); pinta(f, 28, 12, 36, 22); pinta(m, 0, 0, 5, 5);
   const so = maiorPedaco(m, w, h); assert.equal(so[0], 0); assert.equal(so[30 * w + 30], 1); assert.equal(medirPessoa(new Float32Array(w * h), f, w, h), null);
