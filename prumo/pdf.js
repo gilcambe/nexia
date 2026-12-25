@@ -39,9 +39,10 @@
     // O pdf.js leva os bytes para o worker (o buffer fica vazio depois): cabeçalho e tamanho são lidos ANTES.
     const cab = String.fromCharCode.apply(null, bytes.slice(0, 5)); const kb = Math.round(bytes.length / 1024);
     try { return await lib.getDocument({ data: bytes }).promise; } catch (e) {
-      if (/password/i.test(String(e && e.name) + String(e && e.message))) throw new Error('Este PDF tem senha. Abra no app do banco e tire um print da página.');
+      if (/password/i.test(String(e && e.name) + String(e && e.message))) throw new Error('Este PDF tem senha. Encaminhe o PDF original sem senha ou tire um print.');
       const motivo = cab === '%PDF-' ? ((e && e.name) || 'erro') : 'não é PDF: ' + cab.replace(/[^ -~]/g, '?');
-      throw new Error('Não consegui abrir este PDF (' + motivo + ', ' + kb + ' KB). Tire um print da página.');
+      const mensagem = /password/i.test(String(e && e.name) + String(e && e.message)) ? 'Este PDF tem senha. Encaminhe o PDF original, sem senha.' : 'Não consegui abrir este PDF (' + motivo + ', ' + kb + ' KB).';
+      throw new Error(mensagem + ' Tire um print da página.');
     }
   }
   async function pagina(doc, n) {
@@ -64,6 +65,20 @@
     if (d.length - d.indexOf(',') < 100) throw new Error('O celular entregou o PDF vazio. Abra o PDF no celular, toque em Compartilhar e escolha Kernex Finance.');
     return d;
   }
+  /** Valida se o PDF está protegido por senha. Retorna true se protegido. */
+  async function validarSenha(a) {
+    const lib = await carregarPdfJs();
+    let bytes;
+    try { bytes = new Uint8Array(await a.arrayBuffer()); } catch(e) { return false; }
+    try { 
+      await lib.getDocument({ data: bytes }).promise; 
+      return false;
+    } catch (e) {
+      const err = String(e && e.name) + String(e && e.message);
+      if (/password|encrypt|PDFPasswordException/i.test(err)) return true;
+      return false;
+    }
+  }
   async function paraImagens(arquivos, reduzir, max = MAX) {
     // 18/11: todo PDF vai INTEIRO ao servidor (que lê PDF); foto/print é reduzida no celular.
     const lista = [...arquivos].slice(0, max);
@@ -84,7 +99,7 @@
     }
     return { imagens, cortou };
   }
-  const api = { ehPdf, planejar, paraImagens, paraImagensAntigo, pdfCru, MAX };
+  const api = { ehPdf, planejar, paraImagens, paraImagensAntigo, pdfCru, validarSenha, MAX };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else { raiz.MB = raiz.MB || {}; raiz.MB.pdf = api; }
 })(typeof window !== 'undefined' ? window : globalThis);
