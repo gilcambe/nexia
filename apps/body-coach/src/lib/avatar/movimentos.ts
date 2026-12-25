@@ -2,7 +2,7 @@
 // `corpo` = gravação feita no próprio esqueleto do atleta, uma para cada sexo (public/avatar3d/corpo-m-*.json): não passa por adaptação nenhuma.
 export type SexoAvatar = 'm' | 'f';
 // Trocou o corpo ou a foto? Mude o nome do arquivo: o celular e a rede guardam o antigo pelo nome.
-export const CORPOS: Record<SexoAvatar, { corpo: string; foto: string }> = { m: { corpo: 'm2.glb', foto: 'foto-m2.webp' }, f: { corpo: 'f.glb', foto: 'foto-f2.webp' } };
+export const CORPOS: Record<SexoAvatar, { corpo: string; foto: string }> = { m: { corpo: 'm3.glb', foto: 'foto-m3.webp' }, f: { corpo: 'f3.glb', foto: 'foto-f3.webp' } };
 export type Aparelho = 'esteira' | 'bike' | 'eliptico' | 'remo' | 'corda' | 'halter' | 'kettlebell';
 export type Movimento = 'corrida' | 'caminhada' | 'rua' | 'bike' | 'remo' | 'corda' | 'eliptico' | 'polichinelo' | 'burpee' | 'boxe' | 'kettlebell' | 'agachamento' | 'afundo' | 'flexao' | 'rosca' | 'desenvolvimento' | 'danca' | 'parado' | 'cansado' | 'vitoria';
 // ciclo = segundos de uma repetição (só dos calculados). met = gasto médio em ritmo moderado (Compêndio de Atividades Físicas); só os de cardio têm.
