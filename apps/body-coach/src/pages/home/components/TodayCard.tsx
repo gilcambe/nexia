@@ -6,8 +6,9 @@ import { DIVISOES } from '@/lib/dayPlan';
 import { fichaDoPerfil, treinoDaFicha, type Ficha } from '@/lib/ficha';
 import { diaDaFichaCoach, sessaoDaFichaCoach, temFichaCoach } from '@/lib/coach/fichaCoach';
 import { gravarOuGuardar } from '@/lib/pendentes';
-import { lerAndamento, seriesFeitas } from '@/lib/treinoAndamento';
+import { lerAndamento, limparAndamento, seriesFeitas } from '@/lib/treinoAndamento';
 import { usePapel } from '@/lib/usePapel';
+import { confirmar } from '@/lib/dialogo';
 
 // treinouHoje: o treino do dia já foi feito; o cartão mostra o próximo, sem mandar treinar de novo (22/12/2026).
 export default function TodayCard({ treinouHoje = false, compacto = false }: { treinouHoje?: boolean; compacto?: boolean }) {
@@ -48,8 +49,14 @@ export default function TodayCard({ treinouHoje = false, compacto = false }: { t
     : ficha
       ? DIVISOES[ficha.divisao].dias.map((d, i) => ({ titulo: d.titulo, escolher: () => ({ ficha: { divisao: ficha.divisao, proximoDia: i } }) }))
       : [];
-  const escolherTreino = (o: (typeof opcoes)[number]) => {
+  const escolherTreino = async (o: (typeof opcoes)[number]) => {
     if (!user?.id) return;
+    // Trocar com um treino começado: ele sai (antes o botão sumia e não dava para trocar).
+    if (andamento) {
+      const n = seriesFeitas(andamento);
+      if (n && !(await confirmar(`Trocar de treino? ${n === 1 ? 'A série anotada' : `As ${n} séries anotadas`} no treino em andamento ${n === 1 ? 'será apagada' : 'serão apagadas'}.`))) return;
+      limparAndamento(user.id);
+    }
     const dados = o.escolher();
     setProfile((p) => (p ? { ...p, ...dados } : p));
     setTrocando(false);
@@ -108,7 +115,7 @@ export default function TodayCard({ treinouHoje = false, compacto = false }: { t
         {andamento ? 'Continuar treino' : semTreino ? 'Montar meu treino (1 min)' : feito ? 'Treinar de novo hoje' : 'Iniciar treino'}
       </button>
 
-      {opcoes.length > 1 && !andamento && (
+      {opcoes.length > 1 && (
         <div className="mt-1.5">
           <button onClick={() => setTrocando((v) => !v)} className="inline-flex items-center gap-2 text-sm font-semibold text-white/90" data-testid="mudar-treino" aria-expanded={trocando}>
             <i className="ri-shuffle-line"></i>Mudar treino
@@ -117,7 +124,7 @@ export default function TodayCard({ treinouHoje = false, compacto = false }: { t
             <ul className="mt-2 flex flex-col gap-1.5" data-testid="lista-treinos">
               {opcoes.map((o, i) => (
                 <li key={i}>
-                  <button onClick={() => escolherTreino(o)} className="w-full rounded-lg bg-background-50/10 px-3 py-2 text-left text-sm">{o.titulo}</button>
+                  <button onClick={() => void escolherTreino(o)} className="w-full rounded-lg bg-background-50/10 px-3 py-2 text-left text-sm">{o.titulo}</button>
                 </li>
               ))}
             </ul>

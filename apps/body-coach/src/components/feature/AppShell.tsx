@@ -489,7 +489,7 @@ function Shell() {
     return () => window.removeEventListener('online', enviar);
   }, [user]);
   useEffect(() => {
-    try { if (localStorage.getItem('bc_convite') && location.pathname !== '/chat') navigate('/chat', { replace: true }); } catch { /* sem armazenamento */ }
+    try { if (localStorage.getItem('bc_convite') && !sessionStorage.getItem('bc_convite_depois') && location.pathname !== '/chat') navigate('/chat', { replace: true }); } catch { /* sem armazenamento */ }
   }, [location.pathname, navigate]);
 
   return (

@@ -7,9 +7,10 @@ const SRC = path.join(__dirname, '..', '..', 'apps', 'body-coach', 'src');
 const ler = p => fs.readFileSync(path.join(SRC, p), 'utf8');
 
 test('convite com desconto: botão Convidar (em Ferramentas desde o redesign), link curto com cupom e recado do WhatsApp', () => {
+  // 25/12/2026: o botão solto (virava um oval gigante) saiu; "Convidar pessoas" é o 1º item de Redes sociais e abre a tela do convite.
   const home = ler('pages/ferramentas/page.tsx');
-  assert.match(home, /Convidar\s*<\/button>/);
-  assert.match(home, /<ConvidarAmigo/);
+  assert.match(home, /id: 'convidar'[^\n]*el: Convidar /);
+  assert.match(ler('pages/ferramentas/Convidar.tsx'), /<ConvidarAmigo/);
   const c = ler('pages/home/components/ConvidarAmigo.tsx');
   assert.match(c, /c\/\$\{codigoCoach\}/);
   assert.match(c, /ref=\$\{indicacao\}/);

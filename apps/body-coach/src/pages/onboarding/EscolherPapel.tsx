@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { chatApi } from '@/lib/chat';
+import { chatApi, falhaPassageira } from '@/lib/chat';
 import { esquecerPapel, virarCoach } from '@/lib/papelCoach';
 
 // Primeira pergunta do cadastro: o tipo de conta decide quais telas a pessoa vê.
@@ -20,7 +20,23 @@ export default function EscolherPapel({ nome, onAluno }: { nome: string; onAluno
       await chatApi({ acao: 'perfil', papel: 'aluno', nome, ...(tipo === 'sozinho' ? { sozinho: true } : {}) });
       esquecerPapel();
       try {
-        if (tipo === 'aluno') localStorage.setItem('bc_convite', codigo.trim().toUpperCase());
+        if (tipo === 'aluno') {
+          const c = codigo.trim().toUpperCase();
+          localStorage.setItem('bc_convite', c);
+          // Entra na equipe já aqui: antes só depois do questionário, e quem parava no meio ficava sem coach.
+          let extra: Record<string, string> = {};
+          try { extra = JSON.parse(localStorage.getItem('bc_convite_extra') ?? '{}') as Record<string, string>; } catch { /* extra ilegível */ }
+          try {
+            await chatApi({ acao: 'vincular', codigo: c, ...extra });
+            localStorage.removeItem('bc_convite'); localStorage.removeItem('bc_convite_extra');
+            const parc = localStorage.getItem('bc_parceiro');
+            if (parc) { await chatApi({ acao: 'parceiro_registrar', codigo: parc }).catch(() => undefined); localStorage.removeItem('bc_parceiro'); }
+          } catch (e) {
+            const m = (e as Error).message;
+            if (/não achei esse código|digite o código/i.test(m)) { localStorage.removeItem('bc_convite'); setErro(m); setSalvando(false); return; }
+            if (!falhaPassageira(m)) localStorage.removeItem('bc_convite');
+          }
+        }
         // Treinar sozinho é escolha da pessoa: o convite guardado de um link não a põe na equipe de ninguém.
         else { localStorage.removeItem('bc_convite'); localStorage.removeItem('bc_convite_extra'); }
       } catch { /* sem armazenamento */ }

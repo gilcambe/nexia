@@ -10,7 +10,6 @@ import RecuperacaoCard from '@/pages/home/components/RecuperacaoCard';
 import NuncaFalhe from '@/pages/home/components/NuncaFalhe';
 import LigarAvisos from '@/pages/home/components/LigarAvisos';
 import ConviteTestador from '@/pages/home/components/ConviteTestador';
-import ConvidarAmigo from '@/pages/home/components/ConvidarAmigo';
 import Convidar from './Convidar';
 import PedirAvaliacao from '@/components/feature/PedirAvaliacao';
 import { CATEGORIAS_PRONTOS, TREINOS_PRONTOS } from '@/lib/ferramentas/treinosProntos';
@@ -195,7 +194,6 @@ export default function Ferramentas() {
   const [params] = useSearchParams(); const papel = usePapel(false);
   const pedida = params.get('aba') ?? ''; const topico = TOPICOS.find((t) => t.id === (ABA_ANTIGA[pedida] ?? pedida)) ?? null; const doCoach = pedida === 'coach' && papel === 'coach';
   const atual = FERRAMENTAS.find((f) => f.id === id);
-  const [convidando, setConvidando] = useState(false);
   const mulher = useMostraSoMulher();
   const [procura, setProcura] = useState('');
   const aberta = atual?.id;
@@ -257,7 +255,6 @@ export default function Ferramentas() {
             </li>
           ))}
         </ul>
-        {topico?.id === 'publicar' && <><button type="button" onClick={() => setConvidando((v) => !v)} className="inline-flex items-center gap-1 rounded-full border border-primary-300 px-3 py-2 text-sm font-semibold text-primary-700"><i className="ri-user-add-line"></i>Convidar</button>{convidando && <ConvidarAmigo onFechar={() => setConvidando(false)} />}</>}
         {topico?.id === 'conexoes' && <div className="space-y-4 pt-2"><LigarAvisos /><PedirAvaliacao /><ConviteTestador /></div>}
       </div>
     );
