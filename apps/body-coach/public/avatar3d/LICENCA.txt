@@ -3,6 +3,7 @@ Atletas (m.glb, f.glb): Microsoft Rocketbox, MIT License, Copyright (c) 2020 Mic
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
 documentation files, to deal in the Software without restriction, subject to including this notice.
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
+Corrida, caminhada e gestos (corpo-*.json): gravacoes do proprio Microsoft Rocketbox (MIT), convertidas.
 Movimentos (mov-*.glb): Mesh2Motion, CC0 1.0 (https://github.com/scottpetrovic/mesh2motion-app).
 Cenarios (cena-*.webp): Poly Haven, CC0 (gym_01, orlando_stadium, blouberg_sunrise_1, shanghai_riverside).
 Aparelhos e exercicios de musculacao, bicicleta, remo, corda e eliptico: feitos por este projeto.
