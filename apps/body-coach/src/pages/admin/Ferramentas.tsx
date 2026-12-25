@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import Card from '@/components/base/Card';
 import { dataCurta } from '@/lib/acesso';
+import { chatApi } from '@/lib/chat';
+import { linkConvite, mandarConvite } from '@/pages/home/components/ConvidarAmigo';
 import type { Cupom } from './painelTipos';
 
 const campo = 'w-full rounded-lg border border-background-200 bg-background-50 px-3 py-2.5 text-base';
@@ -22,6 +24,8 @@ export default function Ferramentas({ cupons, fazer }: { cupons: Cupom[]; fazer:
   const [criandoConvite, setCriandoConvite] = useState(false);
   const [statusConvite, setStatusConvite] = useState<{ tipo: 'ok' | 'erro'; texto: string } | null>(null);
 
+  const [novoConvite, setNovoConvite] = useState('');
+  const enviar = (codigo: string) => mandarConvite(`Você ganhou acesso vitalício ao Body Coach (treino, dieta e IA no celular). Toque no link para entrar: ${linkConvite(window.location.origin, import.meta.env.BASE_URL, '', codigo)}`);
   const valido = emailValido(email);
   const dicaEmail = !valido ? 'digite um e-mail válido' : undefined;
 
@@ -49,8 +53,10 @@ export default function Ferramentas({ cupons, fazer }: { cupons: Cupom[]; fazer:
     setCriandoConvite(true);
     setStatusConvite(null);
     try {
-      await fazer({ acao: 'cupom_convite', dias: 0 }, 'Convite vitalício criado com sucesso.');
-      setStatusConvite({ tipo: 'ok', texto: 'Convite vitalício criado com sucesso!' });
+      const { cupom: novo } = await chatApi<{ cupom: Cupom }>({ acao: 'cupom_convite', dias: 0 });
+      await fazer({ acao: 'cupom_lista' }, `Convite ${novo.codigo} criado.`);
+      setStatusConvite({ tipo: 'ok', texto: `Convite ${novo.codigo} criado. Agora mande para a pessoa.` });
+      setNovoConvite(novo.codigo);
     } catch (err: unknown) {
       const msgErro = err instanceof Error ? err.message : 'Erro ao criar convite';
       setStatusConvite({ tipo: 'erro', texto: msgErro });
@@ -135,6 +141,7 @@ export default function Ferramentas({ cupons, fazer }: { cupons: Cupom[]; fazer:
           >
             {criandoConvite ? 'Gerando...' : 'Gerar convite vitalício (1 uso)'}
           </button>
+          {novoConvite && <button type="button" onClick={() => void enviar(novoConvite)} data-testid="enviar-vitalicio" className="rounded-lg bg-[#128C7E] px-4 py-2.5 text-sm font-semibold text-white"><i className="ri-whatsapp-line mr-1"></i>Enviar o convite</button>}
           {statusConvite && (
             <div
               className={`flex items-center gap-1.5 text-sm font-medium ${

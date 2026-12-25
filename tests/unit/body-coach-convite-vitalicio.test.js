@@ -78,3 +78,16 @@ test('presente vitalício: o dono presenteia vitalício existente ou pendente po
   const acExistente = await acessoDe(db, 'u_existente', { email: 'existente@teste.com' });
   assert.equal(acExistente.situacao, 'isento');
 });
+
+test('cadastro: pedidos ao mesmo tempo não apagam o convite vitalício nem os dias grátis', async () => {
+  for (const [corpo, confere] of [[{ tipo: 'vitalicio' }, (a) => assert.equal(a.situacao, 'isento')], [{ tipo: 'dias', valor: 30 }, (a) => assert.ok(a.dias > 30, String(a.dias))]]) {
+    const db = fakeDb(); const col = db.collection;
+    // Banco com demora e "criar só se não existe", como o de verdade.
+    const espera = (ms) => new Promise((r) => setTimeout(r, ms)); let vez = 0;
+    db.collection = (p) => ({ ...col(p), doc: (id) => { const d = col(p).doc(id); return p !== 'bc_acesso' ? d : { ...d, get: async () => { const r = await d.get(); const v = r.data(); await espera(1); return { ...r, data: () => v }; }, set: async (v, o) => { if (!o?.merge) await espera(80 - (vez += 25)); return d.set(v, o); }, create: async (v) => { if ((await d.get()).data()) throw new Error('já existe'); return d.set(v); } }; } });
+    const [, { cupom }] = await executar({ acao: 'cupom_convite', ...corpo }, 'dono', db, { master: true });
+    const ctx = { email: 'novo@teste.com' };
+    await Promise.all([acessoDe(db, 'novo', ctx), executar({ acao: 'cupom_usar', codigo: cupom.codigo }, 'novo', db, ctx), acessoDe(db, 'novo', ctx)]);
+    confere(await acessoDe(db, 'novo', ctx));
+  }
+});

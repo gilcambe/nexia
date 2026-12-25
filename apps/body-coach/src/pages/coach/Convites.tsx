@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Card from '@/components/base/Card';
+import { abrirZap, mandarConvite } from '@/pages/home/components/ConvidarAmigo';
 import { apagarConvite, importarConvites, lerPlanilha, marcarEnviado, verConvites, type Convite } from '@/lib/coach/profissionais';
 import { confirmar } from '../../lib/dialogo';
 import { perguntar } from '@/lib/coachAI';
@@ -80,7 +81,7 @@ export default function Convites() {
     } catch (e) { setErro((e as Error).message); } finally { setOcupado(false); }
   };
   const zap = async (c: Convite) => {
-    window.open(`https://wa.me/${c.telefone || ''}?text=${encodeURIComponent(recado(c.nome, `${base}?c=${c.id}`))}`, '_blank', 'noopener');
+    abrirZap(recado(c.nome, `${base}?c=${c.id}`), c.telefone || '');
     await marcarEnviado([c.id], 'whatsapp').catch(() => {});
     await carregar();
   };
@@ -107,6 +108,14 @@ export default function Convites() {
       </header>
       {ok && <p role="status" className="rounded-lg bg-accent-50 px-3 py-2 text-sm font-medium text-accent-800"><i className="ri-check-line mr-1"></i>{ok}</p>}
       {erro && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{erro}</p>}
+      {dados && (
+        <Card padding="p-5">
+          <h2 className="font-heading text-base font-semibold text-foreground-950">Convidar agora</h2>
+          <p className="mt-1 text-sm text-foreground-600">Mande para quem quiser. Quem entrar por este link já vira seu aluno.</p>
+          <p className="mt-2 break-all rounded-lg border border-background-200 bg-background-100 px-3 py-2 text-xs text-foreground-800" aria-label="Seu link de convite">{base}</p>
+          <button type="button" data-testid="convidar-agora" onClick={() => void mandarConvite(recado('', base))} className="mt-3 w-full rounded-xl bg-[#128C7E] px-4 py-3 text-sm font-semibold text-white"><i className="ri-whatsapp-line mr-1"></i>Enviar o meu link</button>
+        </Card>
+      )}
 
       <Card padding="p-5">
         <h2 className="font-heading text-base font-semibold text-foreground-950">1. A lista de alunos</h2>

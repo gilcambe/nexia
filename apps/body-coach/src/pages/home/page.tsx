@@ -170,7 +170,7 @@ export default function Home() {
         </Link>
         <Link to="/ferramentas/tv" data-testid="home-tv" className="rounded-full border border-background-200 bg-background-50 px-3 py-1.5 text-xs font-semibold text-foreground-700"><i className="ri-tv-2-line mr-1"></i>TV</Link>
         <Link to="/ferramentas" className="rounded-full border border-background-200 bg-background-50 px-3 py-1.5 text-xs font-semibold text-foreground-700"><i className="ri-apps-2-line mr-1"></i>Ferramentas</Link>
-        <Link to="/ferramentas" className="rounded-full border border-background-200 bg-background-50 px-3 py-1.5 text-xs font-semibold text-foreground-700"><i className="ri-user-add-line mr-1"></i>Convidar</Link>
+        <Link to="/ferramentas/convidar" data-testid="home-convidar" className="rounded-full border border-background-200 bg-background-50 px-3 py-1.5 text-xs font-semibold text-foreground-700"><i className="ri-user-add-line mr-1"></i>Convidar</Link>
       </nav>
     </div>
   );
