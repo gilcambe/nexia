@@ -145,6 +145,7 @@ async function garantirPerfil(u: FirebaseUser): Promise<boolean> {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
+  const [pinValidado, setPinValidado] = useState(false);
   const [profile, setProfile] = useState<AthleteProfile | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -330,7 +331,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, profile, loading, signIn, signUp, signInGoogle, signOut, refreshProfile: () => { if (user) fetchProfile(user.id); } }}
+      value={{ user, profile, loading, signIn, signUp, signInGoogle, signOut, refreshProfile: () => { if (user) fetchProfile(user.id); }, pinValidado, setPinValidado }}
     >
       {children}
     </AuthContext.Provider>

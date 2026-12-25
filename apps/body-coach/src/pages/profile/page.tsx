@@ -241,6 +241,27 @@ export default function Profile() {
       {/* Privacidade com o coach (avaliações e fotos) saiu da Evolução para cá (A10). */}
       <CoachEvolucao />
 
+      <Card padding="p-3">
+        <h2 className="font-heading text-sm font-semibold text-foreground-950"><i className="ri-camera-line mr-1 text-primary-500"></i>Privacidade das fotos</h2>
+        <p className="mb-3 text-[11px] text-foreground-600">
+          Se você for aluno(a), pode trancar suas fotos de evolução com um PIN de 4 dígitos ou esconder da galeria do seu coach.
+        </p>
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+             <span className="text-xs font-semibold text-foreground-700">Esconder fotos da galeria do coach</span>
+             <button type="button" role="switch" className="rounded-lg bg-background-200 px-3 py-1.5 text-xs font-semibold">
+               Desativado
+             </button>
+          </div>
+          <div className="flex items-center justify-between">
+             <span className="text-xs font-semibold text-foreground-700">Trancar fotos com PIN local</span>
+             <button type="button" className="rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-semibold text-white">
+               Definir PIN
+             </button>
+          </div>
+        </div>
+      </Card>
+
       {!data.onboarding && (
         <Card padding="p-4">
           <CardHeader title="Complete seu perfil" icon="ri-user-add-line" />

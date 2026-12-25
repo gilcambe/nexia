@@ -132,7 +132,9 @@ export default function AlunoEvolucao() {
         </Card>
       )}
       {aba === 'fotos' && (dados.partilha.fotos
-        ? <AbaFotos uid={undefined} entries={dados.entradas} serie={serie} onMudou={recarregar} somenteComparar />
+        ? dados.partilha.ocultarDoCoach 
+          ? <Card padding="p-5"><p className="text-sm text-foreground-600">{dados.nome} optou por esconder as fotos da galeria do coach.</p></Card>
+          : <AbaFotos uid={undefined} entries={dados.entradas} serie={serie} onMudou={recarregar} somenteComparar />
         : <Card padding="p-5"><p className="text-sm text-foreground-600">{dados.nome} ainda não liberou as fotos para você. Peça na conversa: em Evolução, o aluno liga “Mostrar minhas fotos ao coach”.</p></Card>)}
       {aba === 'graficos' && <GraficosEvolucao serie={serie} metaGordura={perfil.metaGordura} metaPeso={perfil.metaPeso} />}
       {/* 15/12/2026: comparar datas lado a lado (até 5), com a seta de subiu/desceu, igual o aluno vê. */}
