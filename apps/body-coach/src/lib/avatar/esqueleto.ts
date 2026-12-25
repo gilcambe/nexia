@@ -10,9 +10,12 @@ const FILHO: Record<string, string> = { upperarm: 'lowerarm', lowerarm: 'hand', 
 function eixos(dir: THREE.Vector3, polo: THREE.Vector3): Q { const x = dir.clone().normalize(); const y = polo.clone().addScaledVector(x, -polo.dot(x)); if (y.lengthSq() < 1e-6) y.set(0, 1, 0).addScaledVector(x, -x.y); y.normalize(); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, new THREE.Vector3().crossVectors(x, y))); }
 interface Gravado { pares: { de: THREE.Object3D; b: THREE.Object3D; inv: Q; alvo: Q }[]; quadril: THREE.Object3D; h0: THREE.Vector3; k: number }
 
+/** Movimento gravado no esqueleto do próprio atleta (ver public/avatar3d/corpo-*.json). */
+export interface Corpo { dur: number; n: number; vel: number; ossos: string[]; fixos: Record<string, number[]>; quadril: number[]; giros: string; g?: Int16Array }
+
 export class Esqueleto {
-  readonly H: number; readonly T: number; readonly k: number; private r = new Map<string, { b: THREE.Object3D; q: Q; p: THREE.Vector3 }>(); private lig = new Map<string, Gravado>();
-  constructor(raiz: THREE.Object3D) { raiz.updateMatrixWorld(true); raiz.traverse((b) => { if ((b as THREE.Bone).isBone && b.name.startsWith('Bip01_')) this.r.set(b.name.slice(6), { b, q: qM(b), p: pM(b) }); }); this.H = this.o('Pelvis').p.y; this.T = this.o('L_Foot').p.y; this.k = (this.o('L_Thigh').p.distanceTo(this.o('L_Calf').p) + this.o('L_Calf').p.distanceTo(this.o('L_Foot').p)) / 0.89; }
+  readonly H: number; readonly T: number; readonly k: number; private r = new Map<string, { b: THREE.Object3D; q: Q; p: THREE.Vector3; l: Q }>(); private lig = new Map<string, Gravado>();
+  constructor(raiz: THREE.Object3D) { raiz.updateMatrixWorld(true); raiz.traverse((b) => { if ((b as THREE.Bone).isBone && b.name.startsWith('Bip01_')) this.r.set(b.name.slice(6), { b, q: qM(b), p: pM(b), l: b.quaternion.clone() }); }); this.H = this.o('Pelvis').p.y; this.T = this.o('L_Foot').p.y; this.k = (this.o('L_Thigh').p.distanceTo(this.o('L_Calf').p) + this.o('L_Calf').p.distanceTo(this.o('L_Foot').p)) / 0.89; }
   private o(n: string) { return this.r.get(n)!; }
   osso(n: string) { return this.o(n).b; }
   private por(n: string, q: Q) { const b = this.o(n).b; b.parent!.updateWorldMatrix(true, false); b.quaternion.copy(qM(b.parent!).invert().multiply(q)); b.updateWorldMatrix(false, false); }
@@ -26,6 +29,14 @@ export class Esqueleto {
     const g = this.lig.get(nome); if (!g) return; const v = pM(g.quadril).sub(g.h0).multiplyScalar(g.k); v.x *= 0.4; v.z = 0; v.add(this.o('Pelvis').p); v.y += piso; const pel = this.o('Pelvis').b; pel.parent!.updateWorldMatrix(true, false); pel.position.copy(pel.parent!.worldToLocal(v));
     for (const { de, b, inv, alvo } of g.pares) { b.parent!.updateWorldMatrix(true, false); b.quaternion.copy(qM(b.parent!).invert().multiply(qM(de).multiply(inv).multiply(alvo))); b.updateWorldMatrix(false, false); }
   }
+  corpo(c: Corpo, seg: number, piso: number) {
+    if (!c.g) { const b = atob(c.giros); const u = new Uint8Array(b.length); for (let i = 0; i < b.length; i += 1) u[i] = b.charCodeAt(i); c.g = new Int16Array(u.buffer); for (const [n, q] of Object.entries(c.fixos)) this.r.get(n)?.b.quaternion.fromArray(q); }
+    const f = ((((seg / c.dur) % 1) + 1) % 1) * c.n; const a = Math.floor(f) % c.n; const b = (a + 1) % c.n; const w = f - Math.floor(f); const [qa, qb] = [new THREE.Quaternion(), new THREE.Quaternion()]; const pel = this.o('Pelvis').b;
+    c.ossos.forEach((n, j) => { const o = this.r.get(n); if (!o) return; const i = (j * c.n + a) * 4; const k = (j * c.n + b) * 4; const g = c.g!; qa.set(g[i], g[i + 1], g[i + 2], g[i + 3]).normalize(); qb.set(g[k], g[k + 1], g[k + 2], g[k + 3]).normalize(); o.b.quaternion.copy(qa.slerp(qb, w)); });
+    const p = (k: number) => c.quadril[a * 3 + k] * (1 - w) + c.quadril[b * 3 + k] * w; pel.position.set(p(0), p(1) + piso, p(2));
+  }
+  /** Volta todos os ossos ao repouso (dedos e rosto) antes de trocar de movimento. */
+  repousar() { for (const { b, l } of this.r.values()) b.quaternion.copy(l); }
   private membro(a: string, b: string, c: string, alvo: THREE.Vector3, polo: THREE.Vector3, poloRep: THREE.Vector3) {
     const [A, B, C] = [this.o(a), this.o(b), this.o(c)]; const l1 = A.p.distanceTo(B.p); const l2 = B.p.distanceTo(C.p); const s = pM(A.b); const d = alvo.clone().sub(s); const L = Math.min(l1 + l2 - 0.002, Math.max(0.08, d.length())); const u = d.normalize(); const p = polo.clone().addScaledVector(u, -polo.dot(u)).normalize(); const x = (l1 * l1 - l2 * l2 + L * L) / (2 * L); const h = Math.sqrt(Math.max(0, l1 * l1 - x * x)); const meio = s.clone().addScaledVector(u, x).addScaledVector(p, h); const fim = s.clone().addScaledVector(u, L);
     const gira = (o: { q: Q }, dr: THREE.Vector3, dn: THREE.Vector3) => eixos(dn, p).multiply(eixos(dr, poloRep).invert()).multiply(o.q); this.por(a, gira(A, B.p.clone().sub(A.p), meio.clone().sub(s))); this.por(b, gira(B, C.p.clone().sub(B.p), fim.sub(meio)));

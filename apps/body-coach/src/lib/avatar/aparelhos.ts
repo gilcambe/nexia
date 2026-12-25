@@ -4,7 +4,7 @@ import type { Aparelho as Id } from './movimentos';
 import { ELIPTICO, ELIPTICO_MAO, PEDAL, REMO } from './poses';
 
 /** t = fase; seg = segundos; maos = centro de cada mão e direção do cabo (metros); ponta = inclinação dos pés. */
-export interface Quadro { t: number; seg: number; maos: { p: THREE.Vector3; eixo: THREE.Vector3 }[]; ponta: number[]; bancoZ: number; rapido: boolean; balanco: number }
+export interface Quadro { t: number; seg: number; maos: { p: THREE.Vector3; eixo: THREE.Vector3 }[]; ponta: number[]; bancoZ: number; vel: number; balanco: number }
 export interface AparelhoPronto { grupo: THREE.Group; mover: (q: Quadro) => void; piso?: number }
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
@@ -24,11 +24,11 @@ export function criarAparelho(id: Id | undefined, k: number, cor: string): Apare
   if (id === 'esteira') {
     const piso = 1.1; const C = 15.5;
     caixa(7.4, 0.75, C + 1.2, preto, V(0, 0.4, 0.4)); caixa(5.2, 0.12, C, borracha, V(0, piso - 0.06, 0));
-    for (const s of [1, -1]) { caixa(0.8, 0.28, C + 0.6, metal, V(s * 3.05, piso + 0.02, 0)); tubo(V(s * 3.2, 0.8, 6.6), V(s * 3.1, 11.4, 7.6), 0.28, preto); tubo(V(s * 3.1, 9.6, 7.4), V(s * 3.1, 9.3, 3.6), 0.2, metal); }
+    for (const s of [1, -1]) { caixa(0.8, 0.28, C + 0.6, metal, V(s * 3.05, piso + 0.02, 0)); tubo(V(s * 3.2, 0.8, 6.6), V(s * 3.1, 11.4, 7.6), 0.28, preto); tubo(V(s * 3.1, 9.6, 7.4), V(s * 3.1, 9.45, 5.4), 0.2, metal); }
     caixa(6.6, 0.9, 0.7, preto, V(0, 11.3, 7.6)); tela(V(0, 12.6, 7.7), 5.2, 2.6);
     const faixas = Array.from({ length: 9 }, (_, i) => { const f = caixa(4.9, 0.02, 0.1, new THREE.MeshStandardMaterial({ color: '#3a3e46' }), V(0, piso + 0.01, 0)); f.userData.i = i; return f; });
     let anda = 0; let ant = 0;
-    return { grupo, piso, mover: ({ seg, rapido }) => { const dt = Math.min(0.1, Math.max(0, seg - ant)); ant = seg; anda += dt * (rapido ? 30 : 13); faixas.forEach((f, i) => { f.position.z = C / 2 - ((anda + (i * C) / 9) % C); }); } };
+    return { grupo, piso, mover: ({ seg, vel }) => { const dt = Math.min(0.1, Math.max(0, seg - ant)); ant = seg; anda += dt * vel * 10; faixas.forEach((f, i) => { f.position.z = C / 2 - ((anda + (i * C) / 9) % C); }); } };
   }
   if (id === 'bike') {
     const c = V(0, PEDAL.y, PEDAL.z); const g = new THREE.Group(); grupo.add(g); g.scale.setScalar(k);
