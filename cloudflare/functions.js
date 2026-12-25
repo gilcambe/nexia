@@ -18,6 +18,7 @@ const LOADERS = {
   'body-coach-chat': () => require('../netlify/functions/body-coach-chat.js'),
   'body-coach-venda': () => require('../netlify/functions/body-coach-venda.js'),
   'body-coach-tv': () => require('../netlify/functions/body-coach-tv.js'),
+  'body-coach-conexao': () => require('../netlify/functions/body-coach-conexao.js'),
   'churn-predictor': () => require('../netlify/functions/churn-predictor.js'),
   'cortex-agent': () => require('../netlify/functions/cortex-agent.js'),
   'cortex-chat': () => require('../netlify/functions/cortex-chat.js'),

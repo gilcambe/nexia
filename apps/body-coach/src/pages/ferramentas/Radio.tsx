@@ -1,0 +1,23 @@
+import { useEffect, useState } from 'react';
+import Card from '@/components/base/Card';
+import { useAuth } from '@/components/feature/AuthContext';
+import { usePapel } from '@/lib/usePapel';
+import { painelAlunos } from '@/lib/coach/alunos';
+import { carregarTreinos } from '@/lib/ferramentas/useHistorico';
+import { semanaDe } from '@/lib/ferramentas/jogos';
+import { verAvisos } from '@/lib/avisos';
+import { ESTILOS_VOZ, estiloVoz } from '@/lib/ferramentas/vozCoach';
+
+const lista = (l: string[]) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} e ${l[l.length - 1]}` : l[0] ?? ''); const pl = (n: number, s: string, p: string) => `${n} ${n === 1 ? s : p}`;
+// Rádio da manhã (25/12/2026): um minuto de áudio com o que importa hoje. Coach ouve os alunos; os outros, a própria semana.
+export default function Radio() {
+  const { user, profile } = useAuth(); const papel = usePapel(true); const [linhas, setLinhas] = useState<string[] | null>(null); const [falando, setFalando] = useState(-1); const [erro, setErro] = useState('');
+  useEffect(() => { if (!user || !papel) return; void (async () => {
+    const h = new Date().getHours(); const nome = String(profile?.full_name ?? '').split(' ')[0]; const l = [`${h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'}${nome ? `, ${nome}` : ''}. Este é o seu resumo.`];
+    try { if (papel === 'coach') { const p = await painelAlunos(); const a = p.alunos; const p1 = (x: { nome: string }) => x.nome.split(' ')[0]; if (!a.length) l.push('Você ainda não tem alunos no aplicativo. Que tal mandar um convite hoje?'); else { l.push(`Você tem ${pl(a.length, 'aluno', 'alunos')}. ${pl(a.filter((x) => x.treinouHoje).length, 'já treinou', 'já treinaram')} hoje.`); const s = a.filter((x) => (x.diasSemTreinar ?? 0) >= 3).sort((x, y) => (y.diasSemTreinar ?? 0) - (x.diasSemTreinar ?? 0)); if (s.length) l.push(`Quem sumiu: ${lista(s.slice(0, 4).map((x) => `${p1(x)}, há ${x.diasSemTreinar} dias`))}.`); const sf = a.filter((x) => !x.temFicha); if (sf.length) l.push(`Sem ficha ainda: ${lista(sf.slice(0, 4).map(p1))}.`); const b = a.filter((x) => x.treinosSemana >= 4); if (b.length) l.push(`Mandaram bem na semana: ${lista(b.slice(0, 3).map(p1))}. Um elogio agora vale muito.`); if (p.cobra) { const d = a.filter((x) => !x.pago); if (d.length) l.push(`${pl(d.length, 'mensalidade está em aberto', 'mensalidades estão em aberto')} neste mês.`); } } }
+      const t = await carregarTreinos(user.id); const s = semanaDe(t, [], []); if (papel !== 'coach' || t.length) l.push(s.treinos ? `Nesta semana você treinou ${pl(s.treinos, 'vez', 'vezes')}, com ${s.series} séries e ${s.kg.toLocaleString('pt-BR')} quilos levantados.` : 'Nesta semana você ainda não treinou. O primeiro treino é o mais difícil, e hoje é um bom dia.');
+      const { prefs } = await verAvisos().catch(() => ({ prefs: null })); if (prefs?.treino.ativo) l.push((prefs.treino.dias ?? [0, 1, 2, 3, 4, 5, 6]).includes(new Date().getDay()) ? `Hoje é dia de treino, às ${prefs.treino.hora.replace(':00', ' horas').replace(':', ' e ')}.` : 'Hoje é dia de descanso. Aproveite para caminhar e beber água.'); l.push('Tenha um ótimo dia!'); setLinhas(l); } catch { setErro('Não consegui montar o resumo agora. Confira a internet.'); }
+  })(); return () => { if ('speechSynthesis' in window) speechSynthesis.cancel(); }; }, [user, papel, profile]);
+  const ouvir = () => { if (!linhas || !('speechSynthesis' in window)) return; speechSynthesis.cancel(); if (falando >= 0) { setFalando(-1); return; } const e = ESTILOS_VOZ.find((x) => x.id === estiloVoz()) ?? ESTILOS_VOZ[1]; linhas.forEach((t, i) => { const u = new SpeechSynthesisUtterance(t); u.lang = 'pt-BR'; u.rate = e.rate; const v = speechSynthesis.getVoices().find((x) => x.lang?.toLowerCase().startsWith('pt')); if (v) u.voice = v; u.onstart = () => setFalando(i); u.onend = () => { if (i === linhas.length - 1) setFalando(-1); }; speechSynthesis.speak(u); }); };
+  return <div className="space-y-3" data-testid="radio">{erro && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{erro}</p>}{!linhas && !erro ? <p className="p-6 text-center text-sm text-foreground-600">Preparando o seu resumo…</p> : linhas && <Card padding="p-5"><button type="button" onClick={ouvir} className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary-500 py-4 text-base font-bold text-white"><i className={falando >= 0 ? 'ri-stop-fill' : 'ri-play-fill'}></i>{falando >= 0 ? 'Parar' : 'Ouvir o resumo'}</button><ul className="mt-4 space-y-2">{linhas.map((t, i) => <li key={t} className={`text-[15px] leading-snug ${falando === i ? 'font-semibold text-primary-700' : 'text-foreground-800'}`}>{t}</li>)}</ul></Card>}</div>;
+}

@@ -324,6 +324,8 @@ async function executar(body, uid, db, ctx = {}) {
   }
   // Contagem de uso (1x por dia, só números): vale também para quem está sem Premium.
   if (acao === 'uso_enviar') return require('./body-coach/uso').usoEnviar(body, uid, db);
+  if (acao === 'voz_salvar' || acao === 'voz_ver') return require('./body-coach/vozes').vozes(body, uid, db, eu);
+  if (typeof acao === 'string' && acao.startsWith('conexao_')) return require('./body-coach/conexoes').conexoes(body, uid, db);
   if (!LIVRES.includes(acao) && await estaBloqueado(db, uid, { ...ctx, papel: eu && eu.papel, coachUid: eu && eu.papel === 'aluno' ? eu.coachUid || '' : '' })) {
     return [402, { error: 'Seu período grátis acabou. Pague para continuar usando o app.', bloqueado: true }];
   }

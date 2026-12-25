@@ -46,7 +46,7 @@ test('coach: "tudo em dia" só sem aluno sem ficha; água e Ferramentas', () => 
   const f = ler('pages/ferramentas/page.tsx');
   const nomes = [...f.matchAll(/nome: '([^']+)'/g)].map((x) => x[1]);
   assert.ok(!nomes.includes('Hyrox'), 'a ferramenta Hyrox não repete o nome da categoria de treinos');
-  assert.match(f, /label: 'Comida e saúde'/);
+  assert.match(ler('lib/ferramentas/topicos.ts'), /nome: 'Alimentação'[\s\S]*nome: 'Saúde'/);
   assert.doesNotMatch(f, /label: 'Academia'/);
 });
 
