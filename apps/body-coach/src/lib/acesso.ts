@@ -30,7 +30,9 @@ function aparelhoId(): string {
   } catch { return ''; }
 }
 
-export const verAcesso = () => chatApi<Acesso>({ acao: 'acesso_ver', aparelho: aparelhoId() });
+// Convite entrando agora: quem pergunta o acesso espera, senão a tela mostra os dias de antes do convite.
+let entrando: Promise<number> | null = null;
+export const verAcesso = async () => { await Promise.resolve(); await entrando; return chatApi<Acesso>({ acao: 'acesso_ver', aparelho: aparelhoId() }); };
 export const avisarQuePaguei = (cupom = '', plano?: PlanoPremium, valor?: number) => chatApi<{ ok: boolean }>({ acao: 'acesso_paguei', ...(cupom ? { cupom } : {}), ...(plano ? { plano, valor } : {}) });
 // Premium (aluno ou treina sozinho): mensal ou anual. O admin libera 30 ou 365 dias conforme o plano do pedido.
 export type PlanoPremium = 'mensal' | 'anual';
@@ -59,16 +61,18 @@ export const OPCOES_CONVITE: { tipo: TipoConvite; valor: number; rotulo: string 
   { tipo: 'dias', valor: 30, rotulo: '30 dias grátis' },
 ];
 export const criarConvite = (tipo: TipoConvite, valor: number) => chatApi<{ cupom: { codigo: string; pct: number; diasGratis?: number } }>({ acao: 'cupom_convite', tipo, valor });
-export const usarCupom = (codigo: string) => chatApi<{ ok: boolean; pct?: number; dias?: number; jaUsado?: boolean; codigo: string }>({ acao: 'cupom_usar', codigo });
+export const usarCupom = (codigo: string) => chatApi<{ ok: boolean; vitalicio?: boolean; pct?: number; dias?: number; jaUsado?: boolean; codigo: string }>({ acao: 'cupom_usar', codigo });
 // Depois do login: um convite de dias grátis guardado (link ou campo "tenho um convite") entra sozinho, uma vez.
-export async function usarCupomGuardado(): Promise<number> {
+// Devolve os dias ganhos; -1 = acesso vitalício.
+export function usarCupomGuardado(): Promise<number> { entrando ??= aplicarGuardado().finally(() => { entrando = null; }); return entrando; }
+async function aplicarGuardado(): Promise<number> {
   let c = '';
   try { c = localStorage.getItem('bc_cupom') ?? ''; } catch { return 0; }
   if (!c) return 0;
   try {
     const r = await usarCupom(c);
-    if (r.dias || r.jaUsado) { try { localStorage.removeItem('bc_cupom'); } catch { /* sem armazenamento */ } }
-    return r.dias || 0;
+    if (r.dias || r.jaUsado || r.vitalicio) { try { localStorage.removeItem('bc_cupom'); } catch { /* sem armazenamento */ } }
+    return r.vitalicio ? -1 : r.dias || 0;
   } catch (e) {
     if (/inválido|vencido/i.test((e as Error).message)) {
       try {

@@ -8,7 +8,7 @@ export const TOPICOS: Topico[] = [
   { id: 'saude', nome: 'Saúde', desc: 'Dor, pressão, consulta', icone: 'ri-heart-pulse-line', cor: '#e11d48', itens: ['dor', 'saude', 'consulta', 'ciclo', 'caneta', 'dicas'] },
   { id: 'entretenimento', nome: 'Entretenimento', desc: 'TV, filmes, música', icone: 'ri-tv-2-line', cor: '#2563eb', itens: ['tv', 'entretenimento'] },
   { id: 'jogos', nome: 'Jogos e desafios', desc: 'Personagem, missões, chefão', icone: 'ri-gamepad-line', cor: '#d97706', itens: ['personagem', 'jogos', 'disputas', 'cidade', 'dupla', 'ranking', 'conquistas'] },
-  { id: 'publicar', nome: 'Redes sociais', desc: 'Poste treino e evolução', icone: 'ri-share-forward-line', cor: '#db2777', itens: ['publicar', 'post', 'indique'] },
+  { id: 'publicar', nome: 'Redes sociais', desc: 'Poste treino e evolução', icone: 'ri-share-forward-line', cor: '#db2777', itens: ['convidar', 'publicar', 'post', 'indique'] },
   { id: 'profissionais', nome: 'Profissionais e loja', desc: 'Personal, nutri, loja', icone: 'ri-user-star-line', cor: '#0891b2', itens: ['personais', 'nutricionistas', 'aula', 'loja', 'mensalidade', 'planos'] },
   { id: 'conexoes', nome: 'Conexões', desc: 'Agenda, planilha, IA', icone: 'ri-links-line', cor: '#4f46e5', itens: ['conexoes', 'radio', 'minha-semana', 'trocar-app', 'meus-dados'] },
 ];

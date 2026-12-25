@@ -60,6 +60,7 @@ async function acessoDe(db, uid, ctx = {}, agora = Date.now()) {
     const emailNorm = String(ctx.email || '').trim().toLowerCase();
     let isento = false;
     let pagoAte = 0;
+    let usouPresente = false;
     if (emailNorm) {
       const presDoc = await db.collection('bc_presentes_pendentes').doc(emailNorm).get().catch(() => null);
       const pres = presDoc && presDoc.data ? presDoc.data() : null;
@@ -75,13 +76,22 @@ async function acessoDe(db, uid, ctx = {}, agora = Date.now()) {
       if (pgData && !pgData.aplicado) {
         if (pgData.isento || pgData.vitalicio || pgData.dias === 0) isento = true;
         else if (pgData.dias > 0) pagoAte = Math.max(pagoAte, agora + Math.round(pgData.dias) * DIA);
-        await db.collection('pending_gifts').doc(emailNorm).set({ aplicado: true, em: agora }, { merge: true }).catch(() => {});
+        usouPresente = true;
       }
     }
     const gratisAte = agora + (tipo === 'coach' ? cfg.diasGratisCoach : cfg.diasGratis) * DIA;
     const fim = Math.max(gratisAte, pagoAte);
     a = { inicio: agora, gratisAte, pagoAte, fimDia: diaBR(fim), email: emailNorm, tipo, ...(isento ? { isento: true } : {}) };
-    await ref.set(a);
+    // No cadastro o app pede várias coisas ao mesmo tempo: só o primeiro pedido cria a conta. Antes o último
+    // regravava tudo e apagava o convite vitalício ou os dias grátis que tinham acabado de entrar (25/12/2026).
+    if (typeof ref.create === 'function') {
+      try { await ref.create(a); } catch (e) {
+        const ja = (await ref.get()).data?.();
+        if (!ja) throw e;
+        a = ja;
+      }
+    } else await ref.set(a);
+    if (usouPresente) await db.collection('pending_gifts').doc(emailNorm).set({ aplicado: true, em: agora }, { merge: true }).catch(() => {});
   } else if ((ctx.email && a.email !== String(ctx.email).toLowerCase()) || a.tipo !== tipo) {
     a.email = ctx.email ? String(ctx.email).toLowerCase() : a.email || '';
     a.tipo = tipo;

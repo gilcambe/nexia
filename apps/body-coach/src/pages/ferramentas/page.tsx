@@ -11,6 +11,7 @@ import NuncaFalhe from '@/pages/home/components/NuncaFalhe';
 import LigarAvisos from '@/pages/home/components/LigarAvisos';
 import ConviteTestador from '@/pages/home/components/ConviteTestador';
 import ConvidarAmigo from '@/pages/home/components/ConvidarAmigo';
+import Convidar from './Convidar';
 import PedirAvaliacao from '@/components/feature/PedirAvaliacao';
 import { CATEGORIAS_PRONTOS, TREINOS_PRONTOS } from '@/lib/ferramentas/treinosProntos';
 
@@ -157,6 +158,7 @@ export const FERRAMENTAS = [
   { id: 'voz', grupo: 'Treino', nome: 'Voz de verdade no treino', desc: 'Do coach, de um amigo ou a sua', icone: 'ri-mic-2-line', el: Vozes },
   { id: 'descobertas', grupo: 'Evolução', nome: 'O que funciona em você', desc: 'Compara sono, horário e descanso com a sua força', icone: 'ri-lightbulb-flash-line', el: Descobertas },
   { id: 'capsula', grupo: 'Evolução', nome: 'Cápsula do tempo', desc: 'Um vídeo que só abre quando a meta chegar', icone: 'ri-time-line', el: Capsula },
+  { id: 'convidar', grupo: 'Loja e comunidade', nome: 'Convidar pessoas', desc: 'Mande o seu link pelo WhatsApp', icone: 'ri-user-add-line', el: Convidar },
   { id: 'publicar', grupo: 'Loja e comunidade', nome: 'Postar nas redes', desc: 'Treino, semana e evolução prontos, com a marca', icone: 'ri-share-forward-line', el: Publicar },
   { id: 'conexoes', grupo: 'Conta', nome: 'Conectar outros apps', desc: 'Google Agenda, planilha, IA e mais', icone: 'ri-links-line', el: Conexoes },
   { id: 'radio', grupo: 'Conta', nome: 'Rádio da manhã', desc: 'O seu dia em um minuto de áudio', icone: 'ri-radio-line', el: Radio },

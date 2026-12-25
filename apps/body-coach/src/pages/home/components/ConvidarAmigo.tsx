@@ -23,8 +23,14 @@ export async function mandarConvite(texto: string): Promise<void> {
   if (typeof navigator.share === 'function') {
     try { await navigator.share({ text: texto }); return; } catch (e) { if ((e as Error).name === 'AbortError') return; }
   }
-  const url = `https://wa.me/?text=${encodeURIComponent(texto)}`;
-  if (!window.open(url, '_blank', 'noopener')) window.location.href = url;
+  abrirZap(texto);
+}
+
+// No app instalado o celular às vezes bloqueia a janela nova: aí o WhatsApp abre no lugar da tela (25/12/2026).
+export function abrirZap(texto: string, telefone = ''): void {
+  const url = `https://wa.me/${telefone}?text=${encodeURIComponent(texto)}`;
+  const w = window.open(url, '_blank');
+  if (w) { try { w.opener = null; } catch { /* outra origem */ } } else window.location.href = url;
 }
 
 export default function ConvidarAmigo({ onFechar }: { onFechar: () => void }) {
@@ -65,7 +71,8 @@ export default function ConvidarAmigo({ onFechar }: { onFechar: () => void }) {
     const link = linkConvite(window.location.origin, import.meta.env.BASE_URL, codigoEquipe, c, user ? codigoIndicacao(user.id) : '');
     return { link, texto: recadoConvite(nome, link, pct) };
   };
-  const zap = async () => { const r = await preparar(); if (r) window.open(`https://wa.me/?text=${encodeURIComponent(r.texto)}`, '_blank', 'noopener'); };
+  const zap = async () => { const r = await preparar(); if (r) abrirZap(r.texto); };
+  const comoAluno = () => mandarConvite(`Oi! Aqui é ${nome || 'o seu coach'}. Entre na minha equipe de treino no Body Coach, é só tocar no link: ${linkConvite(window.location.origin, import.meta.env.BASE_URL, codigoCoach, '')}`);
   const copiar = async () => {
     const r = await preparar();
     if (!r) return;
@@ -93,6 +100,8 @@ export default function ConvidarAmigo({ onFechar }: { onFechar: () => void }) {
         <button type="button" onClick={() => void zap()} className="rounded-xl bg-[#128C7E] px-4 py-2 text-sm font-semibold text-white"><i className="ri-whatsapp-line mr-1"></i>Enviar no WhatsApp</button>
         <button type="button" onClick={() => void copiar()} className="rounded-xl border border-primary-300 px-4 py-2 text-sm font-semibold text-primary-700"><i className="ri-file-copy-line mr-1"></i>Copiar mensagem</button>
       </div>
+      {dono && codigoCoach && <button type="button" onClick={() => void comoAluno()} data-testid="convidar-aluno" className="mt-2 w-full rounded-xl border border-primary-300 px-4 py-2.5 text-sm font-semibold text-primary-700"><i className="ri-group-line mr-1"></i>Convidar para ser meu aluno</button>}
+      {user && <p className="mt-3 break-all rounded-lg border border-background-200 bg-background-50 px-3 py-2 text-xs text-foreground-800" aria-label="Seu link de convite">{linkConvite(window.location.origin, import.meta.env.BASE_URL, codigoEquipe, cupom.trim().toUpperCase(), codigoIndicacao(user.id))}</p>}
       {msg && <p role="status" className="mt-2 text-sm text-primary-700">{msg}</p>}
     </section>
   );
