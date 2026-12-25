@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import Card from '@/components/base/Card';
 import AvatarAnimado from '@/components/feature/AvatarAnimado';
 import { useAuth } from '@/components/feature/AuthContext';
-import { CARDIOS, FORCA, type Movimento } from '@/lib/avatar/movimentos';
+import { CARDIOS, CORPOS, FORCA, type Movimento } from '@/lib/avatar/movimentos';
 import { barras, CENAS, HEROIS, nivel, type Personagem } from '@/lib/avatar/personagens';
 import { usePersonagem } from '@/lib/avatar/usePersonagem';
 import { diasPorSemana } from '@/lib/ficha';
@@ -40,7 +40,7 @@ export default function MeuPersonagem() {
       <div className="flex gap-1.5 overflow-x-auto pb-1"><button type="button" aria-pressed={mov === 'parado'} onClick={() => setMov('parado')} className={chip(mov === 'parado')}>Parado</button>{[...CARDIOS, ...FORCA].map((m) => <button key={m.id} type="button" aria-pressed={mov === m.id} onClick={() => { setMov(m.id); falar(p.frases[Math.floor(Math.random() * p.frases.length)]); }} className={chip(mov === m.id)}>{m.nome}</button>)}</div>
       <div className="grid grid-cols-2 gap-2"><Link to="/ferramentas/avatar" className="rounded-xl bg-primary-500 py-3 text-center text-sm font-bold text-white">Fazer cardio junto</Link><Link to="/ferramentas/publicar?tema=personagem" className="rounded-xl border border-primary-300 py-3 text-center text-sm font-bold text-primary-700">Postar a ficha</Link></div>
       <Card padding="p-4"><p className="text-sm font-semibold text-foreground-950">Escolha o atleta</p>
-        <div className="mt-2 grid grid-cols-2 gap-2">{HEROIS.map((h) => <button key={h.id} type="button" aria-pressed={p.id === h.id} onClick={() => { setMov('parado'); void salvar({ base: h.id, cena: p.cena }).catch(() => undefined); }} className={`overflow-hidden rounded-xl border-2 ${p.id === h.id ? 'border-primary-500' : 'border-transparent'}`}><img src={`${BASE}foto-${h.sexo}.webp`} alt="" loading="lazy" className="aspect-[4/5] w-full object-cover object-top" /><span className="block bg-background-100 py-1.5 text-xs font-semibold text-foreground-900">{h.nome}</span></button>)}</div>
+        <div className="mt-2 grid grid-cols-2 gap-2">{HEROIS.map((h) => <button key={h.id} type="button" aria-pressed={p.id === h.id} onClick={() => { setMov('parado'); void salvar({ base: h.id, cena: p.cena }).catch(() => undefined); }} className={`overflow-hidden rounded-xl border-2 ${p.id === h.id ? 'border-primary-500' : 'border-transparent'}`}><img src={`${BASE}${CORPOS[h.sexo].foto}`} alt="" loading="lazy" className="aspect-[4/5] w-full object-cover object-top" /><span className="block bg-background-100 py-1.5 text-xs font-semibold text-foreground-900">{h.nome}</span></button>)}</div>
       </Card>
       <Card padding="p-4"><p className="text-sm font-semibold text-foreground-950">Deixe com a sua cara</p>
         <label className="mt-2 block text-xs text-foreground-600">Nome<input value={nome} maxLength={24} onChange={(e) => setNome(e.target.value)} onBlur={() => nome.trim() !== p.nome && void muda({ nome: nome.trim() })} className="mt-1 w-full rounded-lg border border-background-200 bg-background-50 px-3 py-2.5 text-sm text-foreground-950" /></label>

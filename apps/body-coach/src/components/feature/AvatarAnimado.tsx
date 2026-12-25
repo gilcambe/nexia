@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CenaAtleta } from '@/lib/avatar/cena';
-import type { Movimento } from '@/lib/avatar/movimentos';
+import { CORPOS, type Movimento } from '@/lib/avatar/movimentos';
 import { usePersonagem } from '@/lib/avatar/usePersonagem';
 
 const BASE = `${import.meta.env.BASE_URL}avatar3d/`;
@@ -18,7 +18,7 @@ export default function AvatarAnimado({ movimento, velocidade = 1, className = '
   return (
     <div className={`relative overflow-hidden rounded-2xl bg-[#15171c] ${className}`} data-testid="avatar-animado" data-movimento={movimento} data-estado={estado}>
       <div ref={caixa} className="absolute inset-0" role="img" aria-label={`${p.nome} fazendo o exercício`} />
-      {estado !== 'ok' && <img src={`${BASE}foto-${p.sexo}.webp`} alt="" className="absolute inset-0 h-full w-full object-cover" />}
+      {estado !== 'ok' && <img src={`${BASE}${CORPOS[p.sexo].foto}`} alt="" className="absolute inset-0 h-full w-full object-cover" />}
       {estado === 'indo' && <span className="absolute left-1/2 top-3 -translate-x-1/2 rounded-full bg-black/60 px-3 py-1 text-xs font-semibold text-white">Carregando o 3D…</span>}
       {estado === 'erro' && <span className="absolute right-2 top-1/2 rounded-full bg-black/60 px-3 py-1 text-xs text-white">Foto: sem 3D aqui</span>}
     </div>
