@@ -40,6 +40,7 @@ test('ferramentas: cada uma está em um tópico só', async () => {
 test('avatar: todo movimento tem arquivo leve para homem e mulher', async () => {
   const { MOVIMENTOS, clipe, CARDIOS } = await carregar('avatar/movimentos.ts'); const pasta = path.join(SRC, '../public/avatar');
   for (const m of MOVIMENTOS) for (const s of ['m', 'f']) assert.ok(fs.existsSync(path.join(pasta, `${clipe(m.id, s)}.mp4`)), `${s} ${m.id}`);
+  const { DEFAULT_EXTENSIONS } = require('../../lib/safe-path'); for (const f of fs.readdirSync(pasta)) assert.ok(DEFAULT_EXTENSIONS.has(path.extname(f)), `${f} não vai para o ar`);
   for (const f of fs.readdirSync(pasta)) assert.ok(fs.statSync(path.join(pasta, f)).size < 800 * 1024, f); assert.ok(CARDIOS('f').length >= 6 && CARDIOS('m').length >= 6);
 });
 test('personagem: arte existe e as barras só contam o que foi registrado em 4 semanas', async () => {

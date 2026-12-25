@@ -25,7 +25,10 @@ export default function AvatarAnimado({ movimento, velocidade = 1, className = '
       fonte.current = 'clipe'; pt.fiel(true, null); const n = meu.quadros.length; let k = 0; let passo = 1; let id: ReturnType<typeof setTimeout>;
       const anda = async () => { const t0 = performance.now(); const b = await createImageBitmap(meu.quadros[k]).catch(() => null); if (!vivo) { b?.close(); return; } if (b) { pt.quadro(b); b.close(); pronto.current = true; } if (meu.vaiVolta) { if (k + passo >= n || k + passo < 0) passo = -passo; k = Math.max(0, Math.min(n - 1, k + passo)); } else k = (k + 1) % n; id = setTimeout(() => void anda(), Math.max(4, 1000 / (meu.fps * vel.current) - (performance.now() - t0))); }; void anda();
       return () => { vivo = false; clearTimeout(id); };
-    } else if (nome) { fonte.current = 'video'; pt.fiel(false, null); vd.muted = true; vd.src = `${BASE}${nome}.mp4`; vd.playbackRate = vel.current; void vd.play().catch(() => undefined); }
+    } else if (nome) { fonte.current = 'video'; pt.fiel(false, null); vd.muted = true; let u = '';
+      // Baixa inteiro antes de tocar: o iPhone só toca direto do endereço se o servidor entregar em pedaços.
+      void fetch(`${BASE}${nome}.mp4`).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.blob(); }).then((b) => { if (!vivo) return; u = URL.createObjectURL(new Blob([b], { type: 'video/mp4' })); vd.src = u; vd.playbackRate = vel.current; void vd.play().catch(() => undefined); }).catch(() => { if (vivo) setEstado('erro'); });
+      return () => { vivo = false; vd.pause(); if (u) URL.revokeObjectURL(u); }; }
     return () => { vivo = false; };
   }, [nome, meu, eu]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (v.current) { v.current.defaultPlaybackRate = velocidade; v.current.playbackRate = velocidade; } }, [velocidade, nome]);
