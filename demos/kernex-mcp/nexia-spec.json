@@ -1,0 +1,227 @@
+{
+  "spec": {
+    "kind": "system",
+    "name": "Conector MCP KERNEX",
+    "tagline": "Integração única para assistentes de IA acessarem Financeiro e Body Coach",
+    "photo_theme": "",
+    "description": "Integração única para assistentes de IA acessarem Financeiro e Body Coach",
+    "folder": "demos/kernex-mcp",
+    "fonts": {
+      "heading": "Montserrat",
+      "body": "Inter"
+    },
+    "palette": {
+      "primary": "#2563eb",
+      "accent": "#10b981",
+      "bg": "#fbfaf7",
+      "surface": "#ffffff",
+      "text": "#1d2426",
+      "muted": "#5d6b6e",
+      "dark": "#1f2937"
+    },
+    "style": "modern",
+    "contact": {
+      "whatsapp": "",
+      "phone": "(11) 90000-0000",
+      "email": "suporte@kernex.com.br",
+      "address": "",
+      "city": "",
+      "hours": "",
+      "instagram": "",
+      "facebook": "",
+      "youtube": "",
+      "tiktok": "",
+      "linkedin": ""
+    },
+    "logo": "",
+    "logo_scrolled": "",
+    "favicon": "",
+    "brand_text": false,
+    "selo": {
+      "label": "Feito com Kernex",
+      "url": "https://kernex.com.br/?utm_source=kernex-mcp&utm_medium=selo&utm_campaign=clientes"
+    },
+    "leads_origem": "",
+    "entities": [
+      {
+        "key": "financeiro",
+        "label": "Financeiro",
+        "singular": "Lançamento",
+        "fields": [
+          {
+            "key": "data",
+            "label": "Data",
+            "type": "date",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "descricao",
+            "label": "Descrição",
+            "type": "text",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "categoria",
+            "label": "Categoria",
+            "type": "select",
+            "options": [
+              "Alimentação",
+              "Transporte",
+              "Saúde",
+              "Lazer",
+              "Renda"
+            ],
+            "required": true
+          },
+          {
+            "key": "valor",
+            "label": "Valor",
+            "type": "money",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "tipo",
+            "label": "Tipo",
+            "type": "select",
+            "options": [
+              "Despesa",
+              "Receita"
+            ],
+            "required": true
+          },
+          {
+            "key": "status",
+            "label": "Status",
+            "type": "select",
+            "options": [
+              "Pendente",
+              "Conferido"
+            ],
+            "required": true
+          }
+        ],
+        "sample": [
+          {
+            "data": "2026-11-01",
+            "descricao": "Supermercado",
+            "categoria": "Alimentação",
+            "valor": "320.50",
+            "tipo": "Despesa",
+            "status": "Conferido"
+          },
+          {
+            "data": "2026-11-03",
+            "descricao": "Salário Mensal",
+            "categoria": "Renda",
+            "valor": "8500.00",
+            "tipo": "Receita",
+            "status": "Conferido"
+          },
+          {
+            "data": "2026-11-05",
+            "descricao": "Posto de Gasolina",
+            "categoria": "Transporte",
+            "valor": "210.75",
+            "tipo": "Despesa",
+            "status": "Pendente"
+          },
+          {
+            "data": "2026-11-07",
+            "descricao": "Academia",
+            "categoria": "Saúde",
+            "valor": "120.00",
+            "tipo": "Despesa",
+            "status": "Conferido"
+          }
+        ]
+      },
+      {
+        "key": "bodycoach",
+        "label": "Body Coach",
+        "singular": "Treino",
+        "fields": [
+          {
+            "key": "data",
+            "label": "Data",
+            "type": "date",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "tipo_treino",
+            "label": "Tipo de Treino",
+            "type": "select",
+            "options": [
+              "Cardio",
+              "Força",
+              "Flexibilidade",
+              "HIIT"
+            ],
+            "required": true
+          },
+          {
+            "key": "duracao",
+            "label": "Duração (min)",
+            "type": "number",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "calorias",
+            "label": "Calorias Queimadas",
+            "type": "number",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "observacoes",
+            "label": "Observações",
+            "type": "textarea",
+            "options": [],
+            "required": false
+          }
+        ],
+        "sample": [
+          {
+            "data": "2026-11-02",
+            "tipo_treino": "Cardio",
+            "duracao": "45",
+            "calorias": "380",
+            "observacoes": "Corrida ao ar livre, ritmo moderado"
+          },
+          {
+            "data": "2026-11-04",
+            "tipo_treino": "Força",
+            "duracao": "60",
+            "calorias": "500",
+            "observacoes": "Treino de musculação – foco em membros inferiores"
+          },
+          {
+            "data": "2026-11-06",
+            "tipo_treino": "HIIT",
+            "duracao": "30",
+            "calorias": "350",
+            "observacoes": "Sessão intensa, intervalo de 15s"
+          },
+          {
+            "data": "2026-11-08",
+            "tipo_treino": "Flexibilidade",
+            "duracao": "40",
+            "calorias": "200",
+            "observacoes": "Yoga para melhorar mobilidade"
+          }
+        ]
+      }
+    ],
+    "modules": [
+      "Financeiro",
+      "Body Coach",
+      "Auth",
+      "MCP API"
+    ]
+  },
+  "media": {}
+}

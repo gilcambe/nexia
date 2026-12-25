@@ -1,0 +1,181 @@
+{
+  "spec": {
+    "kind": "system",
+    "name": "KERNEX MCP Connector",
+    "tagline": "Conecte sua IA aos dados KERNEX com segurança total",
+    "photo_theme": "",
+    "description": "Conecte sua IA aos dados KERNEX com segurança total",
+    "folder": "sites/kernex-mcp",
+    "fonts": {
+      "heading": "Space Grotesk",
+      "body": "Plus Jakarta Sans"
+    },
+    "palette": {
+      "primary": "#595cd9",
+      "accent": "#22c55e",
+      "bg": "#fbfaf7",
+      "surface": "#ffffff",
+      "text": "#1d2426",
+      "muted": "#5d6b6e",
+      "dark": "#0f172a"
+    },
+    "style": "modern",
+    "contact": {
+      "whatsapp": "",
+      "phone": "(11) 99999-8888",
+      "email": "dev@kernex.com.br",
+      "address": "",
+      "city": "",
+      "hours": "",
+      "instagram": "",
+      "facebook": "",
+      "youtube": "",
+      "tiktok": "",
+      "linkedin": ""
+    },
+    "logo": "",
+    "logo_scrolled": "",
+    "favicon": "",
+    "brand_text": false,
+    "selo": {
+      "label": "Feito com Kernex",
+      "url": "https://kernex.com.br/?utm_source=kernex-mcp&utm_medium=selo&utm_campaign=clientes"
+    },
+    "leads_origem": "",
+    "entities": [
+      {
+        "key": "mcp_clients",
+        "label": "Clientes de IA",
+        "singular": "Cliente",
+        "fields": [
+          {
+            "key": "app_name",
+            "label": "Nome da Aplicação",
+            "type": "text",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "client_id",
+            "label": "Client ID",
+            "type": "text",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "scopes",
+            "label": "Escopos",
+            "type": "text",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "last_access",
+            "label": "Último Acesso",
+            "type": "date",
+            "options": [],
+            "required": true
+          }
+        ],
+        "sample": [
+          {
+            "app_name": "Claude Desktop",
+            "client_id": "claude-ai-882",
+            "scopes": "finance,bodycoach",
+            "last_access": "2023-10-25"
+          },
+          {
+            "app_name": "ChatGPT Plus",
+            "client_id": "gpt-kernex-99",
+            "scopes": "finance",
+            "last_access": "2023-10-26"
+          },
+          {
+            "app_name": "Meta Muse Agent",
+            "client_id": "muse-brasil-01",
+            "scopes": "finance,bodycoach",
+            "last_access": "2023-10-27"
+          },
+          {
+            "app_name": "Terminal MCP",
+            "client_id": "term-test-44",
+            "scopes": "finance",
+            "last_access": "2023-10-27"
+          }
+        ]
+      },
+      {
+        "key": "finance_logs",
+        "label": "Auditoria Financeira",
+        "singular": "Log",
+        "fields": [
+          {
+            "key": "acao",
+            "label": "Ação",
+            "type": "text",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "origem",
+            "label": "Origem",
+            "type": "text",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "data",
+            "label": "Data",
+            "type": "date",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "status",
+            "label": "Status",
+            "type": "select",
+            "options": [
+              "sucesso",
+              "erro",
+              "bloqueado"
+            ],
+            "required": true
+          }
+        ],
+        "sample": [
+          {
+            "acao": "finance_resumo_mes",
+            "origem": "mcp",
+            "data": "2023-10-27",
+            "status": "sucesso"
+          },
+          {
+            "acao": "finance_lancar_gasto",
+            "origem": "mcp",
+            "data": "2023-10-27",
+            "status": "sucesso"
+          },
+          {
+            "acao": "bodycoach_treino_feito",
+            "origem": "mcp",
+            "data": "2023-10-26",
+            "status": "sucesso"
+          },
+          {
+            "acao": "finance_carteira",
+            "origem": "mcp",
+            "data": "2023-10-25",
+            "status": "bloqueado"
+          }
+        ]
+      }
+    ],
+    "modules": [
+      "Conexões OAuth",
+      "MCP Tools",
+      "Prumo Finance",
+      "Body Coach"
+    ]
+  },
+  "media": {}
+}
