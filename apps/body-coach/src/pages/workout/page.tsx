@@ -114,6 +114,8 @@ export default function Workout() {
   };
 
   const continuar = (a: TreinoAndamento) => { setRetomado(a); setOrigem(a.origem); setTreino({ sessao: a.session, avisos: [], lesoes: a.lesoes }); setAndamento(null); };
+  // "Trocar treino" no meio do treino (dono, 25/12/2026: começou o errado e o app sempre voltava para ele).
+  const trocarTreino = () => { if (user) limparAndamento(user.id); setRetomado(null); setOrigem({ tipo: 'livre' }); setAndamento(null); setTreino(null); window.scrollTo(0, 0); };
   // O celular fechou o app no meio do treino (tela bloqueada): volta direto de onde parou.
   useEffect(() => { if (!treino && andamento && andamentoRecente(andamento)) continuar(andamento); }, [andamento]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -146,6 +148,11 @@ export default function Workout() {
   if (!treino) {
     if (!respostas) return <WorkoutEmpty estado="no-plan" />;
     return (<>
+      {fichaCoach && (
+        <button type="button" onClick={() => setUsarApp(false)} className="mb-2 w-full rounded-xl border border-background-200 bg-background-50 px-4 py-2.5 text-sm font-semibold text-foreground-700">
+          <i className="ri-arrow-left-line mr-1"></i>Voltar à ficha do coach
+        </button>
+      )}
       <AtalhoCardio onRepetir={(s) => { setOrigem({ tipo: 'livre' }); setTreino({ sessao: s, avisos: [], lesoes: [] }); }} />
       <PreTreino
         respostas={respostas}
@@ -159,7 +166,7 @@ export default function Workout() {
       />
     </>);
   }
-  return <WorkoutFlow session={treino.sessao} lesoes={treino.lesoes} avisos={treino.avisos} origem={origem} inicial={retomado} onSessionChange={(sessao) => setTreino({ ...treino, sessao })} onSaved={() => treinoSalvo(origem)} />;
+  return <WorkoutFlow session={treino.sessao} lesoes={treino.lesoes} avisos={treino.avisos} origem={origem} inicial={retomado} onSessionChange={(sessao) => setTreino({ ...treino, sessao })} onSaved={() => treinoSalvo(origem)} onTrocar={trocarTreino} />;
 }
 
 // Treino que ficou pela metade (saiu da tela, fechou o app, acabou a bateria): continuar ou começar outro.
@@ -227,7 +234,7 @@ function WorkoutEmpty({ estado }: { estado: string }) {
 // "Alvo RIR 2." vira "deixe 2 sobrando" no subtítulo (sem caixa extra ocupando a tela).
 const rirDaNota = (nota?: string): number | null => { const m = /Alvo RIR (\d+)/.exec(nota ?? ''); return m ? Number(m[1]) : null; };
 
-function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSessionChange, onSaved }: { session: Session; lesoes?: Lesao[]; avisos?: string[]; origem: Origem; inicial?: TreinoAndamento | null; onSessionChange?: (s: Session) => void; onSaved?: () => void }) {
+function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSessionChange, onSaved, onTrocar }: { session: Session; lesoes?: Lesao[]; avisos?: string[]; origem: Origem; inicial?: TreinoAndamento | null; onSessionChange?: (s: Session) => void; onSaved?: () => void; onTrocar?: () => void }) {
   const navigate = useNavigate();
   const { user, profile, refreshProfile } = useAuth();
   const pesoAluno = Number(profile?.onboarding?.weight) || 70;
@@ -552,6 +559,13 @@ function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSes
     descansoSeg: exercise.restSec || 90
   });
 
+  // Sai deste treino e volta para a escolha. Só pergunta se já houver série ou cardio anotado.
+  const pedirTroca = async () => {
+    const n = Object.values(setsByEx).reduce((a, l) => a + l.length, 0);
+    if ((n || cardioFeito.length) && !(await confirmar(`Trocar de treino? ${n ? `${n === 1 ? 'A série anotada' : `As ${n} séries anotadas`} neste treino ${n === 1 ? 'será apagada' : 'serão apagadas'}.` : 'O que você anotou neste treino será apagado.'}`))) return;
+    onTrocar?.();
+  };
+
   return (
     <div className="mx-auto max-w-3xl">
       {tv && phase !== 'PRE_SESSION' && phase !== 'SESSION_COMPLETE' && (
@@ -584,6 +598,11 @@ function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSes
             style={{ width: `${(exIndex / session.exercises.length) * 100}%` }}
           ></div>
         </div>
+        {onTrocar && phase !== 'SESSION_COMPLETE' && phase !== 'SESSION_REVIEW' && (
+          <button type="button" onClick={() => void pedirTroca()} data-testid="trocar-treino" className="mt-1 inline-flex items-center gap-1 py-1 text-xs font-semibold text-primary-700">
+            <i className="ri-arrow-left-right-line"></i>Trocar treino
+          </button>
+        )}
       </div>
 
       {/* música, vídeo, voz, bloqueio e coach: fechados em "Música e mais" (dono, 24/11/2026: tela poluída). Ficam montados (só escondidos) para a música não parar. */}
