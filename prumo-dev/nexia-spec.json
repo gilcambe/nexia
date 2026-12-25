@@ -1,0 +1,213 @@
+{
+  "spec": {
+    "kind": "system",
+    "name": "Núcleo Prumo Dev",
+    "tagline": "Infraestrutura de dados robusta para o Prumo",
+    "photo_theme": "",
+    "description": "Infraestrutura de dados robusta para o Prumo",
+    "folder": "prumo-dev",
+    "fonts": {
+      "heading": "Sora",
+      "body": "Inter"
+    },
+    "palette": {
+      "primary": "#2563eb",
+      "accent": "#10b981",
+      "bg": "#fbfaf7",
+      "surface": "#ffffff",
+      "text": "#1d2426",
+      "muted": "#5d6b6e",
+      "dark": "#0f172a"
+    },
+    "style": "modern",
+    "contact": {
+      "whatsapp": "",
+      "phone": "",
+      "email": "dev@prumo.com.br",
+      "address": "",
+      "city": "",
+      "hours": "",
+      "instagram": "",
+      "facebook": "",
+      "youtube": "",
+      "tiktok": "",
+      "linkedin": ""
+    },
+    "logo": "",
+    "logo_scrolled": "",
+    "favicon": "",
+    "brand_text": false,
+    "selo": {
+      "label": "Feito com Kernex",
+      "url": "https://kernex.com.br/?utm_source=prumo-dev&utm_medium=selo&utm_campaign=clientes"
+    },
+    "leads_origem": "",
+    "entities": [
+      {
+        "key": "transacoes",
+        "label": "Transações",
+        "singular": "Transação",
+        "fields": [
+          {
+            "key": "data",
+            "label": "Data (ISO)",
+            "type": "text",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "tipo",
+            "label": "Tipo",
+            "type": "select",
+            "options": [
+              "entrada",
+              "saida"
+            ],
+            "required": true
+          },
+          {
+            "key": "valor",
+            "label": "Valor",
+            "type": "money",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "categoria",
+            "label": "Categoria",
+            "type": "text",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "cartao",
+            "label": "Cartão",
+            "type": "text",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "conta",
+            "label": "Conta",
+            "type": "text",
+            "options": [],
+            "required": true
+          }
+        ],
+        "sample": [
+          {
+            "data": "2026-05-02",
+            "tipo": "entrada",
+            "valor": "5400.00",
+            "categoria": "Salário",
+            "cartao": "N/A",
+            "conta": "Nubank"
+          },
+          {
+            "data": "2026-05-10",
+            "tipo": "saida",
+            "valor": "320.50",
+            "categoria": "Moradia",
+            "cartao": "Mastercard",
+            "conta": "Nubank"
+          },
+          {
+            "data": "2026-05-15",
+            "tipo": "saida",
+            "valor": "150.00",
+            "categoria": "Alimentação",
+            "cartao": "Elo",
+            "conta": "Inter"
+          },
+          {
+            "data": "2026-05-20",
+            "tipo": "entrada",
+            "valor": "1200.00",
+            "categoria": "Freelance",
+            "cartao": "N/A",
+            "conta": "C6"
+          },
+          {
+            "data": "2026-05-28",
+            "tipo": "saida",
+            "valor": "89.90",
+            "categoria": "Transporte",
+            "cartao": "Visa Digital",
+            "conta": "Nubank"
+          }
+        ]
+      },
+      {
+        "key": "cartoes",
+        "label": "Cartões de Crédito",
+        "singular": "Cartão",
+        "fields": [
+          {
+            "key": "nome",
+            "label": "Nome do Cartão",
+            "type": "text",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "emitente",
+            "label": "Banco/Emissor",
+            "type": "text",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "limite",
+            "label": "Limite Mensal",
+            "type": "money",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "status",
+            "label": "Status",
+            "type": "select",
+            "options": [
+              "Ativo",
+              "Suspenso",
+              "Estourado"
+            ],
+            "required": true
+          }
+        ],
+        "sample": [
+          {
+            "nome": "Amex Business",
+            "emitente": "American Express",
+            "limite": "8000.00",
+            "status": "Ativo"
+          },
+          {
+            "nome": "Nubank Ultra",
+            "emitente": "Nubank",
+            "limite": "3500.00",
+            "status": "Ativo"
+          },
+          {
+            "nome": "C6 Advanced",
+            "emitente": "Banco C6",
+            "limite": "6000.00",
+            "status": "Suspenso"
+          },
+          {
+            "nome": "Bradesco Infinite",
+            "emitente": "Bradesco",
+            "limite": "12000.00",
+            "status": "Ativo"
+          }
+        ]
+      }
+    ],
+    "modules": [
+      "Dashboard",
+      "Transações",
+      "Testes Unitários"
+    ]
+  },
+  "media": {}
+}
