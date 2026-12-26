@@ -107,7 +107,8 @@ export default function Evolution() {
       )}
 
       {/* Dono 13/12: no celular, o que passa da tela vira páginas com abas (sem barra de rolagem). */}
-      <Paginas chave={aba === 'graficos' ? aba + grafico : querAvaliar ? 'avaliacoes' : aba}>
+      {/* Gráficos fica fora das páginas: o gráfico escolhido aparece sempre logo abaixo dos botões. */}
+      {aba !== 'graficos' && <Paginas chave={querAvaliar ? 'avaliacoes' : aba}>
       {aba === 'resumo' && (
         <>
           <LaudoExplicado serie={serie} />
@@ -133,6 +134,7 @@ export default function Evolution() {
       {aba === 'corpo' && <FasesDieta serie={serie} />}
       {aba === 'treinos' && <HistoricoTreinos uid={user?.id} />}
       {aba === 'fotos' && <AbaFotos uid={user?.id} entries={entries} serie={serie} onMudou={reload} />}
+      </Paginas>}
       {aba === 'graficos' && (
         <div className="tela tela-fim">
           {/* Um gráfico por vez, escolhido numa grade de 4 (cabe sem rolar). */}
@@ -183,7 +185,6 @@ export default function Evolution() {
           {grafico === 'historia' && <MinhaHistoriaCard uid={user?.id} />}
         </div>
       )}
-      </Paginas>
     </div>
   );
 }

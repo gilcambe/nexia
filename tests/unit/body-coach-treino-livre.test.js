@@ -49,7 +49,7 @@ test('ferramentas: sessão Treinos por categoria; loja destacada na tela inicial
   const f = ler('apps/body-coach/src/pages/ferramentas/page.tsx');
   assert.match(f, /ABA_ANTIGA[^\n]*treinos: 'treino'/); // links antigos continuam abrindo o assunto certo
   assert.match(f, /data-testid="categorias-treinos"/);
-  assert.match(ler('apps/body-coach/src/pages/home/page.tsx'), /data-testid="home-loja"[^>]*bg-gradient-to-r/);
+  assert.match(ler('apps/body-coach/src/pages/home/components/Explorar.tsx'), /nome: 'Loja'[^\n]*bg-gradient-to-r[^\n]*id: 'home-loja'/);
   const icone = ler('apps/body-coach/public/icon.svg');
   assert.equal(icone, ler('apps/body-coach/public/favicon.svg'));
   // 21/12/2026: o dono trocou o ícone pelo atleta esculpido (mesma imagem da abertura).

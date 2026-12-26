@@ -5,16 +5,21 @@ import { chatApi } from '@/lib/chat';
 import { diasSemTreinar } from '@/lib/ferramentas/conquistas';
 import { carregarTreinos } from '@/lib/ferramentas/useHistorico';
 import { emPausa, faltamDias, voltaLeve } from '@/lib/pausa';
+import { juntarDiasTreino } from '@/lib/semanaTreinos';
 import { localDateKey } from '@/lib/userData';
 
 const caixa = 'rounded-[20px] border border-background-200 bg-background-50 p-3';
 
 // Contagem da data importante, pausa e volta leve (24/12/2026). Só aparece quando a pessoa está em um desses momentos.
-export function Momento() {
+export function Momento({ aoCarregar }: { aoCarregar?: () => void }) {
   const { user, profile } = useAuth();
   const [semTreino, setSemTreino] = useState<number | null>(null);
   const uid = user?.id;
-  useEffect(() => { if (uid) carregarTreinos(uid).then((l) => setSemTreino(diasSemTreinar(l.filter((t) => t.done_at).map((t) => new Date(t.done_at as string))))).catch(() => undefined); }, [uid]);
+  useEffect(() => { if (uid) carregarTreinos(uid).then((l) => {
+    const datas = l.filter((t) => t.done_at).map((t) => new Date(t.done_at as string));
+    setSemTreino(diasSemTreinar(datas));
+    if (juntarDiasTreino(uid, datas)) aoCarregar?.();
+  }).catch(() => undefined); }, [uid]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!profile) return null;
   const hoje = localDateKey();
   const falta = profile.evento ? faltamDias(profile.evento.data, hoje) : -1;

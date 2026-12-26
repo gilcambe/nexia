@@ -37,7 +37,7 @@ export default function AgenteDia({ treinoHoje }: { treinoHoje?: string | null }
     <section className="overflow-hidden rounded-[20px] border border-[#8b5cf6]/30 bg-gradient-to-br from-[#8b5cf6]/15 to-transparent" data-testid="agente-dia">
       <button type="button" onClick={() => setAberto((a) => !a)} className="flex w-full items-center gap-3 p-3 text-left" aria-expanded={aberto}>
         <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#8b5cf6] text-lg text-white"><i className="ri-sparkling-2-fill"></i>{plano.ia && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-background-50"></span>}</span>
-        <span className="min-w-0 flex-1"><span className="block text-[11px] font-bold uppercase tracking-wider text-[#a78bfa]">Seu agente montou o dia</span><span className="block truncate font-heading text-sm font-bold text-foreground-950">{plano.titulo}</span></span>
+        <span className="min-w-0 flex-1"><span className="block text-[11px] font-bold uppercase tracking-wider text-[#a78bfa]">Plano do dia</span><span className="block truncate font-heading text-sm font-bold text-foreground-950">{plano.titulo}</span></span>
         <i className={`ri-arrow-down-s-line text-xl text-foreground-500 transition-transform ${aberto ? 'rotate-180' : ''}`}></i>
       </button>
       {aberto && (

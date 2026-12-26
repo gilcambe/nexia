@@ -16,6 +16,15 @@ export function marcarDiaTreino(uid: string, d = new Date()) {
   try { localStorage.setItem(chave(uid), JSON.stringify([dia, ...lista].slice(0, 60))); } catch { /* sem espaço: segue */ }
 }
 
+// Junta os dias dos treinos salvos na conta (outro celular, outro app ou app reinstalado). Devolve se mudou algo.
+export function juntarDiasTreino(uid: string, datas: Date[]): boolean {
+  const antes = diasTreinados(uid);
+  const juntos = [...new Set([...antes, ...datas.map((d) => diaLocal(d))])].sort().reverse().slice(0, 60);
+  if (juntos.every((d) => antes.includes(d))) return false;
+  try { localStorage.setItem(chave(uid), JSON.stringify(juntos)); } catch { return false; }
+  return true;
+}
+
 // Os 7 dias da semana atual (segunda a domingo), com "feito" e "hoje".
 export function semanaAtual(uid: string, hoje = new Date()) {
   const feitos = new Set(diasTreinados(uid));
