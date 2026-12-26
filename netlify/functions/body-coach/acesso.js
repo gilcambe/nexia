@@ -248,7 +248,7 @@ async function acoesAcesso(body, uid, db, ctx = {}, eu = null) {
   if (acao === 'acesso_ver') {
     const ac = await acessoDe(db, uid, { ...ctx, coachUid, papel: eu && eu.papel });
     cache.delete(uid);
-    const ap = ctx.master ? { sair: false } : await registrarAparelho(db, uid, body.aparelho);
+    const ap = ehDonoDoApp(ctx) ? { sair: false } : await registrarAparelho(db, uid, body.aparelho);
     const { promo, patrocinio } = await configAcesso(db);
     return [200, { ...ac, ...ap, master: !!ctx.master || sempreIsentos().includes(String(ctx.email || '').toLowerCase()), papel: (eu && eu.papel) || 'nenhum', ...(promo && promo.ate > Date.now() ? { promo } : {}), ...(patrocinio && patrocinio.ate > Date.now() ? { patrocinio } : {}) }];
   }

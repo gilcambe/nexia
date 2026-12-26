@@ -4,7 +4,7 @@ import CorrigirTecnica from './CorrigirTecnica';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/components/feature/AuthContext';
 import { esquecerPapel, virarCoach } from '@/lib/papelCoach';
-import { chatApi, type Contato, type Mensagem } from '@/lib/chat';
+import { chatApi, falhaPassageira, type Contato, type Mensagem } from '@/lib/chat';
 import DesafioCard from './Desafio';
 import GravadorVideo from '@/components/feature/GravadorVideo';
 import BaixarVideo from '@/components/feature/BaixarVideo';
@@ -106,6 +106,7 @@ export default function Chat() {
     (async () => {
       // Link de convite do coach: entra na equipe sozinho (cria o perfil de aluno se for a primeira vez).
       let codigoConvite = '';
+      let erroConvite = '';
       let extra: Record<string, string> = {};
       try { codigoConvite = localStorage.getItem('bc_convite') ?? ''; extra = JSON.parse(localStorage.getItem('bc_convite_extra') ?? '{}') as Record<string, string>; } catch { /* sem armazenamento */ }
       if (codigoConvite) {
@@ -115,8 +116,12 @@ export default function Chat() {
           await chatApi({ acao: 'vincular', codigo: codigoConvite, ...extra });
           try { const parc = localStorage.getItem('bc_parceiro'); if (parc) { await chatApi({ acao: 'parceiro_registrar', codigo: parc }).catch(() => undefined); localStorage.removeItem('bc_parceiro'); } } catch { /* sem armazenamento */ }
           esquecerPapel();
-        } catch (e) { if (vivo) setErro((e as Error).message); }
-        try { localStorage.removeItem('bc_convite'); localStorage.removeItem('bc_convite_extra'); } catch { /* sem armazenamento */ }
+        } catch (e) { erroConvite = (e as Error).message; if (vivo) setErro(erroConvite); }
+        // Internet caiu na hora: o convite fica guardado e o app tenta de novo na próxima abertura (antes ele se perdia).
+        try {
+          if (falhaPassageira(erroConvite)) sessionStorage.setItem('bc_convite_depois', '1');
+          else { localStorage.removeItem('bc_convite'); localStorage.removeItem('bc_convite_extra'); }
+        } catch { /* sem armazenamento */ }
       }
       if (vivo) await carregarContatos();
     })();

@@ -20,11 +20,12 @@ export default function RegistroRapido() {
   const [ok, setOk] = useState('');
   useEffect(() => { setAberto(''); setOk(''); }, [pathname]);
   useEffect(() => { const f = (e: KeyboardEvent) => { if (e.key === 'Escape') setAberto(''); }; window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f); }, []);
-  if (papel === 'coach' || pathname === '/workout') return null;
   const beber = (l: number) => { void addWater(l); setOk(`+${l * 1000} ml de água`); };
   const [peso, setPeso] = useState('');
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState('');
+  // Só depois de TODOS os useState/useEffect: antes ficava no meio deles e quebrava a tela ao abrir o Treino ou entrar como coach/dono (25/12/2026).
+  if (papel === 'coach' || pathname === '/workout') return null;
   const kg = Number(peso.replace(',', '.'));
   // Só o peso, sem foto nem outras medidas; se já houver avaliação hoje, o número entra nela.
   const guardarPeso = async () => {
