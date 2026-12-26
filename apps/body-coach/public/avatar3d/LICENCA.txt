@@ -1,4 +1,4 @@
-Atletas Gil (m3.glb) e Luana (f3.glb): forma gerada com TripoSG (VAST-AI, MIT) a partir de fichas de personagem enviadas
+Atletas Gil (m4.glb) e Luana (f4.glb): forma gerada com TripoSG (VAST-AI, MIT) a partir de fichas de personagem enviadas
 pelo dono do app; roupa com a marca Body Coach, sem marcas de terceiros. Esqueleto e pesos: Microsoft Rocketbox, MIT License,
 Copyright (c) 2020 Microsoft (https://github.com/microsoft/Microsoft-Rocketbox), convertido por ch-bas/rocketbox-threejs (MIT).
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated

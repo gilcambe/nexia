@@ -65,6 +65,17 @@ export class Esqueleto {
     for (let d = 1; d < 5; d += 1) for (let n = 0; n < 3; n += 1) { const nome = `Finger${d}${n || ''}`; this.por(`${l}_${nome}`, giro.clone().multiply(new THREE.Quaternion().setFromAxisAngle(e, (g * [0.8, 1.75, 2.3][n] * Math.PI) / 180)).multiply(f(nome).q)); }
     for (let n = 0; n < 3; n += 1) { const nome = `Finger0${n || ''}`; this.por(`${l}_${nome}`, giro.clone().multiply(new THREE.Quaternion().setFromAxisAngle(e, (g * [0.25, 0.5, 0.8][n] * Math.PI) / 180)).multiply(f(nome).q)); }
   }
+  private olhar = { y: 0, p: 0 };
+  /** Vira a cabeça e o pescoço para um ponto, até onde uma pessoa vira. Passou disso (a câmera foi para trás), volta a olhar para a frente. */
+  mirar(alvo: THREE.Vector3, rapidez: number, maxGrau: number) {
+    const c = this.o('Head'); const n = this.o('Neck'); const t = this.o('Spine2'); const frente = new THREE.Vector3(0, 0, 1).applyQuaternion(qM(t.b).multiply(t.q.clone().invert())); const d = alvo.clone().sub(pM(c.b)); const rumo = Math.atan2(frente.x, frente.z);
+    let y = Math.atan2(d.x, d.z) - rumo; y = Math.atan2(Math.sin(y), Math.cos(y)); const max = (maxGrau * Math.PI) / 180; const vale = 1 - THREE.MathUtils.smoothstep(Math.abs(y), max * 1.5, max * 2.2); const yy = THREE.MathUtils.clamp(y, -max, max) * vale; const pp = THREE.MathUtils.clamp(-Math.atan2(d.y - 0.03, Math.hypot(d.x, d.z)), -0.3, 0.3) * vale;
+    this.olhar.y += (yy - this.olhar.y) * rapidez; this.olhar.p += (pp - this.olhar.p) * rapidez; const lado = new THREE.Vector3(Math.cos(rumo + this.olhar.y), 0, -Math.sin(rumo + this.olhar.y)); const cima = new THREE.Vector3(0, 1, 0);
+    // Parte do pescoço (40%) e o resto na cabeça, sem perder o balanço da gravação.
+    for (const [o, k] of [[n, 0.4], [c, 0.6]] as [typeof c, number][]) { const g = new THREE.Quaternion().setFromAxisAngle(lado, this.olhar.p * k).multiply(new THREE.Quaternion().setFromAxisAngle(cima, this.olhar.y * k)); o.b.parent!.updateWorldMatrix(true, false); const m = qM(o.b); o.b.quaternion.copy(qM(o.b.parent!).invert().multiply(g.multiply(m))); o.b.updateWorldMatrix(false, true); }
+  }
+  soltarOlhar() { this.olhar.y = 0; this.olhar.p = 0; }
+  onde(n: string) { return pM(this.osso(n)); }
   /** Centro da mão fechada e a direção do cabo que ela segura. */
   mao(l: 'L' | 'R'): { p: THREE.Vector3; eixo: THREE.Vector3 } { const a = pM(this.osso(`${l}_Finger1`)); const b = pM(this.osso(`${l}_Finger4`)); const h = pM(this.osso(`${l}_Hand`)); const m = a.clone().add(b).multiplyScalar(0.5); const p1 = pM(this.osso(`${l}_Finger21`)); return { p: m.clone().lerp(h, 0.12).lerp(p1, 0.55), eixo: a.sub(b).normalize() }; }
 }

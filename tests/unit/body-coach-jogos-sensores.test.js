@@ -41,8 +41,13 @@ const PASTA3D = path.join(SRC, '../public/avatar3d');
 test('atleta 3D: todo movimento tem arquivo ou é calculado, e tudo vai para o ar', async () => {
   const { MOVIMENTOS, CARDIOS, CORPOS } = await carregar('avatar/movimentos.ts'); const { DEFAULT_EXTENSIONS } = require('../../lib/safe-path');
   for (const m of MOVIMENTOS) assert.ok(m.corpo ? ['m', 'f'].every((x) => fs.existsSync(path.join(PASTA3D, `corpo-${x}-${m.corpo}.json`))) : m.clipe ? fs.existsSync(path.join(PASTA3D, `mov-${m.clipe}.glb`)) : m.ciclo > 0, m.id); assert.ok(CARDIOS.length >= 10); assert.equal(new Set(MOVIMENTOS.map((m) => m.id)).size, MOVIMENTOS.length);
-  for (const f of [CORPOS.m.corpo, CORPOS.f.corpo, CORPOS.m.foto, CORPOS.f.foto, 'mov-base.glb', 'LICENCA.txt']) assert.ok(fs.existsSync(path.join(PASTA3D, f)), f);
+  for (const f of [CORPOS.m.corpo, CORPOS.f.corpo, CORPOS.m.foto, CORPOS.f.foto, CORPOS.f.olhos, 'mov-base.glb', 'LICENCA.txt']) assert.ok(fs.existsSync(path.join(PASTA3D, f)), f);
   for (const f of fs.readdirSync(PASTA3D)) { assert.ok(DEFAULT_EXTENSIONS.has(path.extname(f)), `${f} não vai para o ar`); assert.ok(fs.statSync(path.join(PASTA3D, f)).size < 3.6e6, f); }
+});
+test('atleta 3D: aparece no início de todos e o corpo usa a cor da foto', () => {
+  const ler = (f) => fs.readFileSync(path.join(SRC, f), 'utf8'); for (const f of ['pages/home/page.tsx', 'pages/coach/MeusAlunos.tsx']) assert.match(ler(f), /<CartaoPersonagem/, f);
+  const c = ler('lib/avatar/cena.ts'); assert.match(c, /fotoReal\(mt, rosto\)/); assert.match(c, /mt\.toneMapped = false/); // luz por cima da pintura = pele laranja
+  const e = ler('lib/avatar/esqueleto.ts'); assert.match(e, /mirar\(/); assert.match(c, /esq\.mirar\(/); assert.match(c, /prefers-reduced-motion/);
 });
 test('atleta 3D: gravação completa, e quem corre fica com o quadril alto (nunca agachado)', () => {
   for (const f of fs.readdirSync(PASTA3D).filter((x) => x.startsWith('corpo-'))) { const c = JSON.parse(fs.readFileSync(path.join(PASTA3D, f), 'utf8')); assert.equal(Buffer.from(c.giros, 'base64').length, c.ossos.length * c.n * 8, f); assert.equal(c.quadril.length, c.n * 3, f); if (/corrida|rua|caminhada/.test(f)) { assert.ok(c.vel > 1, f); assert.ok(Math.min(...c.quadril.filter((_, i) => i % 3 === 1)) > 0.8, f); } }

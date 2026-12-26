@@ -7,6 +7,7 @@ import { useReadiness } from '@/components/feature/ReadinessContext';
 import { useNutrition } from '@/components/feature/NutritionContext';
 import DailyCheckIn from './components/DailyCheckIn';
 import Secao from './components/Secao';
+import CartaoPersonagem from '@/components/feature/CartaoPersonagem';
 import Explorar from './components/Explorar';
 import ProximoPasso from './components/ProximoPasso';
 import RevisaoTreino from './components/RevisaoTreino';
@@ -169,6 +170,7 @@ export default function Home() {
       </Secao>
 
       <Secao titulo="Explorar" id="explorar">
+        <CartaoPersonagem />
         <Explorar />
       </Secao>
     </div>

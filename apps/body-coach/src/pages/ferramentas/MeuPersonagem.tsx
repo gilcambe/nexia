@@ -22,14 +22,15 @@ export function useBarras() {
 }
 // Meu personagem (25/12/2026): atleta 3D ao vivo, com barras que só sobem treinando.
 export default function MeuPersonagem() {
-  const { personagem: p, escolha, salvar } = usePersonagem(); const b = useBarras(); const [msg, setMsg] = useState(''); const [mov, setMov] = useState<Movimento>('parado'); const [nome, setNome] = useState(''); const [lema, setLema] = useState('');
+  const { personagem: p, escolha, salvar } = usePersonagem(); const b = useBarras(); const [msg, setMsg] = useState(''); const [mov, setMov] = useState<Movimento>('parado'); const [perto, setPerto] = useState(false); const [nome, setNome] = useState(''); const [lema, setLema] = useState('');
   useEffect(() => { setNome(p.nome); setLema(p.lema); }, [p.nome, p.lema]);
   const muda = async (x: Partial<Personagem>) => { setMsg(''); try { await salvar({ ...(escolha ?? {}), base: p.id, ...x }); } catch { setMsg('Sem internet agora. A escolha vale neste celular e você pode salvar de novo depois.'); } };
   const chip = (on: boolean) => `shrink-0 rounded-full px-3 py-2 text-sm font-semibold ${on ? 'bg-primary-500 text-white' : 'bg-background-100 text-foreground-800'}`;
   return (
     <div className="space-y-3" data-testid="meu-personagem">
       <div className="relative aspect-[4/5] max-h-[68vh] w-full overflow-hidden rounded-2xl bg-[#1a0b2e] text-white">
-        <AvatarAnimado movimento={mov} className="h-full rounded-none" />
+        <AvatarAnimado movimento={mov} perto={perto} className="h-full rounded-none" />
+        <button type="button" onClick={() => setPerto(!perto)} aria-pressed={perto} data-testid="ver-de-perto" className="absolute right-3 top-3 z-10 flex h-11 items-center gap-1.5 rounded-full bg-black/60 px-4 text-sm font-semibold text-[#ffffff]"><i className={perto ? 'ri-zoom-out-line' : 'ri-zoom-in-line'}></i>{perto ? 'Corpo todo' : 'Ver de perto'}</button>
         <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/55 to-transparent px-4 pb-3 pt-10" data-testid="ficha-personagem">
           <div className="flex items-end justify-between"><b className="font-heading text-2xl font-extrabold leading-none">{p.nome}</b><span className="rounded-lg bg-primary-500 px-2 py-1 text-sm font-extrabold">Nível {nivel(b)}</span></div>
           <p className="mt-1 text-sm italic text-white/85">“{p.lema}”</p>

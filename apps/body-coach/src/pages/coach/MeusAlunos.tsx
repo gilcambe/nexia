@@ -1,3 +1,4 @@
+import CartaoPersonagem from '@/components/feature/CartaoPersonagem';
 import { useEffect, useState } from 'react';
 import BaixarApp from '@/components/feature/BaixarApp';
 import { Link } from 'react-router-dom';
@@ -138,6 +139,8 @@ export default function MeusAlunos() {
           {p?.cobra === false && <p className="text-center text-xs text-foreground-500">Quer ver quem pagou? Cadastre a sua chave Pix em <Link to="/ferramentas/mensalidade" className="font-semibold text-primary-600">Mensalidade</Link>.</p>}
         </>
       )}
+
+      <CartaoPersonagem texto="Mostre o exercício ao aluno em 3D" />
     </div>
   );
 }
