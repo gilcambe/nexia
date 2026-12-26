@@ -9,3 +9,4 @@ test('FV3. apagar meus dados cobre toda coleção gravada na conta da pessoa', (
   for (const f of ['netlify/functions/prumo.js', ...fs.readdirSync(path.join(raiz, pasta)).filter((x) => x.endsWith('.js')).map((x) => pasta + '/' + x)]) for (const m of ler(f).matchAll(/\bbase\.collection\('([a-z_]+)'\)/g)) usadas.add(m[1]);
   assert.ok(usadas.size > 10); assert.deepEqual([...usadas].filter((x) => !lista.has(x)), []);
 });
+test('FV4. o preço do Pro é o mesmo na vitrine e nos termos', () => { for (const f of ['prumo/landing.html', 'prumo/termos.html']) { assert.match(ler(f), /R\$ 14,90/); assert.match(ler(f), /R\$ 149 por ano/); } });
