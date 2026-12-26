@@ -2,49 +2,32 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kernex Finance — sua vida financeira inteira</title>
-<meta name="description" content="Envie documentos, converse com a IA e veja sua vida financeira inteira num lugar só.">
-<meta name="theme-color" content="#2f6bff">
+<meta name="description" content="Gastos, cartões, dívidas, investimentos, salário e MEI num lugar só. Envie foto, PDF ou extrato e a IA organiza. Comece grátis.">
+<meta name="theme-color" content="#070d1c">
+<link rel="icon" href="/prumo/icone.svg">
 <link rel="manifest" href="/prumo/manifest.webmanifest">
-<link rel="icon" href="/prumo/icone.svg" type="image/svg+xml">
-<style>
-  :root { --fundo:#070d1c; --cartao:#0f1a33; --borda:#1c2b4d; --texto:#e8eefc; --fraco:#8ea3cc; --azul:#2f6bff; --azul2:#5b8dff; }
-  * { box-sizing:border-box; }
-  html,body { margin:0; background:var(--fundo); color:var(--texto); font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
-  .topo { display:flex; align-items:center; gap:10px; padding:14px 16px; max-width:960px; margin:0 auto; }
-  .topo img { width:32px; height:32px; } .topo b { font-size:18px; flex:1; }
-  .heroi { text-align:center; padding:56px 16px 32px; max-width:720px; margin:0 auto; background:radial-gradient(ellipse at top, rgba(47,107,255,.25), transparent 60%); }
-  .esfera { width:110px; height:110px; border-radius:50%; margin:0 auto 20px; background:radial-gradient(circle at 35% 30%, #bcd0ff, #2f6bff 55%, #1a2a6b); box-shadow:0 0 60px rgba(47,107,255,.55); }
-  h1 { font-size:clamp(28px,6vw,44px); line-height:1.15; margin:0 0 12px; }
-  .heroi p { color:var(--fraco); font-size:18px; margin:0 0 24px; }
-  .btn { display:inline-block; min-height:52px; line-height:52px; padding:0 28px; border-radius:14px; background:var(--azul); color:#fff; font-weight:600; font-size:18px; text-decoration:none; border:0; cursor:pointer; }
-  .btn.sec { background:none; border:1px solid var(--azul); color:var(--azul2); margin-left:8px; line-height:50px; }
-  .grade { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; padding:16px; max-width:960px; margin:0 auto 32px; }
-  .card { background:var(--cartao); border:1px solid var(--borda); border-radius:16px; padding:18px; }
-  .card h3 { margin:0 0 6px; } .card p { margin:0; color:var(--fraco); font-size:15px; }
-  footer { text-align:center; color:var(--fraco); font-size:13px; padding:24px 16px 40px; }
-  .dica { position:fixed; inset:0; background:rgba(0,0,0,.7); display:flex; align-items:flex-end; z-index:20; }
-  .dica div { background:var(--cartao); border-top:1px solid var(--borda); border-radius:18px 18px 0 0; padding:20px 18px; width:100%; }
-  .dica .btn { width:100%; text-align:center; }
-  [hidden] { display:none !important; }
-</style>
+<style>:root{--fundo:#070d1c;--cartao:#0f1a33;--borda:#1c2b4d;--texto:#e8eefc;--fraco:#a3b4d6;--azul:#2f6bff;--verde:#2dd4bf}*{box-sizing:border-box}html,body{margin:0;background:var(--fundo);color:var(--texto);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}a{color:var(--verde)}.largo{max-width:1040px;margin:0 auto;padding:0 18px}.topo{display:flex;align-items:center;gap:10px;padding:14px 0}.topo img{width:34px;height:34px}.topo b{font-size:18px;flex:1}h1{font-size:clamp(30px,6vw,50px);line-height:1.1;margin:0 0 14px;text-wrap:balance}h2{font-size:clamp(23px,4vw,32px);line-height:1.2;margin:0 0 18px;text-wrap:balance}h3{margin:0 0 6px;font-size:18px}p{margin:0 0 12px}.fraco{color:var(--fraco)}.btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 24px;border-radius:14px;background:var(--azul);color:#fff;font-weight:600;font-size:17px;text-decoration:none;border:1px solid var(--azul);cursor:pointer}.btn.sec{background:none;color:var(--texto);border-color:var(--borda)}.btn:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--verde);outline-offset:2px}section{padding:44px 0;border-top:1px solid var(--borda)}footer{border-top:1px solid var(--borda);padding:26px 0 44px;color:var(--fraco);font-size:14px}footer a{margin-right:16px;display:inline-block;padding:6px 0}[hidden]{display:none!important}.heroi{padding:52px 0 48px;max-width:720px}.heroi p{font-size:19px}.acoes{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}.lista{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:22px 28px}.lista p{margin:0;color:var(--fraco)}ol.passos{margin:0;padding:0;list-style:none;counter-reset:p;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:22px 28px}ol.passos li{counter-increment:p}ol.passos li:before{content:counter(p);font-weight:700;color:var(--verde);font-size:22px}.planos{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:18px;max-width:760px}.plano{background:var(--cartao);border:1px solid var(--borda);border-radius:18px;padding:22px;display:flex;flex-direction:column}.plano ul{padding-left:20px;margin:6px 0 20px;color:var(--fraco);flex:1}.plano li{margin:6px 0}details{border-bottom:1px solid var(--borda);padding:14px 0}summary{cursor:pointer;font-weight:600}details p{margin:10px 0 0;color:var(--fraco)}.dica{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:flex-end;z-index:20}.dica>div{background:var(--cartao);border-top:1px solid var(--borda);border-radius:18px 18px 0 0;padding:20px 18px;width:100%}.dica .btn{width:100%}</style>
 </head>
 <body>
-<div class="topo"><img src="/prumo/icone.svg" alt=""><b>Kernex Finance</b><a class="btn" style="min-height:40px;line-height:40px;padding:0 16px;font-size:15px" href="/prumo/">Entrar</a></div>
-<section class="heroi">
-  <div class="esfera" aria-hidden="true"></div>
-  <h1>Sua vida financeira inteira. Uma inteligência.</h1>
-  <p>Envie fotos, prints, PDFs e extratos. A IA organiza, o sistema calcula e você decide com clareza.</p>
-  <a class="btn" href="/prumo/" data-testid="kf-abrir">Abrir o app</a><button id="instalar" class="btn sec" type="button" hidden>📲 Instalar no celular</button>
-</section>
-<section class="grade">
-  <div class="card"><h3>📄 Leia documentos</h3><p>Fotos, prints, PDFs e extratos viram lançamentos, sem digitar tudo.</p></div>
-  <div class="card"><h3>🧠 Entenda sua vida financeira</h3><p>A IA cruza tudo e mostra o que importa, com os números que sustentam cada resposta.</p></div>
-  <div class="card"><h3>📈 Aumente seu patrimônio</h3><p>Carteira, objetivos e simuladores para planejar o futuro.</p></div>
-  <div class="card"><h3>✈️ Maximize suas milhas</h3><p>Pontos, cartões e custo real do milheiro.</p></div>
-</section>
-<footer>Kernex Finance · seus dados são só seus · o app nunca pede senha de banco.</footer>
+<div class="largo"><div class="topo"><img src="/prumo/icone.svg" alt=""><b>Kernex Finance</b><a class="btn sec" href="/prumo/">Entrar</a></div>
+<div class="heroi"><h1>Sua vida financeira inteira, sem planilha.</h1>
+<p class="fraco">Gastos, cartões, dívidas, investimentos, salário e MEI num lugar só. Você manda a foto, o PDF ou o extrato. O app lê, soma e mostra o que merece atenção.</p>
+<div class="acoes"><a class="btn" href="/prumo/">Começar grátis</a><a class="btn sec" href="#planos">Ver os planos</a><button id="instalar" class="btn sec" type="button" hidden>Instalar no celular</button></div></div></div>
+<section><div class="largo"><h2>O que ele faz por você</h2><div class="lista"><div><h3>Lançar sem digitar</h3><p>Foto, print, PDF ou extrato (OFX, CSV, Excel). A IA lê, você confere e salva.</p></div><div><h3>Mês sob controle</h3><p>Gastos por categoria, limites, contas a vencer e quanto sobra até o fim do mês.</p></div><div><h3>Cartões e faturas</h3><p>Fechamento, vencimento, parcelas futuras, pontos e milhas.</p></div><div><h3>Dívidas</h3><p>Ordem para quitar e quanto de juros você evita.</p></div><div><h3>Investimentos</h3><p>Carteira com cotação de mercado, proventos e simuladores.</p></div><div><h3>Salário, férias e MEI</h3><p>Conferência de holerite, INSS, IRRF, FGTS e o limite de faturamento do MEI.</p></div><div><h3>Família</h3><p>Convide por código e divida as despesas.</p></div><div><h3>Pergunte</h3><p>Escreva ou fale: “quanto gastei no mercado?”. Nada é gravado sem você confirmar.</p></div></div></div></section>
+<section><div class="largo"><h2>Como começar</h2><ol class="passos"><li><h3>Entre com o Google</h3><p class="fraco">Sem criar outra senha.</p></li><li><h3>Mande um extrato ou uma fatura</h3><p class="fraco">Pode ser foto, print, PDF ou arquivo do banco.</p></li><li><h3>Confira e salve</h3><p class="fraco">O Início já mostra o mês, o que vence e o que cortar.</p></li></ol></div></section>
+<section><div class="largo"><h2>Seus dados são só seus</h2><div class="lista"><div><h3>Nunca pede senha de banco</h3><p>Nem a senha do cartão.</p></div><div><h3>Só você vê os valores</h3><p>A administração vê quantas pessoas usam, nunca quanto você tem.</p></div><div><h3>Leve ou apague tudo</h3><p>Baixe uma cópia ou apague seus dados quando quiser, na aba Ajuda.</p></div><div><h3>Esconder valores</h3><p>Um toque no olho e os números somem da tela.</p></div></div></div></section>
+<section id="planos"><div class="largo"><h2>Planos</h2><div class="planos">
+<div class="plano"><h3>Grátis</h3><ul><li>Todas as telas do app</li><li>60 leituras de foto, print ou documento por mês</li><li>Lançamento à mão sem limite</li></ul><a class="btn" href="/prumo/">Começar grátis</a></div>
+<div class="plano"><h3>Pro</h3><ul><li>Tudo do Grátis</li><li>600 leituras por mês</li><li>Para quem tem vários cartões, contas ou MEI</li></ul><a class="btn sec" href="https://wa.me/5511944037259?text=Ol%C3%A1!%20Quero%20saber%20do%20plano%20Pro%20do%20Kernex%20Finance." target="_blank" rel="noopener">Pedir o Pro no WhatsApp</a></div></div>
+<p class="fraco" style="margin-top:18px">Quer oferecer aos seus funcionários ou clientes? <a href="https://wa.me/5511944037259?text=Ol%C3%A1!%20Quero%20o%20Kernex%20Finance%20para%20a%20minha%20empresa." target="_blank" rel="noopener">Fale com a KERNEX</a>.</p></div></section>
+<section><div class="largo"><h2>Dúvidas</h2>
+<details><summary>Preciso ligar minha conta do banco?</summary><p>Não. Dá para usar só com foto, PDF, extrato ou lançando à mão.</p></details>
+<details><summary>Funciona no iPhone e no computador?</summary><p>Sim. Abre no navegador e pode ser instalado na tela inicial, sem loja de aplicativos.</p></details>
+<details><summary>Ele diz onde devo investir?</summary><p>Não. Ele organiza, calcula e explica. A decisão é sua, ou de um profissional habilitado.</p></details>
+<details><summary>O que acontece se eu passar das leituras do mês?</summary><p>O app continua funcionando. Você lança à mão até o mês virar, ou pede o Pro.</p></details></div></section>
+<footer><div class="largo"><a href="/prumo/">Abrir o app</a><a href="/prumo/termos.html">Termos de uso</a><a href="/prumo/politica.html">Privacidade</a><a href="https://kernex.com.br/">KERNEX</a><p style="margin-top:10px">O Kernex Finance organiza e calcula. Não é banco nem corretora e não faz recomendação de investimento.</p></div></footer>
 <div id="dica" class="dica" hidden><div><ol id="dica-passos"></ol><button id="dica-ok" type="button" class="btn">Entendi</button></div></div>
 <script src="/prumo/instalar.js"></script>
 </body>
