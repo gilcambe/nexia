@@ -6,6 +6,8 @@ import { useAuth } from '@/components/feature/AuthContext';
 import { useReadiness } from '@/components/feature/ReadinessContext';
 import { useNutrition } from '@/components/feature/NutritionContext';
 import DailyCheckIn from './components/DailyCheckIn';
+import Secao from './components/Secao';
+import Explorar from './components/Explorar';
 import ProximoPasso from './components/ProximoPasso';
 import RevisaoTreino from './components/RevisaoTreino';
 import RegistroRapido from '@/components/feature/RegistroRapido';
@@ -52,6 +54,7 @@ export default function Home() {
     if (andamentoRecente(lerAndamento(user.id))) navigate('/workout');
   }, [user?.id, navigate]);
   const [fazendoCheckin, setFazendoCheckin] = useState(false);
+  const [, redesenhar] = useState(0); // treinos da conta chegaram: refaz a faixa da semana
 
   // Quem ainda não montou o plano vai uma vez para o passo a passo de 1 minuto.
   useEffect(() => {
@@ -91,28 +94,12 @@ export default function Home() {
       </header>
 
       {/* Uma ação por vez (24/12/2026): o cartão grande é o próximo passo; o resto vem abaixo. */}
-      <Momento />
+      <Momento aoCarregar={() => redesenhar((n) => n + 1)} />
       <ProximoPasso treinouHoje={semana.some((d) => d.hoje && d.feito)} />
       <RevisaoTreino />
 
-      {/* Faixa da semana: dias treinados (blueprint A1). */}
-      <section className="rounded-[20px] border border-background-200/70 bg-background-50 px-3 py-2" data-testid="semana">
-        <div className="mb-1 flex items-center justify-between">
-          <span className="text-xs font-semibold text-foreground-700">Sua semana</span>
-          <span className="text-xs text-foreground-500">{feitosSemana} {feitosSemana === 1 ? 'treino' : 'treinos'}</span>
-        </div>
-        <ol className="grid grid-cols-7 gap-1">
-          {semana.map((d) => (
-            <li key={d.num} className="flex flex-col items-center gap-0.5">
-              <span className="text-[11px] font-semibold text-foreground-400">{d.letra}</span>
-              <span className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${d.feito ? 'bg-emerald-500 text-white' : d.hoje ? 'border-2 border-primary-500 text-primary-700' : d.futuro ? 'text-foreground-400' : 'bg-background-100 text-foreground-500'}`} aria-label={`${d.num}${d.feito ? ', treinou' : ''}${d.hoje ? ', hoje' : ''}`}>
-                {d.feito ? <i className="ri-check-line text-sm"></i> : d.num}
-              </span>
-            </li>
-          ))}
-        </ol>
-      </section>
-
+      {/* Blocos com nome (dono, 26/12/2026): Meu dia, Minha semana, Meu personal e Explorar. */}
+      <Secao titulo="Meu dia" id="dia">
       <div className="grid grid-cols-3 gap-2" data-testid="atalhos-hoje">
         <Link to="/nutrition" className={tile}>
           <span className="flex items-center gap-1.5 text-xs font-semibold text-foreground-600"><i className="ri-restaurant-line text-primary-600"></i>Comida</span>
@@ -134,9 +121,13 @@ export default function Home() {
         </button>
       </div>
       {fazendoCheckin && !hasCheckedToday && <DailyCheckIn />}
+      <HabitosHoje />
+      <AgenteDia />
+      </Secao>
+
       {/* Um aviso por vez (simplificação 13/12/2026): cada cartão abaixo só aparece quando faz sentido;
           a tela mostra só o primeiro que aparecer, na ordem de importância. */}
-      <div className="[&>*:not(:first-child)]:hidden" data-testid="aviso-unico">
+      <div className="mt-2 empty:hidden [&>*:not(:first-child)]:hidden" data-testid="aviso-unico">
         <TermoAceite />
         {/* Teste da Play Store em 2º lugar (dono, 14/12/2026: produção recusada, faltam testadores ativos). */}
         <ConviteTestador />
@@ -155,23 +146,31 @@ export default function Home() {
         <PrimeiraSemana />
         <AvisoFotos />
       </div>
-      {/* Funções do dia ficam sempre visíveis (regra do dono: nenhuma função some). */}
-      <HabitosHoje />
-      <MeuPersonal />
-      <VitrineProgramas compacto />
-      <AgenteDia />
 
-      {/* Atalhos discretos para o que saiu da tela (nada some). */}
-      <nav className="mt-auto flex flex-wrap justify-center gap-2 pt-1" aria-label="Mais atalhos" data-testid="ir-ferramentas">
-        {/* Loja em destaque (dono, 14/12/2026: "ícone da loja mais chamativo"): cor forte, sombra e selo pulsando. */}
-        <Link to="/ferramentas/loja" data-testid="home-loja" className="relative inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#ff8a00] to-[#e5246b] px-3.5 py-1.5 text-xs font-bold text-white shadow-md shadow-[#e5246b]/30 active:scale-95">
-          <i className="ri-shopping-bag-3-fill text-base"></i>Loja
-          <span className="absolute -right-0.5 -top-0.5 flex h-2.5 w-2.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-yellow-300 opacity-75"></span><span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-yellow-300"></span></span>
-        </Link>
-        <Link to="/ferramentas/tv" data-testid="home-tv" className="rounded-full border border-background-200 bg-background-50 px-3 py-1.5 text-xs font-semibold text-foreground-700"><i className="ri-tv-2-line mr-1"></i>TV</Link>
-        <Link to="/ferramentas" className="rounded-full border border-background-200 bg-background-50 px-3 py-1.5 text-xs font-semibold text-foreground-700"><i className="ri-apps-2-line mr-1"></i>Ferramentas</Link>
-        <Link to="/ferramentas/convidar" data-testid="home-convidar" className="rounded-full border border-background-200 bg-background-50 px-3 py-1.5 text-xs font-semibold text-foreground-700"><i className="ri-user-add-line mr-1"></i>Convidar</Link>
-      </nav>
+      <Secao titulo="Minha semana" id="semana" lado={`${feitosSemana} ${feitosSemana === 1 ? 'treino' : 'treinos'}`}>
+        <div className="rounded-[20px] border border-background-200/70 bg-background-50 px-3 py-2" data-testid="semana">
+          <ol className="grid grid-cols-7 gap-1">
+            {semana.map((d) => (
+              <li key={d.num} className="flex flex-col items-center gap-0.5">
+                <span className="text-[11px] font-semibold text-foreground-400">{d.letra}</span>
+                <span className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${d.feito ? 'bg-emerald-500 text-white' : d.hoje ? 'border-2 border-primary-500 text-primary-700' : d.futuro ? 'text-foreground-400' : 'bg-background-100 text-foreground-500'}`} aria-label={`${d.num}${d.feito ? ', treinou' : ''}${d.hoje ? ', hoje' : ''}`}>
+                  {d.feito ? <i className="ri-check-line text-sm"></i> : d.num}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </Secao>
+
+      {/* Personal e os programas dele (ou de outros, para quem treina sozinho) ficam juntos. */}
+      <Secao titulo="Personal" id="personal">
+        <MeuPersonal />
+        <VitrineProgramas compacto />
+      </Secao>
+
+      <Secao titulo="Explorar" id="explorar">
+        <Explorar />
+      </Secao>
     </div>
   );
 }

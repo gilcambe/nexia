@@ -39,9 +39,9 @@ async function lerPdf(arquivo: File, aviso: Progresso): Promise<Importado> {
     const pg = await doc.getPage(i);
     const vp = pg.getViewport({ scale: 1 });
     const tc = await pg.getTextContent();
-    const itens = (tc.items as { str?: string; transform?: number[] }[])
+    const itens = (tc.items as { str?: string; transform?: number[]; width?: number }[])
       .filter((it) => it.str && it.transform)
-      .map((it) => ({ str: it.str as string, x: it.transform![4], y: vp.height - it.transform![5] }));
+      .map((it) => ({ str: it.str as string, x: it.transform![4], y: vp.height - it.transform![5], w: it.width ?? 0 }));
     letras += itens.reduce((a, it) => a + it.str.trim().length, 0);
     paginas.push({ itens, largura: vp.width });
   }

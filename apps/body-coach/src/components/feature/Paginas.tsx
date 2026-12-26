@@ -45,11 +45,18 @@ export function rotuloDe(blocos: HTMLElement[], n: number) {
   return `Parte ${n + 1}`;
 }
 
+// Botões que escolhem o que aparece embaixo ficam em todas as páginas: sozinhos numa página, a pessoa toca
+// e o resultado nasce escondido em outra aba (dono, 26/12/2026: "nada que clico aparece").
+const SELETOR = 'nav, [role="group"], [role="radiogroup"], [role="tablist"]';
+
 export function montarPaginas(raiz: HTMLElement, alturaTela: number, topo: number): { paginas: Pagina[]; max: number } {
-  const max = Math.max(alturaTela - topo - ALTURA_MENU - ALTURA_ABAS, 240);
+  const blocos = blocosDe(raiz, Math.max(alturaTela - topo - ALTURA_MENU - ALTURA_ABAS, 240));
+  let fixos = 0;
+  while (blocos.length > 1 && blocos[0].matches(SELETOR)) fixos += (blocos.shift() as HTMLElement).offsetHeight + 10;
+  const max = Math.max(alturaTela - topo - ALTURA_MENU - ALTURA_ABAS - fixos, 240);
   const paginas: Pagina[] = [];
   let altura = Infinity;
-  for (const b of blocosDe(raiz, max)) {
+  for (const b of blocos) {
     const h = b.offsetHeight + 10;
     if (paginas.length && (b.offsetHeight === 0 || altura + h <= max)) { paginas[paginas.length - 1].blocos.push(b); altura += h; continue; }
     paginas.push({ blocos: [b], altos: [], rotulo: '' }); altura = h;

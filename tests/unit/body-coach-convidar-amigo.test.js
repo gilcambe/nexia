@@ -16,7 +16,7 @@ test('convite com desconto: botão Convidar (em Ferramentas desde o redesign), l
   assert.match(c, /ref=\$\{indicacao\}/);
   assert.match(ler('lib/ferramentas/cartao.ts'), /bc_cupom/);
   assert.match(c, /wa\.me\/\$\{telefone\}\?text=/);
-  assert.match(ler('pages/home/page.tsx'), /to="\/ferramentas\/convidar"/); // cai direto no convite, não na lista de ferramentas
+  assert.match(ler('pages/home/components/Explorar.tsx'), /to: '\/ferramentas\/convidar'/); // cai direto no convite, não na lista de ferramentas
   assert.match(c, /verCupom/);
   const conv = ler('pages/chat/Convite.tsx');
   assert.match(conv, /bc_cupom/);

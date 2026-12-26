@@ -14,7 +14,7 @@ test('Hoje: treino, 3 atalhos e UM aviso por vez; sem o carrossel extra', () => 
   const bloco = h.slice(ini, h.indexOf('</div>', ini));
   for (const c of ['<TermoAceite />', '<AvisoAnamnese />', '<CheckinSemana />', '<ChegouAcademia', '<AvisoFotos />']) assert.ok(bloco.includes(c), c);
   // Nenhuma função some: hábitos, meu personal e agente do dia ficam sempre visíveis, fora da caixa de avisos.
-  const fora = h.slice(h.indexOf('</div>', ini));
+  const fora = h.replace(bloco, '');
   for (const c of ['<HabitosHoje />', '<MeuPersonal />', '<AgenteDia />']) { assert.ok(!bloco.includes(c), c + ' dentro'); assert.ok(fora.includes(c), c + ' fora'); }
   assert.doesNotMatch(h, /data-testid="superpoderes"/);
   assert.match(h, /data-testid="atalhos-hoje"/);
@@ -66,7 +66,10 @@ test('telas sem rolagem: Progresso e Perfil viram páginas com abas no celular (
   assert.doesNotMatch(p, /'Ver tudo|maxHeight/, 'dono 18/12 (#4647): sem Ver tudo, bloco alto aparece inteiro');
   assert.match(p, /new MutationObserver/, 'refaz quando o conteúdo muda');
   const evo = fs.readFileSync(path.join(__dirname, '../../apps/body-coach/src/pages/evolution/page.tsx'), 'utf8');
-  assert.match(evo, /<Paginas chave=\{aba === 'graficos' \? aba \+ grafico : querAvaliar \? 'avaliacoes' : aba\}>/);
+  // 26/12/2026: Gráficos fora das páginas; o gráfico tocado nascia escondido em outra aba.
+  assert.match(evo, /\{aba !== 'graficos' && <Paginas chave=\{querAvaliar \? 'avaliacoes' : aba\}>/);
+  assert.ok(evo.indexOf('</Paginas>}') < evo.indexOf('aria-label="Gráficos da evolução"'));
+  assert.match(p, /while \(blocos\.length > 1 && blocos\[0\]\.matches\(SELETOR\)\)/, 'botões de escolha nunca ficam sozinhos numa página');
   const perfil = fs.readFileSync(path.join(__dirname, '../../apps/body-coach/src/pages/profile/page.tsx'), 'utf8');
   assert.match(perfil, /<Paginas chave=\{aba\}>/);
   assert.match(perfil, /grid grid-cols-2 gap-x-3" data-testid="dados-treino"/);

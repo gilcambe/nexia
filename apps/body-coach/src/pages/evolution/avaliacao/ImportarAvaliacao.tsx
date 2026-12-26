@@ -45,7 +45,10 @@ export default function ImportarAvaliacao({
     setLendo('Lendo o arquivo...');
     try {
       const r = await lerArquivos(arquivos, setLendo);
-      const avs = r.avaliacoes.map((a) => completar(a, perfil));
+      // Idade e sexo que vieram num dos laudos valem para as outras datas (a conta da gordura depende deles).
+      const comIdade = r.avaliacoes.find((a) => a.valores.idade != null)?.valores.idade;
+      const base = { ...perfil, idade: comIdade ?? perfil.idade, sexo: r.avaliacoes.find((a) => a.sexo)?.sexo ?? perfil.sexo };
+      const avs = r.avaliacoes.map((a) => completar(a, base));
       setLista(avs);
       setMarcadas(new Set(avs.map((_, i) => i)));
       setAvisos(r.avisos);
@@ -114,7 +117,7 @@ export default function ImportarAvaliacao({
             ))}
           </dl>
           {!!lista[0].segmental && <p className="mt-1 text-xs text-foreground-600">Músculo e gordura de cada braço, perna e tronco também foram lidos.</p>}
-          <div className="mt-3 grid grid-cols-2 gap-2 text-sm font-semibold">
+          <div className="sticky bottom-24 mt-3 grid grid-cols-2 gap-2 rounded-lg bg-background-50 text-sm font-semibold">
             <button type="button" onClick={() => setCorrigir(true)} className="rounded-lg border border-background-300 py-2.5 text-foreground-700">Corrigir números</button>
             <button type="button" disabled={salvando} onClick={() => void salvar([lista[0]])} className="rounded-lg bg-primary-500 py-2.5 text-background-50 disabled:opacity-50 dark:text-foreground-950">{salvando ? 'Salvando...' : 'Salvar avaliação'}</button>
           </div>
