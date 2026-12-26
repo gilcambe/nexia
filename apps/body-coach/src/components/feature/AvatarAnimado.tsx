@@ -5,7 +5,7 @@ import { usePersonagem } from '@/lib/avatar/usePersonagem';
 
 const BASE = `${import.meta.env.BASE_URL}avatar3d/`;
 /** Atleta 3D ao vivo, num lugar real em 360 graus. A pessoa gira com o dedo. Baixa só quando aparece; sem 3D no aparelho, fica a foto. */
-export default function AvatarAnimado({ movimento, velocidade = 1, className = 'h-80', onTela, fixo }: { movimento: Movimento; velocidade?: number; className?: string; onTela?: (c: HTMLCanvasElement | null) => void; fixo?: [number, number] }) {
+export default function AvatarAnimado({ movimento, velocidade = 1, className = 'h-80', onTela, fixo, perto = false }: { perto?: boolean; movimento: Movimento; velocidade?: number; className?: string; onTela?: (c: HTMLCanvasElement | null) => void; fixo?: [number, number] }) {
   const { personagem: p } = usePersonagem(); const caixa = useRef<HTMLDivElement>(null); const cena = useRef<CenaAtleta | null>(null); const [estado, setEstado] = useState<'indo' | 'ok' | 'erro'>('indo'); const lugar = movimento === 'rua' && p.cena === 'academia' ? 'cidade' : p.cena; const agora = useRef({ movimento, lugar, velocidade }); agora.current = { movimento, lugar, velocidade };
   useEffect(() => {
     const el = caixa.current; if (!el) return undefined; let vivo = true; setEstado('indo'); const i = agora.current;
@@ -15,6 +15,7 @@ export default function AvatarAnimado({ movimento, velocidade = 1, className = '
   useEffect(() => { void cena.current?.mudar(movimento).catch(() => undefined); }, [movimento]);
   useEffect(() => { void cena.current?.lugar(lugar).catch(() => undefined); }, [lugar]);
   useEffect(() => { cena.current?.velocidade(velocidade); }, [velocidade]);
+  useEffect(() => { if (estado === 'ok') cena.current?.perto(perto); }, [perto]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className={`relative overflow-hidden rounded-2xl bg-[#15171c] ${className}`} data-testid="avatar-animado" data-movimento={movimento} data-estado={estado}>
       <div ref={caixa} className="absolute inset-0" role="img" aria-label={`${p.nome} fazendo o exercício`} />

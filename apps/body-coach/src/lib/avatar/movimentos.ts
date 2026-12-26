@@ -2,7 +2,8 @@
 // `corpo` = gravação feita no próprio esqueleto do atleta, uma para cada sexo (public/avatar3d/corpo-m-*.json): não passa por adaptação nenhuma.
 export type SexoAvatar = 'm' | 'f';
 // Trocou o corpo ou a foto? Mude o nome do arquivo: o celular e a rede guardam o antigo pelo nome.
-export const CORPOS: Record<SexoAvatar, { corpo: string; foto: string }> = { m: { corpo: 'm4.glb', foto: 'foto-m4.webp' }, f: { corpo: 'f4.glb', foto: 'foto-f4.webp' } };
+// olhos = pálpebra fechada (recorte da pintura) e onde ela fica: x, y, largura e altura de 0 a 1. O Gil não tem: os olhos ficam na sombra do boné.
+export const CORPOS: Record<SexoAvatar, { corpo: string; foto: string; olhos?: string; onde?: [number, number, number, number] }> = { m: { corpo: 'm4.glb', foto: 'foto-m4.webp' }, f: { corpo: 'f4.glb', foto: 'foto-f4.webp', olhos: 'olhos-f4.png', onde: [0.0019531, 0.4931641, 0.675293, 0.3598633] } };
 export type Aparelho = 'esteira' | 'bike' | 'eliptico' | 'remo' | 'corda' | 'halter' | 'kettlebell';
 export type Movimento = 'corrida' | 'caminhada' | 'rua' | 'bike' | 'remo' | 'corda' | 'eliptico' | 'polichinelo' | 'burpee' | 'boxe' | 'kettlebell' | 'agachamento' | 'afundo' | 'flexao' | 'rosca' | 'desenvolvimento' | 'danca' | 'parado' | 'cansado' | 'vitoria';
 // ciclo = segundos de uma repetição (só dos calculados). met = gasto médio em ritmo moderado (Compêndio de Atividades Físicas); só os de cardio têm.
