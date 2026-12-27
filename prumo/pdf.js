@@ -108,7 +108,7 @@
     }
     return { imagens, cortou };
   }
-  const api = { ehPdf, planejar, paraImagens, paraImagensAntigo, pdfCru, validarSenha, MAX };
+  const api = { ehPdf, planejar, paraImagens, paraImagensAntigo, pdfCru, validarSenha, tratarErroSenha, MAX };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else { raiz.MB = raiz.MB || {}; raiz.MB.pdf = api; }
 })(typeof window !== 'undefined' ? window : globalThis);
