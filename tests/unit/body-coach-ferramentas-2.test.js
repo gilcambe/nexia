@@ -123,3 +123,15 @@ test('saúde: pressão, glicemia e dica do dia; loja recomenda pelo perfil', asy
   assert.match(l.linkAmazon('whey protein'), /^https:\/\/www\.amazon\.com\.br\/s\?k=whey\+protein&tag=gilcambe-20$/);
   assert.match(l.linkMercadoLivre('whey protein'), /lista\.mercadolivre\.com\.br\/whey-protein\?matt_word=gildivanbezerra&matt_tool=96374820$/);
 });
+
+test('contador por câmera em 3D: conta mesmo quando a pessoa em pé mede menos que o esperado', async () => {
+  const { contadorReps: c } = await carregar();
+  assert.equal(Math.round(c.angulo3d({ x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 1 })), 90);
+  const ex = c.EXERCICIOS_CAMERA[0], regua = new c.Regua();
+  let e = c.estadoInicial(), t = 0;
+  for (let rep = 0; rep < 3; rep += 1) for (const a of [150, 125, 95, 125, 150]) { t += 300; e = c.passo(e, a, regua.ajustar(ex, a, t)); }
+  assert.equal(e.reps, 3);
+  // Descida rasa continua sendo repetição curta.
+  for (const a of [170, 125, 170]) { t += 300; e = c.passo(e, a, regua.ajustar(ex, a, t)); }
+  assert.equal(e.reps, 3); assert.equal(e.parciais, 1);
+});

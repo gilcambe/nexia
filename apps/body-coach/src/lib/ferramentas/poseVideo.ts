@@ -5,7 +5,7 @@ const VERSAO = '0.10.14';
 const WASM = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VERSAO}/wasm`;
 const MODELO = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
 
-export type DetectorVideo = { detectForVideo: (v: HTMLVideoElement, t: number) => { landmarks: P[][] } };
+export type DetectorVideo = { detectForVideo: (v: HTMLVideoElement, t: number) => { landmarks: P[][]; worldLandmarks?: P[][] } };
 let carregando: Promise<DetectorVideo> | null = null;
 
 export function detectorVideo(): Promise<DetectorVideo> {

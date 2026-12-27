@@ -2,26 +2,35 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Card from '@/components/base/Card';
 import { useAuth } from '@/components/feature/AuthContext';
+import { useNutrition } from '@/components/feature/NutritionContext';
 import { dietasDosDias } from '@/lib/cicloDieta';
 import { hojeDaDieta } from '@/lib/diaDieta';
 import { ehSuplemento, soSuplementos } from '@/lib/suplementosDaDieta';
 import { somarItens } from '@/lib/ferramentas/porcoes';
+import { planosSugeridos } from '@/lib/ferramentas/listaCompras';
 
 // Marmitas (24/12/2026): escolhe as refeições e os dias; o app diz quanto cozinhar e quanto vai em cada pote.
 export default function Marmitas() {
   const { profile } = useAuth();
-  const plano = profile?.plano_nutri;
-  const nomes = useMemo(() => (plano?.refeicoes ?? []).filter((r) => !soSuplementos(r)).map((r) => r.nome), [plano]);
+  const { targets } = useNutrition();
+  // Sem dieta importada, vale o cardápio que o app monta pelo questionário (o mesmo da lista de compras).
+  const importada = profile?.plano_nutri?.refeicoes?.length ? profile.plano_nutri : null;
+  const semana = useMemo(() => {
+    if (importada) return dietasDosDias(importada, profile?.ciclo_dieta, hojeDaDieta(profile), 7);
+    const ob = profile?.onboarding as Record<string, unknown> | undefined;
+    return ob ? planosSugeridos(ob, { kcal: targets.calories, proteina: targets.protein, carbo: targets.carbs, gordura: targets.fat }, profile?.alimentos_evitar ?? []) : [];
+  }, [importada, profile, targets]);
+  const nomes = useMemo(() => ((importada ?? semana[0])?.refeicoes ?? []).filter((r) => !soSuplementos(r)).map((r) => r.nome), [importada, semana]);
   const [escolhidas, setEscolhidas] = useState<string[] | null>(null);
   const [dias, setDias] = useState(4);
   const [pessoas, setPessoas] = useState(1);
   const [aviso, setAviso] = useState('');
-  if (!plano || !nomes.length) return (
-    <Card><p className="text-sm text-foreground-600">Importe a sua dieta para o app calcular as marmitas.</p>
-      <Link to="/nutrition?aba=cardapio" className="mt-3 inline-block rounded-xl bg-primary-500 px-4 py-2.5 text-sm font-semibold text-background-50">Importar minha dieta</Link></Card>
+  if (!nomes.length) return (
+    <Card><p className="text-sm text-foreground-600">Responda o questionário ou importe a sua dieta para o app calcular as marmitas.</p>
+      <Link to="/nutrition?aba=cardapio" className="mt-3 inline-block rounded-xl bg-primary-500 px-4 py-2.5 text-sm font-semibold text-background-50">Ir para Nutrição</Link></Card>
   );
   const quais = escolhidas ?? nomes.filter((n) => /almo[cç]o|jantar/i.test(n));
-  const planos = dietasDosDias(plano, profile?.ciclo_dieta, hojeDaDieta(profile), dias);
+  const planos = semana.slice(0, dias);
   const potes = Array.from({ length: pessoas }, () => planos).flat().flatMap((p) => p.refeicoes.filter((r) => quais.includes(r.nome)).map((r) => ({ nome: r.nome, itens: r.itens.filter((i) => !ehSuplemento(i)) })));
   const total = somarItens(potes.flatMap((p) => p.itens));
   // Potes iguais juntos: "8 potes: Arroz 280g..." (no rodízio pode haver mais de um tipo).
