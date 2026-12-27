@@ -91,10 +91,13 @@ function visao(itens, dividendos, agoraIso, vivo) {
   const calendario = [...venc, ...prov].sort((a, b) => a.data.localeCompare(b.data));
   const mes = hoje.slice(0, 7); const ano = hoje.slice(0, 4);
   const recebidoAno = (dividendos || []).filter((d) => d.recebido && String(d.data).startsWith(ano)).reduce((s, d) => s + Math.round(d.valor * 100), 0) / 100;
+  // #4654: proventos que a rotina gravou sozinha (estimativa), últimos 45 dias, mais recentes primeiro.
+  const automaticos = (dividendos || []).filter((d) => d.origem === 'automatico').sort((a, b) => String(b.data).localeCompare(String(a.data))).slice(0, 20)
+    .map((d) => ({ ativo: d.ativo, data: d.data, valor: d.valor, por_cota: d.por_cota, quantidade: d.quantidade, recebido: !!d.recebido }));
   const lacunas = [];
   if (!lista.length) lacunas.push('Cadastre sua carteira para ver rentabilidade e concentração.');
   if (lista.some((x) => !x.cotacao)) lacunas.push('Alguns ativos estão sem cotação com fonte e data; não calculei a rentabilidade deles.');
-  return { itens: lista, concentracao: conc, calendario, proventos_recebidos_ano: recebidoAno, mes, lacunas, em_pregao: emPre, atualizado_em: atualizadoEm, aviso: AVISO };
+  return { itens: lista, concentracao: conc, calendario, proventos_recebidos_ano: recebidoAno, proventos_automaticos: automaticos, mes, lacunas, em_pregao: emPre, atualizado_em: atualizadoEm, aviso: AVISO };
 }
 
 async function agirInvestimentos(acao, body, c) {

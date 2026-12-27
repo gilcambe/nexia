@@ -130,11 +130,13 @@ async function rotina(c, body) {
     const st = await plg.agirPluggy('pluggy_status', {}, c);
     if (st && st[1] && st[1].conectado) {
       const r = await plg.agirPluggy('pluggy_sincronizar', {}, c);
-      res.bancos = r && r[0] === 200 ? { ok: true, novos: r[1].novos || 0 } : { ok: false, erro: (r && r[1] && r[1].error) || 'não sincronizou' };
+      res.bancos = r && r[0] === 200 ? { ok: true, novos: r[1].novos || 0, conciliados: r[1].conciliados || 0 } : { ok: false, erro: (r && r[1] && r[1].error) || 'não sincronizou' };
     }
   } catch { res.bancos = { ok: false, erro: 'banco não respondeu' }; }
   // 3) investimentos e patrimônio pela cotação/CDI (grava a foto do dia no histórico)
   try { const p = await require('./futuro').agirFuturo('patrimonio_resumo', {}, c); res.investimentos = p && p[1] && p[1].atualizacao; } catch { res.investimentos = null; }
+  // 3b) #4654: proventos da carteira entram sozinhos em 'dividendos' (estimativa)
+  try { res.proventos = await require('./proventos-auto').rodarProventos(c); } catch { res.proventos = null; }
   res.notificacoes_hoje = Number(cfg.notif_dia === hoje ? cfg.notif_qtd : 0) || 0;
   await cfgRef.set({ ...cfg, ultimo_dia: hoje, ultimo_resumo: res, criados });
   return [200, res];
@@ -173,6 +175,10 @@ async function agirAutomatico(acao, body, c) {
     const col = c.base.collection('lancamentos');
     const ja = await col.doc(id).get().catch(() => null);
     if (ja && ja.exists) return [200, { ok: true, repetido: true }];
+    // #4651: o banco (Meu Pluggy / extrato) já trouxe este movimento? Então a notificação não entra de novo.
+    const corte = new Date(Date.parse(hoje + 'T00:00:00Z') - 4 * 86400000).toISOString().slice(0, 10);
+    const recentes = (await c.listar(col).catch(() => [])).filter((x) => String(x.data || '') >= corte);
+    if (require('./conciliar').bancoJaTem(l, recentes)) return [200, { ok: true, repetido: true, conciliado: true }];
     await col.doc(id).set({ ...l, moeda: 'BRL', perfil: 'pf', documento: 'notificacao', origem: 'notificacao', conferir: true, criado_em: c.agoraIso });
     const capRef = c.base.collection('config').doc('captura');
     const s = await capRef.get().catch(() => null);
