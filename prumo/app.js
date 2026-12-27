@@ -570,7 +570,7 @@
 
   async function iniciar() {
     const demo = lerDemo();
-    if (!demo && new URLSearchParams(location.search).has('demonstracao')) return telaDemo();
+    if (!demo && /[?&]demonstracao\b/.test(location.search)) return telaDemo();
     let cfg;
     if (!demo) try {
       const r = await fetch('/api/firebase-config');
