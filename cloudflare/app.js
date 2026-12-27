@@ -213,11 +213,20 @@ const HOME_POR_HOST = {
 
 const extOf = p => { const m = /\.[^./]+$/.exec(p); return m ? m[0].toLowerCase() : ''; };
 
+// 27/12/2026: nos endereços *.kernex.com.br, sempre https, sem vazar o endereço completo e sem abrir dentro de site de estranhos.
+function protegerHost(headers, host) {
+  if (!HOME_POR_HOST[host]) return;
+  headers.set('Strict-Transport-Security', 'max-age=31536000');
+  headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  headers.set('Content-Security-Policy', "frame-ancestors 'self' https://kernex.com.br https://*.kernex.com.br; base-uri 'self'; object-src 'none'");
+}
+
 async function fromAssets(assets, url, path, method) {
   const r = await assets.fetch(new Request(new URL(path, url.origin), { method: method === 'HEAD' ? 'HEAD' : 'GET' }));
   if (r.status !== 200) return null;
   const headers = new Headers(r.headers);
   headers.set('X-Content-Type-Options', 'nosniff');
+  protegerHost(headers, url.hostname);
   const cacheable = ['.css', '.woff2', '.svg', '.png', '.jpg', '.ico', '.woff', '.ttf', '.webp', '.js'].includes(extOf(path));
   headers.set('Cache-Control', cacheable && /\/assets\//.test(path) ? 'public, max-age=31536000, immutable' : 'no-cache');
   return new Response(r.body, { status: 200, headers });
