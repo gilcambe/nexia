@@ -102,6 +102,9 @@ export default function Avisos() {
           <Chave on={prefs.aulas !== false} onChange={(v) => mudar({ ...prefs, aulas: v })} rotulo="Aulas marcadas" detalhe="1 hora antes, para o coach e o aluno" />
         </div>
         <div className="border-t border-background-200">
+          <Chave on={prefs.visita !== false} onChange={(v) => mudar({ ...prefs, visita: v })} rotulo="Visita do dia" detalhe="19:30, só se ainda não abriu o app hoje" />
+        </div>
+        <div className="border-t border-background-200">
           <Chave on={!!prefs.auto} onChange={(v) => mudar({ ...prefs, auto: v })} rotulo="Ajustar horários sozinho" detalhe="Usa a hora em que você costuma treinar e comer" />
           <button type="button" disabled={ocupado || !user} onClick={() => void usarMeusHorarios()} className="mb-1.5 text-xs font-semibold text-primary-700 disabled:opacity-50"><i className="ri-magic-line mr-1"></i>Usar meus horários agora</button>
         </div>

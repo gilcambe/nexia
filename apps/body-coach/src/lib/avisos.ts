@@ -11,6 +11,7 @@ export interface PrefsAvisos {
   mensalidade: boolean;
   refeicao?: { ativo: boolean; horas: string[]; nomes?: Record<string, string>; antes?: number };
   aulas?: boolean; // aula marcada: 1 hora antes
+  visita?: boolean; // lembrar de abrir o app no dia em que ainda não abriu
   auto?: boolean; // ajustar os horários sozinho pelo uso
 }
 

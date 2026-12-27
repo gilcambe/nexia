@@ -131,6 +131,7 @@ function prefsLimpas(p) {
     refeicao: refeicaoLimpa(x.refeicao),
     aulas: x.aulas !== false, // aula marcada: 1 hora antes, para o coach e para o aluno
     auto: x.auto === true,
+    visita: x.visita !== false, // lembrar de abrir o app no dia em que ainda não abriu
   };
 }
 
@@ -155,6 +156,7 @@ async function avisar(db, uid, conteudo, tipo = 'mensagens') {
   if (tipo === 'mensagens' && !prefs.mensagens) return 0;
   if (tipo === 'mensalidade' && !prefs.mensalidade) return 0;
   if (tipo === 'aulas' && !prefs.aulas) return 0;
+  if (tipo === 'visita' && !prefs.visita) return 0;
   const status = await Promise.all(d.subs.map((s) => enviarUm(db, s, conteudo).catch(() => 0)));
   const vivas = d.subs.filter((_, i) => status[i] !== 404 && status[i] !== 410);
   if (vivas.length !== d.subs.length) await ref.set({ subs: vivas }, { merge: true });
