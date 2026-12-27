@@ -39,3 +39,13 @@ test('PV3: carteira sem ticker de bolsa não chama a internet', async () => {
   const r = await p.rodarProventos({ agoraIso: '2026-12-20T00:00:00Z', listarCarteira: async () => [{ ticker: 'CDB' }] }, async () => { chamou = true; });
   assert.equal(r.novos, 0); assert.equal(chamou, false);
 });
+
+test('PV-total: o estimado nunca entra em "recebido no ano"', () => {
+  const { visao } = require('../../netlify/functions/prumo-lib/investimentos.js');
+  const v = visao([], [
+    { id: 'a', ativo: 'AAAA11', data: '2026-03-10', valor: 10.1, recebido: true },
+    { id: 'b', ativo: 'BBBB11', data: '2026-03-11', valor: 5.25, recebido: true, origem: 'automatico', estimativa: true },
+  ], '2026-12-27T12:00:00Z');
+  assert.equal(v.proventos_recebidos_ano, 10.1);
+  assert.equal(v.proventos_estimados_ano, 5.25);
+});

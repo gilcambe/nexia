@@ -41,7 +41,7 @@
 
       el.innerHTML = `
         <div class="card"><div class="fraco">Total investido (carteira)</div><div class="grande">${c.total === null ? '—' : brl(c.total)}</div>
-          <div class="fraco">${c.total === null ? esc(c.lacuna) : `${c.diversificacao} tipo(s) de investimento · proventos recebidos no ano ${brl(v.proventos_recebidos_ano)}`}</div></div>
+          <div class="fraco">${c.total === null ? esc(c.lacuna) : `${c.diversificacao} tipo(s) de investimento · proventos recebidos no ano ${brl(v.proventos_recebidos_ano)}${v.proventos_estimados_ano ? ` (mais ${brl(v.proventos_estimados_ano)} estimados)` : ''}`}</div></div>
         ${v.lacunas.map((l) => `<div class="card"><div class="fraco">ℹ️ ${esc(l)}</div></div>`).join('')}
         ${c.alertas.length ? `<div class="card"><div class="n">⚠️ Concentração</div>${c.alertas.map((a) => `<div class="fraco">• ${esc(a)}</div>`).join('')}</div>` : ''}
         ${paradoHtml}
