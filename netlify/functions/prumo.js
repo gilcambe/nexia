@@ -515,7 +515,7 @@ async function agir(uid, body, quem = {}) {
   const acao = String((body && body.acao) || '');
   if (ACAO_GRAVA.test(acao) && acao !== 'meus_dados_apagar' && Array.isArray(r) && r[0] < 500) {
     try {
-      const db = deps.db(); const em = deps.agora().toISOString();
+      const db = quem.db || deps.db(); const em = deps.agora().toISOString();
       const alvo = body && (body.id || body.nota_id || body.competencia || body.mes) ? String(body.id || body.nota_id || body.competencia || body.mes).slice(0, 60) : null;
       if (db) await db.collection('prumo_users').doc(uid).collection('auditoria').doc(em.replace(/D/g, '').slice(0, 17) + Math.random().toString(36).slice(2, 6)).set({ acao: acao.slice(0, 60), em, status: r[0], alvo, origem: quem && quem.origem ? String(quem.origem).slice(0, 20) : 'app' });
     } catch { /* auditoria nunca derruba a ação */ }
@@ -523,7 +523,7 @@ async function agir(uid, body, quem = {}) {
   return r;
 }
 async function agirSemAuditoria(uid, body, quem = {}) {
-  const db = deps.db();
+  const db = quem.db || deps.db();
   if (!db) return [503, { error: 'Banco fora do ar agora. Tente de novo em alguns minutos.' }];
   const base = db.collection('prumo_users').doc(uid);
   const agoraIso = deps.agora().toISOString();
@@ -540,7 +540,7 @@ async function agirSemAuditoria(uid, body, quem = {}) {
   // 17/11 (lento no celular do dono): numa ação que só LÊ, a mesma coleção é lida uma vez só por chamada (o resumo do
   // Início e o fluxo liam as mesmas 9 coleções de novo; o Worker só abre 6 conexões por vez).
   const listarReq = LEITURA_MEMO.test(String(body.acao || '')) ? memoListar() : listar;
-  const ctx = { uid, master: !!quem.master, base, listar: listarReq, listarCarteira: async () => semDuplicados(await listarReq(base.collection('carteira'))), salvar, apagar, deps, agoraIso, lerImagens, extrairJson, resumoMes, progressoObjetivos, resumoHistorico };
+  const ctx = { uid, master: !!quem.master, base, listar: listarReq, listarCarteira: async () => semDuplicados(await listarReq(base.collection('carteira'))), salvar, apagar, deps: quem.db ? { ...deps, db: () => quem.db } : deps, agoraIso, lerImagens, extrairJson, resumoMes, progressoObjetivos, resumoHistorico };
   switch (body.acao) {
     case 'carteira_listar': return [200, { itens: (await listarCarteira(base)).sort((a, b) => String(a.nome).localeCompare(String(b.nome), 'pt-BR')) }];
     case 'carteira_salvar': {
@@ -650,6 +650,17 @@ exports.handler = async (event) => {
     try { const j = JSON.parse(texto); if (j && typeof j === 'object') texto = [j.titulo, j.texto, j.title, j.text].filter(Boolean).join(' '); } catch { /* texto puro */ }
     try { const [st, corpo] = await agir(uid, { acao: 'captura_notificacao', texto: texto.slice(0, 600) }); return responder(event, st, corpo); }
     catch (e) { console.error('[prumo] captura', e && e.code); return responder(event, 500, { error: 'Algo deu errado.' }); }
+  }
+  // Demonstração interna (27/12): dados fictícios só na memória; nunca chega ao banco real.
+  const demo = require('./prumo-lib/demonstracao'), quemDemo = demo.pedido(event);
+  if (quemDemo !== null) {
+    const h = event.headers || {};
+    if (!dentroDoLimite('demo:' + String(h['cf-connecting-ip'] || h['x-forwarded-for'] || ''))) return responder(event, 429, { error: 'Muitos pedidos seguidos. Aguarde um instante.' });
+    if (!quemDemo) return responder(event, 401, { error: 'Usuário ou senha incorretos.' });
+    let b; try { b = JSON.parse(event.body || '{}') || {}; } catch { return responder(event, 400, { error: 'Pedido inválido.' }); }
+    if (demo.DESLIGADO.test(String(b.acao || ''))) return responder(event, 403, { error: 'Isto fica desligado na demonstração.' });
+    try { const [st, corpo] = await agir(quemDemo, b, { db: await demo.banco(agir, deps.agora()) }); return responder(event, st, corpo); }
+    catch (e) { console.error('[prumo] demonstração', b.acao, e && e.message); return responder(event, 500, { error: 'Algo deu errado. Tente de novo.' }); }
   }
   const auth = await verifyBearerToken(event);
   if (!auth || !auth.ok) return responder(event, 401, { error: 'Entre com sua conta.' });
