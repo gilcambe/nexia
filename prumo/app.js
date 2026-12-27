@@ -546,9 +546,33 @@
     return `Não consegui entrar com o Google. Tente de novo. (${c})`;
   }
 
+  // Demonstração interna da KERNEX (/prumo/?demonstracao): usuário e senha próprios, dados fictícios.
+  const CHAVE_DEMO = 'kf-demonstracao';
+  const lerDemo = () => { try { return sessionStorage.getItem(CHAVE_DEMO); } catch { return null; } };
+  const loginDemo = (chave) => ({ getRedirectResult: async () => null, signOut: () => { try { sessionStorage.removeItem(CHAVE_DEMO); } catch { /* segue */ } location.href = '/prumo/'; },
+    onAuthStateChanged: (f) => f({ uid: 'demonstracao', displayName: 'Demonstração', email: '', getIdToken: async () => 'demo.' + chave }) });
+  function telaDemo() {
+    const f = document.createElement('form'); f.id = 'form-demo';
+    f.innerHTML = '<p><b>Demonstração</b></p><p><input id="demo-usuario" aria-label="Usuário" placeholder="Usuário" autocomplete="username" autocapitalize="none" required></p><p><input id="demo-senha" type="password" aria-label="Senha" placeholder="Senha" autocomplete="current-password" required></p><button class="btn" type="submit">Entrar na demonstração</button>';
+    f.querySelectorAll('input').forEach((i) => { i.style.cssText = 'width:100%;max-width:320px;min-height:48px;border-radius:12px;border:1px solid var(--borda);background:var(--cartao,#0B1530);color:var(--texto);padding:0 14px;font-size:16px;box-sizing:border-box'; });
+    f.onsubmit = async (e) => {
+      e.preventDefault(); mostrarErro('');
+      const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode($('demo-senha').value.trim())));
+      const chave = btoa(String.fromCharCode(...d)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      const r = $('demo-usuario').value.trim().toLowerCase() !== 'kernex' ? null : await fetch('/api/prumo', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer demo.' + chave }, body: JSON.stringify({ acao: 'conta_listar' }) }).catch(() => ({}));
+      if (!r || r.status === 401) return mostrarErro('Usuário ou senha incorretos.');
+      if (!r.ok) return mostrarErro('Não consegui abrir agora. Tente de novo.');
+      try { sessionStorage.setItem(CHAVE_DEMO, chave); } catch { /* segue */ }
+      location.href = '/prumo/';
+    };
+    $('entrar').replaceWith(f); mostrar(false);
+  }
+
   async function iniciar() {
+    const demo = lerDemo();
+    if (!demo && /[?&]demonstracao\b/.test(location.search)) return telaDemo();
     let cfg;
-    try {
+    if (!demo) try {
       const r = await fetch('/api/firebase-config');
       cfg = await r.json();
       if (!r.ok || !cfg.apiKey) throw new Error('sem config');
@@ -557,8 +581,8 @@
       mostrarErro('Não consegui conectar agora. Feche e abra o app de novo.');
       return;
     }
-    if (!firebase.apps.length) firebase.initializeApp(cfg);
-    const auth = firebase.auth();
+    if (!demo && !firebase.apps.length) firebase.initializeApp(cfg);
+    const auth = demo ? loginDemo(demo) : firebase.auth();
     $('entrar').onclick = async () => {
       mostrarErro('');
       try { await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()); }
