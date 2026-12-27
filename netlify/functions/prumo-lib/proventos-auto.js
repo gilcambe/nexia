@@ -63,12 +63,22 @@ async function rodarProventos(c, buscar) {
   try { const s = await vistosRef.get(); vistos = (s && s.exists && s.data().ids) || []; } catch { /* sem registro ainda */ }
   const jaTem = new Set([...gravados.map((d) => d.id), ...vistos]);
   const hoje = require('./previsto').hojeDe(c.agoraIso);
-  // Os automáticos "a receber" passam a recebido (estimativa) quando passa o prazo normal de pagamento.
-  for (const d of gravados) if (d.origem === 'automatico' && !d.recebido && diasEntre(d.data, hoje) >= DIAS_PAGAR) { const { id, ...resto } = d; await col.doc(id).set({ ...resto, recebido: true }); }
+  // Os automáticos ainda "a receber": cancelado na fonte sai; valor por cota corrigido na fonte é corrigido aqui; e passa a
+  // recebido (estimativa) quando passa o prazo normal de pagamento. Fonte fora do ar ou vazia não apaga nada.
+  let cancelados = 0;
+  for (const d of gravados) {
+    if (d.origem !== 'automatico' || d.recebido) continue;
+    const { id, ...resto } = d; const lista = (provs[d.ativo] && provs[d.ativo].lista) || [];
+    const ev = lista.find((x) => x.data === d.data);
+    if (lista.length && !ev) { await col.doc(id).delete(); vistos = vistos.filter((x) => x !== id); jaTem.delete(id); cancelados++; continue; }
+    const certo = ev && ev.valor > 0 && ev.valor !== d.por_cota ? { por_cota: ev.valor, valor: r2(ev.valor * d.quantidade) } : {};
+    const recebido = diasEntre(d.data, hoje) >= DIAS_PAGAR;
+    if (recebido || certo.valor) await col.doc(id).set({ ...resto, ...certo, recebido });
+  }
   const novos = proventosNovos(itens, provs, hoje, jaTem).filter((n) => !lancadoAMao(n, gravados));
   for (const { id, ...d } of novos) await col.doc(id).set({ ...d, criado_em: c.agoraIso });
-  if (novos.length) await vistosRef.set({ ids: [...vistos, ...novos.map((n) => n.id)].slice(-300) });
-  return { novos: novos.length, ativos: tks.length, sem_dado: tks.filter((t) => !provs[t]).length };
+  if (novos.length || cancelados) await vistosRef.set({ ids: [...vistos, ...novos.map((n) => n.id)].slice(-300) });
+  return { novos: novos.length, cancelados, ativos: tks.length, sem_dado: tks.filter((t) => !provs[t]).length };
 }
 
 module.exports = { proventosNovos, rodarProventos, idDe, JANELA_DIAS, DIAS_PAGAR };

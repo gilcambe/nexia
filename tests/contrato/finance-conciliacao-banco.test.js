@@ -70,3 +70,17 @@ test('provento que a pessoa já lançou à mão, ou apagou, não entra de novo s
   const { b, roda: denovo } = novo([]); await denovo(); b.d.delete('dividendos/auto-ABCD11-2026-12-01');
   assert.deepEqual(await denovo(), [], 'apagado pela pessoa não volta');
 });
+
+test('provento: cancelado sai, corrigido muda, fonte vazia não apaga, centavos certos e ativo vendido não entra', async () => {
+  const b = banco(); let carteira = [{ ticker: 'ABCD11', quantidade: 33 }, { ticker: 'ABCD11', quantidade: 0.5 }];
+  const c = { agoraIso: '2026-12-05T12:00:00Z', base: b, listarCarteira: async () => carteira, listar: async (col) => (await col.get()).docs.map((x) => ({ ...x.data(), id: x.id })) };
+  const roda = (lista) => pv.rodarProventos(c, async () => ({ lista })); const k = 'dividendos/auto-ABCD11-2026-12-01'; const velho = { data: '2026-06-01', valor: 1 };
+  await roda([velho, { data: '2026-12-01', valor: 0.123 }]);
+  assert.equal(b.d.get(k).valor, 4.12, '33,5 cotas x 0,123 = 4,1205');
+  await roda([]); assert.ok(b.d.has(k), 'fonte vazia não apaga');
+  await roda([velho, { data: '2026-12-01', valor: 0.2 }]); assert.equal(b.d.get(k).valor, 6.7); assert.equal(b.d.get(k).recebido, false);
+  assert.equal((await roda([velho])).cancelados, 1); assert.equal(b.d.has(k), false, 'cancelado saiu');
+  await roda([velho, { data: '2026-12-01', valor: 0.2 }]); assert.ok(b.d.has(k), 'voltou na fonte, volta aqui');
+  b.d.delete(k); b.d.delete('config/proventos_auto'); carteira = [{ ticker: 'ABCD11', quantidade: 0 }];
+  await roda([{ data: '2026-12-01', valor: 0.2 }]); assert.equal(b.d.has(k), false, 'vendido: não entra');
+});
