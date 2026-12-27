@@ -1,5 +1,6 @@
 // Lista de compras da semana a partir do cardápio automático (7 dias) ou do plano do nutricionista.
 import { montarCardapio, POR_ID, type Metas } from '../dietPlan';
+import type { PlanoAlimentar } from '../planoAlimentar';
 
 export interface ItemCompra { id: string; nome: string; total: string; grupo: string }
 
@@ -18,6 +19,13 @@ function formatar(qtd: number, un: 'g' | 'ml' | 'un'): string {
   if (un === 'un') return `${Math.ceil(qtd)} ${Math.ceil(qtd) === 1 ? 'unidade' : 'unidades'}`;
   if (qtd >= 1000) return `${(Math.ceil(qtd / 100) / 10).toLocaleString('pt-BR')} ${un === 'g' ? 'kg' : 'L'}`;
   return `${Math.ceil(qtd / 50) * 50} ${un}`;
+}
+
+/** Cardápio automático dos próximos 7 dias no formato da dieta importada (para as marmitas). */
+export function planosSugeridos(ob: Record<string, unknown>, metas: Metas, evitar: string[] = [], hoje = new Date().getDay()): Pick<PlanoAlimentar, 'refeicoes'>[] {
+  return Array.from({ length: 7 }, (_, k) => ({
+    refeicoes: montarCardapio(ob, metas, (hoje + k) % 7, evitar).map((r) => ({ horario: r.horario ?? null, nome: r.nome, itens: r.itens.map((i) => ({ nome: i.nome, qtd: i.porcao })), trocas: [], obs: [], macros: null })),
+  }));
 }
 
 export function listaDaSemana(ob: Record<string, unknown>, metas: Metas, evitar: string[] = [], dias = 7): ItemCompra[] {

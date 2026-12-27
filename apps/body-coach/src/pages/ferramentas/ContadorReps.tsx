@@ -3,7 +3,7 @@ import Card from '@/components/base/Card';
 import { useAuth } from '@/components/feature/AuthContext';
 import { setUserDoc } from '@/lib/userData';
 import { useWakeLock } from '@/lib/useWakeLock';
-import { EXERCICIOS_CAMERA, anguloDoExercicio, estadoInicial, passo, type EstadoReps, type ExercicioCamera, type P } from '@/lib/ferramentas/contadorReps';
+import { EXERCICIOS_CAMERA, Regua, anguloDoExercicio, estadoInicial, passo, type EstadoReps, type ExercicioCamera, type P } from '@/lib/ferramentas/contadorReps';
 import { detectorVideo } from '@/lib/ferramentas/poseVideo';
 import { Falador, checarForma, mediaNotas, notaDaRep, rotuloNota } from '@/lib/ferramentas/formaExercicio';
 import { Link } from 'react-router-dom';
@@ -35,6 +35,7 @@ export default function ContadorReps() {
   const est = useRef(estado);
   // Personal pela câmera: falhas da repetição atual, notas de cada repetição e a correção na tela.
   const falador = useRef(new Falador());
+  const regua = useRef(new Regua());
   const falhasRep = useRef(new Set<string>());
   const [notas, setNotas] = useState<number[]>([]);
   const ritmo = useRef({ ini: 0, tempos: [] as number[], avisou: false }); // hora de parar: repetições ficando lentas
@@ -55,7 +56,7 @@ export default function ContadorReps() {
   const iniciar = async () => {
     setErro(''); setSalvo(false);
     est.current = estadoInicial(); setEstado(est.current);
-    falador.current = new Falador(); falhasRep.current = new Set(); setNotas([]); ritmo.current = { ini: 0, tempos: [], avisou: false }; setCorrecao(''); setFalhasSerie({});
+    falador.current = new Falador(); regua.current = new Regua(); falhasRep.current = new Set(); setNotas([]); ritmo.current = { ini: 0, tempos: [], avisou: false }; setCorrecao(''); setFalhasSerie({});
     if (!navigator.mediaDevices?.getUserMedia) { setErro('Este navegador não libera a câmera.'); return; }
     setStatus('carregando');
     try {
@@ -79,11 +80,12 @@ export default function ContadorReps() {
           const pts: P[] | undefined = r.landmarks?.[0];
           desenhar(pts);
           if (pts) {
-            const a = anguloDoExercicio(ex, pts);
+            const a = anguloDoExercicio(ex, pts, r.worldLandmarks?.[0]);
             setAng(a);
             if (a != null) {
-              const novo = passo(est.current, a, ex);
-              const embaixo = novo.fase === 'baixo' || a < (ex.parcial + ex.flexionado) / 2;
+              const medida = regua.current.ajustar(ex, a, t);
+              const novo = passo(est.current, a, medida);
+              const embaixo = novo.fase === 'baixo' || a < (medida.parcial + medida.flexionado) / 2;
               const dita = falador.current.quadro(est.current.fase === 'cima' ? [] : checarForma(ex.id, pts, embaixo), t);
               for (const id of falador.current.confirmadas()) falhasRep.current.add(id);
               if (est.current.fase === 'cima' && novo.fase !== 'cima') ritmo.current.ini = t;

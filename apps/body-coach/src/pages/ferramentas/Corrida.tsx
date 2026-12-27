@@ -63,7 +63,7 @@ export default function Corrida() {
     setErro('');
     if (!('geolocation' in navigator)) { setErro('Este aparelho não tem GPS disponível no navegador.'); return; }
     watch.current = navigator.geolocation.watchPosition(
-      (p) => setPontos((l) => [...l, { lat: p.coords.latitude, lon: p.coords.longitude, t: p.timestamp, acc: p.coords.accuracy }]),
+      (p) => { setErro(''); setPontos((l) => [...l, { lat: p.coords.latitude, lon: p.coords.longitude, t: p.timestamp, acc: p.coords.accuracy }]); }, // o sinal voltou: some o aviso de GPS fraco
       (e) => setErro(e.code === 1 ? 'Permita o acesso à localização para medir o percurso.' : 'Sinal de GPS fraco. Vá para um lugar aberto.'),
       { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 },
     );
