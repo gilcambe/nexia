@@ -79,6 +79,15 @@
       return false;
     }
   }
+
+  /** Lida com o erro de senha especificamente para o fluxo de e-mail */
+  function tratarErroSenha(e) {
+    const msg = String(e && e.name) + String(e && e.message);
+    if (/password|encrypt|PDFPasswordException/i.test(msg)) {
+      throw new Error('PDF_PROTEGIDO');
+    }
+    throw e;
+  }
   async function paraImagens(arquivos, reduzir, max = MAX) {
     // 18/11: todo PDF vai INTEIRO ao servidor (que lê PDF); foto/print é reduzida no celular.
     const lista = [...arquivos].slice(0, max);
