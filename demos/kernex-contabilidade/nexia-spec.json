@@ -1,0 +1,198 @@
+{
+  "spec": {
+    "kind": "system",
+    "name": "KERNEX Contabilidade Portal",
+    "tagline": "Visão exclusiva da empresa-cliente",
+    "photo_theme": "",
+    "description": "Visão exclusiva da empresa-cliente",
+    "folder": "demos/kernex-contabilidade",
+    "fonts": {
+      "heading": "Plus Jakarta Sans",
+      "body": "Inter"
+    },
+    "palette": {
+      "primary": "#2563eb",
+      "accent": "#38bdf8",
+      "bg": "#fbfaf7",
+      "surface": "#ffffff",
+      "text": "#1d2426",
+      "muted": "#5d6b6e",
+      "dark": "#0f172a"
+    },
+    "style": "modern",
+    "contact": {
+      "whatsapp": "",
+      "phone": "",
+      "email": "suporte@kernex.cont.br",
+      "address": "",
+      "city": "",
+      "hours": "",
+      "instagram": "",
+      "facebook": "",
+      "youtube": "",
+      "tiktok": "",
+      "linkedin": ""
+    },
+    "logo": "",
+    "logo_scrolled": "",
+    "favicon": "",
+    "brand_text": false,
+    "selo": {
+      "label": "Feito com Kernex",
+      "url": "https://kernex.com.br/?utm_source=kernex-contabilidade&utm_medium=selo&utm_campaign=clientes"
+    },
+    "leads_origem": "",
+    "entities": [
+      {
+        "key": "empresas",
+        "label": "Empresas",
+        "singular": "Empresa",
+        "fields": [
+          {
+            "key": "nome",
+            "label": "Razão Social",
+            "type": "text",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "cnpj",
+            "label": "CNPJ",
+            "type": "text",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "regime",
+            "label": "Regime Tributário",
+            "type": "select",
+            "options": [
+              "Simples Nacional",
+              "Lucro Presumido",
+              "Lucro Real"
+            ],
+            "required": true
+          },
+          {
+            "key": "status",
+            "label": "Situação",
+            "type": "select",
+            "options": [
+              "Ativa",
+              "Pendente Documentação",
+              "Bloqueada"
+            ],
+            "required": true
+          }
+        ],
+        "sample": [
+          {
+            "nome": "TechFlow Sistemas LTDA",
+            "cnpj": "12.345.678/0001-90",
+            "regime": "Simples Nacional",
+            "status": "Ativa"
+          },
+          {
+            "nome": "Comercial Brilho do Vale",
+            "cnpj": "98.765.432/0001-10",
+            "regime": "Lucro Presumido",
+            "status": "Ativa"
+          },
+          {
+            "nome": "Café & Arte Embalagens",
+            "cnpj": "11.222.333/0001-44",
+            "regime": "Simples Nacional",
+            "status": "Ativa"
+          },
+          {
+            "nome": "Equilibrium Consultoria",
+            "cnpj": "44.555.666/0001-22",
+            "regime": "Lucro Real",
+            "status": "Pendente Documentação"
+          }
+        ]
+      },
+      {
+        "key": "lancamentos",
+        "label": "Lançamentos",
+        "singular": "Lançamento",
+        "fields": [
+          {
+            "key": "descricao",
+            "label": "Descrição",
+            "type": "text",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "data",
+            "label": "Data",
+            "type": "date",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "tipo",
+            "label": "Tipo",
+            "type": "select",
+            "options": [
+              "Receita",
+              "Despesa"
+            ],
+            "required": true
+          },
+          {
+            "key": "valor",
+            "label": "Valor",
+            "type": "money",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "historico",
+            "label": "Histórico Documento",
+            "type": "textarea",
+            "options": [],
+            "required": false
+          }
+        ],
+        "sample": [
+          {
+            "descricao": "Venda Nota Fiscal 1042",
+            "data": "2026-06-12",
+            "tipo": "Receita",
+            "valor": "15400.00",
+            "historico": ""
+          },
+          {
+            "descricao": "Compra Matéria Prima",
+            "data": "2026-06-15",
+            "tipo": "Despesa",
+            "valor": "3200.00",
+            "historico": ""
+          },
+          {
+            "descricao": "Taxa Bancária Juros",
+            "data": "2026-06-20",
+            "tipo": "Despesa",
+            "valor": "125.50",
+            "historico": ""
+          },
+          {
+            "descricao": "Pagamento Fornecedor Log",
+            "data": "2026-06-25",
+            "tipo": "Despesa",
+            "valor": "850.00",
+            "historico": ""
+          }
+        ]
+      }
+    ],
+    "modules": [
+      "Portal do Cliente",
+      "Lançamentos",
+      "Relatórios"
+    ]
+  },
+  "media": {}
+}
