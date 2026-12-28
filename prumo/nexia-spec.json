@@ -1,28 +1,28 @@
 {
   "spec": {
     "kind": "system",
-    "name": "Painel Financeiro Prumo",
-    "tagline": "Controle avançado de finanças pessoais e empresariais",
-    "photo_theme": "financial data",
-    "description": "Controle avançado de finanças pessoais e empresariais",
+    "name": "Prumo Painel Executivo",
+    "tagline": "Análise financeira inteligente em tempo real",
+    "photo_theme": "",
+    "description": "Análise financeira inteligente em tempo real",
     "folder": "prumo",
     "fonts": {
-      "heading": "Playfair Display",
+      "heading": "Space Grotesk",
       "body": "Inter"
     },
     "palette": {
-      "primary": "#2d3748",
-      "accent": "#38b2ac",
-      "bg": "#fbfaf7",
+      "primary": "#0f172a",
+      "accent": "#10b981",
+      "bg": "#f8fafc",
       "surface": "#ffffff",
       "text": "#1d2426",
       "muted": "#5d6b6e",
-      "dark": "#1a202c"
+      "dark": "#020617"
     },
     "style": "modern",
     "contact": {
       "whatsapp": "",
-      "phone": "(11) 98765-4321",
+      "phone": "",
       "email": "suporte@prumo.com.br",
       "address": "",
       "city": "",
@@ -50,7 +50,7 @@
         "fields": [
           {
             "key": "data",
-            "label": "Data",
+            "label": "Data (ISO)",
             "type": "date",
             "options": [],
             "required": true
@@ -75,81 +75,64 @@
           {
             "key": "categoria",
             "label": "Categoria",
-            "type": "select",
-            "options": [
-              "Alimentação",
-              "Moradia",
-              "Transporte",
-              "Saúde",
-              "Lazer",
-              "Educação",
-              "Outros"
-            ],
+            "type": "text",
+            "options": [],
             "required": true
           },
           {
             "key": "cartao",
             "label": "Cartão",
-            "type": "select",
-            "options": [
-              "Visa",
-              "Mastercard",
-              "Nubank",
-              "Outro"
-            ],
+            "type": "text",
+            "options": [],
             "required": true
           },
           {
             "key": "conta",
             "label": "Conta",
-            "type": "select",
-            "options": [
-              "Corrente",
-              "Poupança",
-              "Investimentos"
-            ],
+            "type": "text",
+            "options": [],
             "required": true
           }
         ],
         "sample": [
           {
-            "data": "2026-01-15",
+            "data": "2023-10-05",
             "tipo": "entrada",
-            "valor": "3500",
-            "categoria": "Salário",
-            "cartao": "N/A",
-            "conta": "Corrente"
-          },
-          {
-            "data": "2026-01-20",
-            "tipo": "saida",
-            "valor": "1200",
-            "categoria": "Aluguel",
-            "cartao": "Visa",
-            "conta": "Corrente"
-          },
-          {
-            "data": "2026-01-22",
-            "tipo": "saida",
-            "valor": "250",
-            "categoria": "Alimentação",
+            "valor": "12000",
+            "categoria": "Vendas",
             "cartao": "Mastercard",
             "conta": "Corrente"
           },
           {
-            "data": "2026-02-05",
-            "tipo": "entrada",
-            "valor": "300",
-            "categoria": "Freelance",
+            "data": "2023-10-12",
+            "tipo": "saida",
+            "valor": "450.50",
+            "categoria": "Marketing",
+            "cartao": "Visa",
+            "conta": "Corrente"
+          },
+          {
+            "data": "2023-10-18",
+            "tipo": "saida",
+            "valor": "1200",
+            "categoria": "Fornecedores",
             "cartao": "N/A",
             "conta": "Corrente"
           },
           {
-            "data": "2026-02-10",
+            "data": "2023-10-25",
+            "tipo": "entrada",
+            "valor": "8500",
+            "categoria": "Vendas",
+            "cartao": "American Express",
+            "conta": "Poupança"
+          },
+          {
+            "data": "2023-10-28",
             "tipo": "saida",
-            "valor": "80",
-            "categoria": "Transporte",
-            "cartao": "Visa",
+            "valor": "320.75",
+            "categoria": "Software",
+            "cartao": "Mastercard",
             "conta": "Corrente"
           }
         ]
@@ -157,9 +140,8 @@
     ],
     "modules": [
       "Dashboard",
-      "Relatórios",
-      "Insights",
-      "Configurações"
+      "Transações",
+      "Relatórios"
     ]
   },
   "media": {}
