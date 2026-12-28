@@ -1,45 +1,59 @@
-
-import { lerExtrato } from './conciliacao.js';
+import * as XLSX from 'xlsx';
 
 /**
- * Ponto único de entrada para ler extratos de diferentes formatos.
- * @param {File | string} arquivo Objeto File ou conteúdo (string para CSV/OFX)
- * @returns {Promise<Array>} Lista de movimentos formatados
+ * Ponto único para importar arquivos de extrato.
+ * Detecta o formato e processa.
+ * PDF, neste momento, é marcado para conferência manual pela IA.
  */
-export async function lerArquivoExtrato(arquivo) {
-  if (typeof arquivo === 'string') {
-    return lerExtrato(arquivo);
+export async function lerArquivoExtrato(file) {
+  const nome = file.name.toLowerCase();
+  
+  // 1. Processar Excel/CSV
+  if (nome.endsWith('.xlsx') || nome.endsWith('.xls') || nome.endsWith('.csv')) {
+    return await lerPlanilha(file);
   }
 
-  const nome = arquivo.name.toLowerCase();
-  
-  if (nome.endsWith('.csv')) {
-    const texto = await arquivo.text();
-    return lerExtrato(texto);
-  }
-  
-  if (nome.endsWith('.xlsx')) {
-    // Nota: Requer 'xlsx' (SheetJS) como dependência.
-    // Como estamos no ambiente node/browser, se não houver a lib, devolve erro.
-    try {
-      const { read, utils } = await import('xlsx');
-      const data = await arquivo.arrayBuffer();
-      const workbook = read(data, { type: 'array' });
-      const sheet = workbook.Sheets[workbook.SheetNames[0]];
-      const json = utils.sheet_to_json(sheet, { header: 1 });
-      
-      // Converte a planilha para CSV simples (assumindo cabeçalho na linha 0)
-      const csv = json.map(row => row.join(',')).join('\n');
-      return lerExtrato(csv);
-    } catch (e) {
-      throw new Error('Formato XLSX não suportado ou erro na leitura.');
-    }
-  }
-
+  // 2. PDF
   if (nome.endsWith('.pdf')) {
-    // PDF escaneado ou texto complexo exige IA, por enquanto marcamos para conferência.
-    return { status: 'precisa de conferência', mensagem: 'PDF de extrato ainda não suportado automaticamente.' };
+    return {
+      sucesso: false,
+      mensagem: 'PDF detectado. Este formato exige extração via IA (a implementar). Precisa de conferência.',
+      erro: 'PDF_PRECISA_IA'
+    };
   }
 
-  throw new Error('Formato de arquivo não suportado.');
+  return {
+    sucesso: false,
+    mensagem: 'Formato de arquivo não suportado.',
+    erro: 'FORMATO_INVALIDO'
+  };
+}
+
+async function lerPlanilha(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const data = new Uint8Array(e.target.result);
+        const workbook = XLSX.read(data, { type: 'array' });
+        const sheetName = workbook.SheetNames[0];
+        const worksheet = workbook.Sheets[sheetName];
+        const json = XLSX.utils.sheet_to_json(worksheet);
+        
+        // Retorna os dados para serem conciliados pelo motor existente
+        resolve({
+          sucesso: true,
+          dados: json
+        });
+      } catch (err) {
+        resolve({
+          sucesso: false,
+          mensagem: 'Erro ao processar planilha.',
+          erro: 'ERRO_XLSX'
+        });
+      }
+    };
+    reader.onerror = () => resolve({ sucesso: false, mensagem: 'Erro de leitura.', erro: 'ERRO_LEITURA' });
+    reader.readAsArrayBuffer(file);
+  });
 }
