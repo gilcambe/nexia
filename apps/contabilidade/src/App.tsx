@@ -3,6 +3,7 @@ import Marca from './components/Marca';
 import Painel from './pages/Painel';
 import Empresas from './pages/Empresas';
 import Lancamentos from './pages/Lancamentos';
+import Conciliacao from './pages/Conciliacao';
 
 function Item({ to, children }: { to: string; children: React.ReactNode }) {
   return (
@@ -28,6 +29,7 @@ function Layout({ children }: { children: React.ReactNode }) {
           {/* Menu enxuto: só Início e Empresas (config fica fora do menu). */}
           <nav className="flex items-center gap-1">
             <Item to="/">Início</Item>
+            <Item to="/conciliacao">Conciliação</Item>
             <Item to="/empresas">Empresas</Item>
           </nav>
         </div>
@@ -46,6 +48,7 @@ export default function App() {
       <Layout>
         <Routes>
           <Route path="/" element={<Painel />} />
+          <Route path="/conciliacao" element={<Conciliacao />} />
           <Route path="/empresas" element={<Empresas />} />
           <Route path="/empresa/:id" element={<Lancamentos />} />
         </Routes>
