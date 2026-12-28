@@ -1,22 +1,21 @@
 import { test, describe, expect } from 'node:test';
-import { lerArquivoExtrato } from '../apps/contabilidade/src/lib/conciliacao.js';
+import { lerArquivoExtrato } from '../../apps/contabilidade/src/lib/importar.js';
 
 describe('Importação de extratos', () => {
-  test('deve retornar erro para formato desconhecido', async () => {
-    const arquivoDesconhecido = { name: 'teste.txt', content: 'texto puro' };
-    const resultado = await lerArquivoExtrato(arquivoDesconhecido);
-    expect(resultado.erro).toBe('Formato não suportado');
+  test('deve ler um CSV simples e retornar os movimentos', () => {
+    const csvContent = 'Data,Descricao,Valor\n2023-10-01,Compra,100.00\n2023-10-02,Venda,-50.00';
+    const result = lerArquivoExtrato({ name: 'teste.csv', type: 'text/csv', content: csvContent });
+    expect(result.length).toBe(2);
+    expect(result[0].valor).toBe(100.00);
   });
 
-  test('deve processar CSV simples simulando a lógica existente', async () => {
-    // Mock de um arquivo CSV que o lerExtrato atual (colado) aceita
-    const csvContent = 'Data,Descricao,Valor\n2023-01-01,Compra,100.00';
-    const arquivoCsv = { name: 'extrato.csv', content: csvContent };
-    
-    // Supondo que lerArquivoExtrato delegará para a lógica existente
-    const resultado = await lerArquivoExtrato(arquivoCsv);
-    expect(resultado.movimentos).toBeDefined();
-    expect(resultado.movimentos.length).toBeGreaterThan(0);
-    expect(resultado.movimentos[0].descricao).toBe('Compra');
+  test('deve retornar erro para formato desconhecido', () => {
+    const result = lerArquivoExtrato({ name: 'teste.xyz', type: 'unknown', content: '???' });
+    expect(result.error).toBe('Formato não suportado');
+  });
+
+  test('deve marcar PDF como precisa de conferência', () => {
+    const result = lerArquivoExtrato({ name: 'extrato.pdf', type: 'application/pdf', content: '...' });
+    expect(result.status).toBe('precisa de conferência');
   });
 });
