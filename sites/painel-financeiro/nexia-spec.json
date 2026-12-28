@@ -1,0 +1,172 @@
+{
+  "spec": {
+    "kind": "system",
+    "name": "Painel Financeiro Prumo",
+    "tagline": "Gestão completa de finanças pessoais e empresariais",
+    "photo_theme": "",
+    "description": "Gestão completa de finanças pessoais e empresariais",
+    "folder": "sites/painel-financeiro",
+    "fonts": {
+      "heading": "Montserrat",
+      "body": "Inter"
+    },
+    "palette": {
+      "primary": "#0066cc",
+      "accent": "#00cc99",
+      "bg": "#fbfaf7",
+      "surface": "#ffffff",
+      "text": "#1d2426",
+      "muted": "#5d6b6e",
+      "dark": "#222222"
+    },
+    "style": "modern",
+    "contact": {
+      "whatsapp": "",
+      "phone": "(11) 98765-4321",
+      "email": "contato@prumo.com.br",
+      "address": "",
+      "city": "",
+      "hours": "",
+      "instagram": "",
+      "facebook": "",
+      "youtube": "",
+      "tiktok": "",
+      "linkedin": ""
+    },
+    "logo": "",
+    "logo_scrolled": "",
+    "favicon": "",
+    "brand_text": false,
+    "selo": {
+      "label": "Feito com Kernex",
+      "url": "https://kernex.com.br/?utm_source=painel-financeiro&utm_medium=selo&utm_campaign=clientes"
+    },
+    "leads_origem": "",
+    "entities": [
+      {
+        "key": "transacoes",
+        "label": "Transações",
+        "singular": "Transação",
+        "fields": [
+          {
+            "key": "data",
+            "label": "Data",
+            "type": "date",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "tipo",
+            "label": "Tipo",
+            "type": "select",
+            "options": [
+              "entrada",
+              "saida"
+            ],
+            "required": true
+          },
+          {
+            "key": "valor",
+            "label": "Valor",
+            "type": "money",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "categoria",
+            "label": "Categoria",
+            "type": "select",
+            "options": [
+              "Salário",
+              "Alimentação",
+              "Saúde",
+              "Transporte",
+              "Lazer",
+              "Investimentos"
+            ],
+            "required": true
+          },
+          {
+            "key": "cartao",
+            "label": "Cartão",
+            "type": "select",
+            "options": [
+              "Nubank",
+              "Itaú",
+              "Bradesco",
+              "Sem Cartão"
+            ],
+            "required": true
+          },
+          {
+            "key": "conta",
+            "label": "Conta",
+            "type": "select",
+            "options": [
+              "Corrente",
+              "Poupança",
+              "Investimento"
+            ],
+            "required": true
+          }
+        ],
+        "sample": [
+          {
+            "data": "2026-01-05",
+            "tipo": "entrada",
+            "valor": "5000",
+            "categoria": "Salário",
+            "cartao": "Sem Cartão",
+            "conta": "Corrente"
+          },
+          {
+            "data": "2026-01-10",
+            "tipo": "saida",
+            "valor": "150",
+            "categoria": "Alimentação",
+            "cartao": "Nubank",
+            "conta": "Corrente"
+          },
+          {
+            "data": "2026-01-12",
+            "tipo": "saida",
+            "valor": "80",
+            "categoria": "Transporte",
+            "cartao": "Itaú",
+            "conta": "Corrente"
+          },
+          {
+            "data": "2026-01-15",
+            "tipo": "saida",
+            "valor": "200",
+            "categoria": "Lazer",
+            "cartao": "Bradesco",
+            "conta": "Corrente"
+          },
+          {
+            "data": "2026-01-20",
+            "tipo": "entrada",
+            "valor": "200",
+            "categoria": "Investimentos",
+            "cartao": "Sem Cartão",
+            "conta": "Investimento"
+          },
+          {
+            "data": "2026-01-22",
+            "tipo": "saida",
+            "valor": "120",
+            "categoria": "Saúde",
+            "cartao": "Nubank",
+            "conta": "Corrente"
+          }
+        ]
+      }
+    ],
+    "modules": [
+      "Painel Financeiro",
+      "Análises",
+      "Relatórios"
+    ]
+  },
+  "media": {}
+}
