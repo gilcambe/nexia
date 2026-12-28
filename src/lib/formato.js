@@ -57,7 +57,20 @@ export default {
   dataCurta,
   hoje,
   dataParaISO,
+  parseData,
 };
+
+export function parseData(valor) {
+  if (!valor) return '';
+  const match = String(valor).match(/(\d{2})[/-](\d{2})[/-](\d{4})/);
+  if (match) {
+    const [_, d, m, y] = match;
+    return `${y}-${m}-${d}`;
+  }
+  const d = new Date(valor);
+  if (isNaN(d.getTime())) return '';
+  return d.toISOString().slice(0, 10);
+}
 
 export function dataParaISO(valor) {
   if (!valor) return '';
