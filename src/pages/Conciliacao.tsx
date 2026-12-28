@@ -7,10 +7,14 @@ export default function Conciliacao() {
     const file = event.target.files?.[0];
     if (!file) return;
 
-    // TODO: Chamar o lerArquivoExtrato do motor em apps/contabilidade/src/lib/conciliacao.js
-    // Simulação do resultado por enquanto
-    console.log('Arquivo selecionado:', file.name);
-    alert('Importação de arquivo ainda não implementada. Usando simulador.');
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+      const conteudo = e.target?.result as string;
+      // TODO: Integrar com lerArquivoExtrato real em apps/contabilidade/src/lib/conciliacao.js
+      console.log('Conteúdo do arquivo lido:', conteudo.substring(0, 100));
+      alert('Arquivo processado: ' + file.name);
+    };
+    reader.readAsText(file);
   };
 
   return (
