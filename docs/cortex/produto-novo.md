@@ -17,9 +17,17 @@ A fundação tem:
 
 **Exemplo pronto, copie a estrutura:** `apps/contabilidade/` (PR que a criou: #4770). Veja o `apps/contabilidade/LEIAME.md`.
 
+## ⚠ CAMINHO e ESM (as duas regras que mais travam — leia antes de escrever qualquer contrato)
+O Cortex escreve **exatamente** no caminho que o contrato listar. Erre o caminho e ele contamina outro app.
+- **Todo arquivo é caminho COMPLETO a partir da raiz do repo, começando em `apps/<nome>/src/...`.** Ex.: `apps/contabilidade/src/pages/Conciliacao.tsx`.
+- **Nunca** escreva `src/...` puro num contrato de produto: a raiz `src/` é o app **Central**, e o Cortex vai jogar o arquivo lá (foi o erro de 12/2026, PR #4770).
+- **Código de produto é ESM**: `export`/`import`. **Nunca** `module.exports`/`require(` — os apps são Vite (`type: module`); CommonJS não roda e quebra o build.
+- Imports entre arquivos do app são **relativos dentro de `apps/<nome>/`** (ex.: `../lib/usar`), nunca `../../../src/...`.
+- Antes de pedir um arquivo "novo", `git grep` o nome: se já existe na fundação (store, formato, hook, conciliação), **reusar**, não recriar.
+
 ## Fase 2 — Módulos (faz o Cortex, um por vez)
 Cada módulo vira uma issue **pequena e contratada**, com rótulo `cortex-fila`:
-- Diz os **arquivos NOVOS exatos** sob `apps/<nome>/` (1 núcleo `.js` + 1 tela `.tsx` + editar o `App.tsx` para rota/menu). Nada fora da lista.
+- Diz os **arquivos NOVOS exatos** com caminho completo `apps/<nome>/src/...` (1 núcleo `.js` + 1 tela `.tsx` + editar o `apps/<nome>/src/App.tsx` para rota/menu). Nada fora da lista.
 - **Núcleo puro `.js` ESM** (sem DOM) para dar teste no node; **tela `.tsx`** usando a API que já existe (não duplicar).
 - **Aceite**: teste novo em `tests/unit` + **tela visível no menu**. Só lógica não conta como entregue.
 - Usa a base já pronta (store, formato, hook de re-render, logo). `git grep` antes de criar, para não duplicar.
@@ -42,7 +50,8 @@ Aceite
 - Tela aparece no menu e funciona.
 
 Regras
-- Só os arquivos listados. Núcleo .js puro (testável) + tela .tsx.
+- Só os arquivos listados, com caminho COMPLETO `apps/<nome>/src/...` (nunca `src/` puro — isso é o app Central).
+- Núcleo .js puro ESM (`export`/`import`, nunca `module.exports`) + tela .tsx.
 - PR para develop, branch nexia/*, npm test sem falha, build do app passa.
 - Tela visível obrigatória. Só dados de teste. Tudo grátis. Logo oficial.
 - O Claude revisa antes do automerge.
