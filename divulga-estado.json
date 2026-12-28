@@ -10,25 +10,6 @@
   ],
   "historico": [
     {
-      "quando": "2026-11-22T17:50:05.270Z",
-      "id": null,
-      "cliente": "body-coach",
-      "resultados": [
-        {
-          "canal": "facebook",
-          "ok": true,
-          "ref": "1380111745183159_122114052789518156"
-        },
-        {
-          "canal": "instagram",
-          "ok": false,
-          "erro": "Instagram publicar: Media ID is not available"
-        }
-      ],
-      "formato": "foto",
-      "serie": "pergunta-enquete"
-    },
-    {
       "quando": "2026-11-23T02:46:38.953Z",
       "id": null,
       "cliente": "body-coach",
@@ -1148,6 +1129,25 @@
       ],
       "formato": "reel",
       "serie": "pergunta-enquete"
+    },
+    {
+      "quando": "2026-12-28T20:49:39.049Z",
+      "id": null,
+      "cliente": "body-coach",
+      "resultados": [
+        {
+          "canal": "facebook",
+          "ok": false,
+          "erro": "Facebook: Error validating access token: The session has been invalidated because the user changed their password or Facebook has changed the session for security reasons."
+        },
+        {
+          "canal": "instagram",
+          "ok": false,
+          "erro": "Instagram mídia: Error validating access token: The session has been invalidated because the user changed their password or Facebook has changed the session for security reasons."
+        }
+      ],
+      "formato": "reel",
+      "serie": "3-erros"
     }
   ],
   "seguidores": [
