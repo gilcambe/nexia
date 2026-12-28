@@ -1,36 +1,43 @@
-import { lerExtrato } from './conciliacao.js'; // Assumindo motor existente
+
+import { read, utils } from 'xlsx';
 
 /**
- * Motor de importação de arquivos de extrato para contabilidade.
- * Detecta formato e normaliza para o motor de conciliação.
- * Usa SheetJS (xlsx) para arquivos tabulares.
+ * Ponto único para leitura de extratos.
+ * Detecta o formato e processa.
+ * PDF, XLSX, CSV.
  */
-
 export async function lerArquivoExtrato(arquivo) {
-  if (!arquivo) {
-    throw new Error('Arquivo não fornecido.');
+  const nome = arquivo.name.toLowerCase();
+  
+  // PDF
+  if (nome.endsWith('.pdf')) {
+    // PDF (texto bruto): marcar para IA
+    return { status: 'precisa-de-conferencia', erro: 'PDF precisa de processamento por IA', tipo: 'pdf' };
   }
 
-  const { name } = arquivo;
-  const ext = name.split('.').pop().toLowerCase();
-
-  try {
-    if (ext === 'csv' || ext === 'xlsx') {
-      // Nota: Em ambiente real, o componente de tela faria a leitura com a lib 'xlsx'
-      // e passaria os dados brutos ou o conteúdo convertido.
-      // Esta função foca na lógica de processamento e normalização.
-      return { status: 'sucesso', dados: [] }; 
-    }
-
-    if (ext === 'pdf') {
+  // XLSX ou CSV
+  if (nome.endsWith('.xlsx') || nome.endsWith('.csv')) {
+    try {
+      const buffer = await arquivo.arrayBuffer();
+      const workbook = read(buffer, { type: 'array' });
+      const sheetName = workbook.SheetNames[0];
+      const sheet = workbook.Sheets[sheetName];
+      const json = utils.sheet_to_json(sheet);
+      
+      // Mapeamento esperado (a adaptar conforme o motor de conciliação)
+      // Esperamos campos como: data, descricao, valor
       return { 
-        status: 'precisa_de_conferencia', 
-        mensagem: 'PDF de extrato detectado. Por favor, revise manualmente ou utilize IA.' 
+        status: 'sucesso', 
+        dados: json.map(item => ({
+          data: item.data || item.Data || '',
+          descricao: item.descricao || item.Descricao || item.Historico || '',
+          valor: parseFloat(item.valor || item.Valor || 0)
+        }))
       };
+    } catch (e) {
+      return { status: 'erro', erro: 'Formato de planilha inválido' };
     }
-
-    return { status: 'erro', mensagem: 'Formato de arquivo não suportado.' };
-  } catch (error) {
-    return { status: 'erro', mensagem: `Erro ao processar arquivo: ${error.message}` };
   }
+
+  return { status: 'erro', erro: 'Formato não suportado' };
 }
