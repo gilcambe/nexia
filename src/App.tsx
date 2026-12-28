@@ -15,6 +15,8 @@ function App() {
           {/* Back button is rendered on every route except the home screen */}
           <BackButton />
           <AppRoutes />
+          {/* Documentos: rota do novo fluxo "documento vira lançamento" */}
+          <Route path="/documentos" element={<Documentos />} />
         </BrowserRouter>
       </AuthProvider>
     </I18nextProvider>
@@ -22,3 +24,7 @@ function App() {
 }
 
 export default App;
+
+// Importação local para evitar dependência direta do router nesta parte.
+import { Route } from "react-router-dom";
+import Documentos from "./apps/contabilidade/src/pages/Documentos";
