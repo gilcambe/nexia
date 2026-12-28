@@ -17,8 +17,9 @@ export default function Conciliacao() {
   }, []);
 
   const handleConfirmar = (mov, conta) => {
-    aprender(JSON.parse(localStorage.getItem('hist-contabilidade') || '[]'), { contraparte: mov.contraparte, conta });
-    // Lógica para remover da fila e persistir no dados.js
+    const historico = JSON.parse(localStorage.getItem('hist-contabilidade') || '[]');
+    const novoHistorico = aprender(historico, { contraparte: mov.contraparte, conta });
+    localStorage.setItem('hist-contabilidade', JSON.stringify(novoHistorico));
     setExcecoes(excecoes.filter(e => e.id !== mov.id));
   };
 
