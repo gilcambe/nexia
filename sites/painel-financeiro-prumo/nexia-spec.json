@@ -2,17 +2,17 @@
   "spec": {
     "kind": "system",
     "name": "Painel Financeiro Prumo",
-    "tagline": "Análises financeiras avançadas para decisões estratégicas",
+    "tagline": "Gestão inteligente de finanças pessoais e empresariais",
     "photo_theme": "",
-    "description": "Análises financeiras avançadas para decisões estratégicas",
+    "description": "Gestão inteligente de finanças pessoais e empresariais",
     "folder": "sites/painel-financeiro-prumo",
     "fonts": {
-      "heading": "Playfair Display",
+      "heading": "Montserrat",
       "body": "Inter"
     },
     "palette": {
-      "primary": "#2c3e50",
-      "accent": "#27ae60",
+      "primary": "#2c7a7b",
+      "accent": "#38b2ac",
       "bg": "#fbfaf7",
       "surface": "#ffffff",
       "text": "#1d2426",
@@ -22,8 +22,8 @@
     "style": "modern",
     "contact": {
       "whatsapp": "",
-      "phone": "(11) 90000-1234",
-      "email": "suporte@prumo.com.br",
+      "phone": "(11) 98765-4321",
+      "email": "contato@prumo.com.br",
       "address": "",
       "city": "",
       "hours": "",
@@ -77,12 +77,13 @@
             "label": "Categoria",
             "type": "select",
             "options": [
+              "Salário",
               "Alimentação",
-              "Saúde",
-              "Lazer",
-              "Moradia",
               "Transporte",
+              "Lazer",
+              "Saúde",
               "Educação",
+              "Investimentos",
               "Outros"
             ],
             "required": true
@@ -95,7 +96,7 @@
               "Visa",
               "Mastercard",
               "Nubank",
-              "Outro"
+              "Cartão Caixa"
             ],
             "required": true
           },
@@ -106,56 +107,67 @@
             "options": [
               "Corrente",
               "Poupança",
-              "Investimentos"
+              "Investimento"
             ],
             "required": true
           }
         ],
         "sample": [
           {
-            "data": "2026-01-15",
+            "data": "2026-01-05",
             "tipo": "entrada",
-            "valor": "1500",
+            "valor": "5000",
             "categoria": "Salário",
-            "cartao": "N/A",
+            "cartao": "Nubank",
             "conta": "Corrente"
           },
           {
-            "data": "2026-01-20",
+            "data": "2026-01-12",
             "tipo": "saida",
-            "valor": "250",
+            "valor": "150",
             "categoria": "Alimentação",
             "cartao": "Visa",
             "conta": "Corrente"
           },
           {
-            "data": "2026-02-05",
+            "data": "2026-01-15",
             "tipo": "saida",
-            "valor": "120",
+            "valor": "80",
             "categoria": "Transporte",
             "cartao": "Mastercard",
             "conta": "Corrente"
           },
           {
-            "data": "2026-02-10",
+            "data": "2026-02-02",
             "tipo": "entrada",
             "valor": "200",
-            "categoria": "Freelance",
-            "cartao": "N/A",
-            "conta": "Poupança"
+            "categoria": "Investimentos",
+            "cartao": "Nubank",
+            "conta": "Investimento"
+          },
+          {
+            "data": "2026-02-10",
+            "tipo": "saida",
+            "valor": "120",
+            "categoria": "Lazer",
+            "cartao": "Cartão Caixa",
+            "conta": "Corrente"
+          },
+          {
+            "data": "2026-02-18",
+            "tipo": "saida",
+            "valor": "60",
+            "categoria": "Saúde",
+            "cartao": "Visa",
+            "conta": "Corrente"
           }
         ]
       }
     ],
     "modules": [
-      "Filtros",
-      "Totais",
-      "Evolução",
-      "Ranking",
-      "Comparativo",
-      "Semáforos",
-      "Insights",
-      "Validação"
+      "Dashboard",
+      "Análise Financeira",
+      "Relatórios"
     ]
   },
   "media": {}
