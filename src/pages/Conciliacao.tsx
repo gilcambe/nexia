@@ -7,16 +7,21 @@ export default function Conciliacao() {
     const file = event.target.files?.[0];
     if (!file) return;
 
-    // TODO: Importar lerArquivoExtrato de apps/contabilidade/src/lib/conciliacao.js (atualmente apenas mock)
-    try {
-      // Simulação da integração futura
-      const dados = [{ id: '1', descricao: 'Exemplo de transação', valor: 100 }];
-      setExtrato(dados);
-      alert('Arquivo processado com sucesso: ' + file.name);
-    } catch (error) {
-      console.error('Erro ao ler arquivo:', error);
-      alert('Erro ao processar arquivo. Verifique o formato.');
-    }
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+      const conteudo = e.target?.result as string;
+      try {
+        // Importação dinâmica (ajustada para o ambiente do projeto)
+        const { lerExtrato } = await import('../../apps/contabilidade/src/lib/conciliacao');
+        const formato = file.name.endsWith('.csv') ? 'csv' : 'ofx';
+        const dados = lerExtrato(conteudo, formato);
+        setExtrato(dados);
+      } catch (error) {
+        console.error('Erro ao ler arquivo:', error);
+        alert('Erro ao processar arquivo. Verifique o formato.');
+      }
+    };
+    reader.readAsText(file);
   };
 
   return (
