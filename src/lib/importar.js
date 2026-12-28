@@ -1,43 +1,45 @@
 
-import { read, utils } from 'xlsx';
+import { lerExtrato } from './conciliacao.js';
 
 /**
- * Ponto único para leitura de extratos.
- * Detecta o formato e processa.
- * PDF, XLSX, CSV.
+ * Ponto único de entrada para ler extratos de diferentes formatos.
+ * @param {File | string} arquivo Objeto File ou conteúdo (string para CSV/OFX)
+ * @returns {Promise<Array>} Lista de movimentos formatados
  */
 export async function lerArquivoExtrato(arquivo) {
-  const nome = arquivo.name.toLowerCase();
-  
-  // PDF
-  if (nome.endsWith('.pdf')) {
-    // PDF (texto bruto): marcar para IA
-    return { status: 'precisa-de-conferencia', erro: 'PDF precisa de processamento por IA', tipo: 'pdf' };
+  if (typeof arquivo === 'string') {
+    return lerExtrato(arquivo);
   }
 
-  // XLSX ou CSV
-  if (nome.endsWith('.xlsx') || nome.endsWith('.csv')) {
+  const nome = arquivo.name.toLowerCase();
+  
+  if (nome.endsWith('.csv')) {
+    const texto = await arquivo.text();
+    return lerExtrato(texto);
+  }
+  
+  if (nome.endsWith('.xlsx')) {
+    // Nota: Requer 'xlsx' (SheetJS) como dependência.
+    // Como estamos no ambiente node/browser, se não houver a lib, devolve erro.
     try {
-      const buffer = await arquivo.arrayBuffer();
-      const workbook = read(buffer, { type: 'array' });
-      const sheetName = workbook.SheetNames[0];
-      const sheet = workbook.Sheets[sheetName];
-      const json = utils.sheet_to_json(sheet);
+      const { read, utils } = await import('xlsx');
+      const data = await arquivo.arrayBuffer();
+      const workbook = read(data, { type: 'array' });
+      const sheet = workbook.Sheets[workbook.SheetNames[0]];
+      const json = utils.sheet_to_json(sheet, { header: 1 });
       
-      // Mapeamento esperado (a adaptar conforme o motor de conciliação)
-      // Esperamos campos como: data, descricao, valor
-      return { 
-        status: 'sucesso', 
-        dados: json.map(item => ({
-          data: item.data || item.Data || '',
-          descricao: item.descricao || item.Descricao || item.Historico || '',
-          valor: parseFloat(item.valor || item.Valor || 0)
-        }))
-      };
+      // Converte a planilha para CSV simples (assumindo cabeçalho na linha 0)
+      const csv = json.map(row => row.join(',')).join('\n');
+      return lerExtrato(csv);
     } catch (e) {
-      return { status: 'erro', erro: 'Formato de planilha inválido' };
+      throw new Error('Formato XLSX não suportado ou erro na leitura.');
     }
   }
 
-  return { status: 'erro', erro: 'Formato não suportado' };
+  if (nome.endsWith('.pdf')) {
+    // PDF escaneado ou texto complexo exige IA, por enquanto marcamos para conferência.
+    return { status: 'precisa de conferência', mensagem: 'PDF de extrato ainda não suportado automaticamente.' };
+  }
+
+  throw new Error('Formato de arquivo não suportado.');
 }
