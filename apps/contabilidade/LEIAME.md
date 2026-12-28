@@ -6,8 +6,8 @@ Módulo de contabilidade do Cortex KERNEX. Fundação no PR #4770, esta parte ad
 
 - `src/lib/dados.js` — empresas(), empresa(id), salvarEmpresa, apagarEmpresa, lancamentos(empresaId), salvarLancamento, apagarLancamento, relatorio(empresaId,ano,mes), resumoPainel(), assinar(fn).
 - `src/lib/contabilidade.js` — REGIMES, novaEmpresa, novoLancamento, lancamentosDaEmpresa, relatorioMes, ALIQUOTA_ESTIMADA.
-- `src/lib/conciliacao.js` — lerExtrato(conteudo), conciliar(lancamentos), filaExcecoes, porContraparte.
-- `src/lib/importar.js` — lerArquivoExtrato(file): ponto único para detecção de formato (.xlsx, .csv, PDF) e extração para o motor de conciliação. Usa `xlsx` (SheetJS) para planilhas; PDFs simples via texto, complexos exigem conferência manual.
+- `src/lib/conciliacao.js` — lerExtrato(conteudo) (aceita texto bruto), conciliar(lancamentos), filaExcecoes, porContraparte.
+- `src/lib/importar.js` — lerArquivoExtrato(file): ponto único para processamento de arquivos (CSV, XLSX, PDF) que delega ao `lerExtrato` ou marca como 'precisa de conferência'. Usa biblioteca `xlsx` para planilhas.
 - `tests/unit/contabilidade-importar.test.js` — Testes unitários para `importar.js` validando processamento de arquivos (CSV/XLSX) e tratamento robusto de formatos desconhecidos.
 - `src/lib/formato.js` — dinheiro, dataCurta, hoje, MESES.
 - `src/lib/obrigacoes.js` — obrigacoesDoMes(regime, ano, mes): lista de obrigações do mês para o regime (`simples` | `presumido`), cada uma `{ nome, vencimento: 'AAAA-MM-DD', descricao }`.
