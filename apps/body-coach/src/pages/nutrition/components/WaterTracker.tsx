@@ -17,7 +17,7 @@ export default function WaterTracker({
   return (
     <div>
       <div className="flex items-center gap-1.5">
-        <p className="mr-auto whitespace-nowrap text-sm text-foreground-600" title={remaining > 0 ? `faltam ${remaining.toFixed(1)} L` : 'meta atingida'}><i className="ri-drop-line mr-1 text-accent-600"></i><b className="font-heading text-foreground-950">{consumed.toFixed(2)}</b><span className="text-foreground-400">/{goal.toFixed(1)} L</span></p>
+        <p className="mr-auto whitespace-nowrap text-sm text-foreground-600" title={remaining > 0 ? `faltam ${l(remaining)} L` : 'meta atingida'}><i className="ri-drop-line mr-1 text-accent-600"></i><b className="font-heading text-foreground-950">{l(consumed)}</b><span className="text-foreground-400">/{l(goal)} L</span></p>
         <button onClick={() => onAdd(0.25)} className={botao} aria-label="Bebi 250 ml">+250</button>
         <button onClick={() => onAdd(0.5)} className={botao} aria-label="Bebi 500 ml">+500</button>
         <button onClick={() => onAdd(0.1)} className={botao} aria-label="Bebi 100 ml">+100</button>
@@ -31,3 +31,6 @@ export default function WaterTracker({
     </div>
   );
 }
+// Litros no jeito brasileiro (2,9 e não 2.90), igual à tela Hoje.
+const l = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+

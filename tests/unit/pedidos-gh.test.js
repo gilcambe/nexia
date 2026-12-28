@@ -24,8 +24,18 @@ test('PED7. lista e detalhe usam a busca do GitHub e juntam os PRs', async () =>
   const p = criarPedidos({ NEXIA_JOBS_TOKEN: 't' }, fetchFn);
   const l = await p.lista({ estado: 'travados' });
   assert.strictEqual(l.itens[0].situacao, 'fila');
+  assert.strictEqual(l.itens[0].estado, 'fila');
+  assert.strictEqual(typeof l.itens[0].precisaVoce, 'boolean');
   assert.ok(decodeURIComponent(urls[0]).includes('label:cortex-travado'));
   const d = await criarDetalhe(p.gh)(1);
   assert.strictEqual(d.conversa.length, 2); assert.strictEqual(d.conversa[1].texto, 'ok');
   assert.strictEqual(d.prs[0].estado, 'juntado');
+});
+
+test('PED8. "Meus pedidos" filtra os pedidos mandados pela Central (dono, 09/11)', async () => {
+  const urls = [];
+  const fetchFn = async (u) => { urls.push(u); return { ok: true, status: 200, json: async () => ({ items: [] }) }; };
+  const p = criarPedidos({ NEXIA_JOBS_TOKEN: 't' }, fetchFn);
+  await p.lista({ estado: 'meus' });
+  assert.ok(decodeURIComponent(urls[0]).includes('in:body "Pedido de"'));
 });

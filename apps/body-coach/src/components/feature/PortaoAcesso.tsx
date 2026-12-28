@@ -21,7 +21,7 @@ export default function PortaoAcesso({ children }: { children: ReactNode }) {
   const ver = useCallback(() => {
     if (!user) return;
     // convite de dias grátis guardado entra antes de ver o acesso (assim os dias já aparecem)
-    void usarCupomGuardado().then((dias) => { if (dias) void avisarJanela(`Convite aceito: você ganhou ${dias} dias grátis.`); }).catch(() => 0).then(() => verAcesso()).then((a) => {
+    void usarCupomGuardado().then((dias) => { if (dias) void avisarJanela(dias < 0 ? 'Convite aceito: o seu acesso está liberado, sem prazo.' : `Convite aceito: você ganhou ${dias} dias grátis.`); }).catch(() => 0).then(() => verAcesso()).then((a) => {
       if (a.sair) { void avisarJanela('Sua conta foi aberta em outro aparelho. Cada conta funciona em no máximo 2 aparelhos. Entre de novo para usar aqui.').then(() => sair()); return; }
       setAcesso(a);
     }).catch(() => { /* sem internet: segue */ });

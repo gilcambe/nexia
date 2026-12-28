@@ -16,19 +16,66 @@
 const { verifyBearerToken, checkRateLimit, makeHeaders } = require('./middleware');
 const { equipe, textoDoTreino, situacaoAnamnese } = require('./body-coach/equipe');
 const { acoesPush, avisarConversa } = require('./body-coach/push');
-const { negocio, lojaVer } = require('./body-coach/negocio');
+const { negocio, lojaVer, entregarCompra } = require('./body-coach/negocio');
+const { acoesVendas } = require('./body-coach/vendasExternas');
+const { kernexVenda } = require('./body-coach/kernexVenda');
+const { vitrine } = require('./body-coach/divulgarProgramas');
+const { personal, acharCoach } = require('./body-coach/personal');
+const { meusExercicios } = require('./body-coach/meusExercicios');
+const videoBusca = require('./body-coach/videoBusca');
+const { leva3 } = require('./body-coach/leva3');
+const { horarios } = require('./body-coach/horarios');
+const { habitos } = require('./body-coach/habitos');
+const { checkin } = require('./body-coach/checkin');
+const { termo } = require('./body-coach/termo');
+const { acompanha, constancia, guardarVersao, ESCRITAS: ESCRITAS_ACOMPANHA } = require('./body-coach/acompanha');
+const { hoje: hojeCoach } = require('./body-coach/hoje');
 const { comunidade, registrarCargas, pontosDe } = require('./body-coach/comunidade');
 const { inicioSemanaBR } = require('./body-coach/tempo');
 const { profissionais, vinculoDe, podeEditar, meusAlunos, marcaLimpa, marcarConvite } = require('./body-coach/profissionais');
 const presenca = require('./body-coach/presenca');
-const { acoesAcesso, estaBloqueado, LIVRES } = require('./body-coach/acesso');
+const { acoesAcesso, estaBloqueado, LIVRES, ehDonoDoApp } = require('./body-coach/acesso');
 const { acoesAvaliacoes, depoimentosPublicos } = require('./body-coach/avaliacoes');
+const { exercicios } = require('./body-coach/exercicios');
 
 const resposta = (event, statusCode, body) => ({ statusCode, headers: makeHeaders(event), body: JSON.stringify(body) });
 const par = (a, b) => [a, b].sort().join('__');
 const limpa = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const VIDEO_MAX = 700000; // caracteres do data URL (cabe no limite de 1 MiB do documento)
-const videoOk = (v) => typeof v === 'string' && v.length < VIDEO_MAX && /^data:video\/(webm|mp4)(;codecs=[^;,]+)?;base64,[A-Za-z0-9+/=]+$/.test(v);
+// 12/12/2026: o iPhone manda 'video/mp4;codecs="avc1.42E01E, mp4a"' (vírgula, espaço, aspas) e antes era recusado.
+// Aceita qualquer parâmetro curto antes de ;base64 e guarda só o tipo simples (toca em todo celular).
+const videoLimpo = (v) => {
+  if (typeof v !== 'string' || v.length >= VIDEO_MAX) return null;
+  const m = /^data:video\/(webm|mp4)([^]{0,120}?);base64,([A-Za-z0-9+/=]+)$/.exec(v);
+  if (!m) return null;
+  return `data:video/${m[1] === 'webm' ? 'webm' : 'mp4'};base64,${m[3]}`;
+};
+const videoOk = (v) => videoLimpo(v) != null;
+// Recado em áudio no chat (14/12/2026): até ~60 s comprimido no celular (opus/aac), cabe no documento.
+// Foto de um quadro do vídeo com as marcações do coach (correção de técnica). JPEG ou PNG, até ~700 KB.
+const IMAGEM_MAX = 950000;
+const imagemLimpa = (v) => {
+  if (typeof v !== 'string' || v.length >= IMAGEM_MAX) return null;
+  const m = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(v);
+  return m ? `data:image/${m[1]};base64,${m[2]}` : null;
+};
+const audioLimpo = (v) => {
+  if (typeof v !== 'string' || v.length >= VIDEO_MAX) return null;
+  const m = /^data:audio\/(webm|mp4|ogg|mpeg|aac)([^]{0,80}?);base64,([A-Za-z0-9+/=]+)$/.exec(v);
+  return m ? `data:audio/${m[1]};base64,${m[3]}` : null;
+};
+// Foto do exercício (o coach pode mandar foto em vez de vídeo): jpeg/webp/png já reduzida no celular.
+const fotoLimpa = (v) => {
+  if (typeof v !== 'string' || v.length >= VIDEO_MAX) return null;
+  const m = /^data:image\/(jpeg|webp|png);base64,([A-Za-z0-9+/=]+)$/.exec(v);
+  return m ? `data:image/${m[1]};base64,${m[2]}` : null;
+};
+// Link do YouTube (o coach achou o vídeo na web): guarda só o endereço de incorporação, sem cookies.
+const linkYoutube = (v) => {
+  if (typeof v !== 'string' || v.length > 300) return null;
+  const m = /^https?:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/|youtube-nocookie\.com\/embed\/)([A-Za-z0-9_-]{11})(?:[?&#/].*)?$/.exec(v.trim());
+  return m ? `https://www.youtube-nocookie.com/embed/${m[1]}` : null;
+};
 const codigoNovo = () => Array.from({ length: 6 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 31)]).join('');
 
 
@@ -146,11 +193,15 @@ function fichaLimpa(f) {
       id: limpa(x && x.id, 60).replace(/[^a-zA-Z0-9_-]/g, ''),
       nome: limpa(x && x.nome, 80),
       grupo: limpa(x && x.grupo, 30),
-      series: numEntre(x && x.series, 1, 10, 3),
-      reps: limpa(x && x.reps, 12) || '8–12',
+      series: numEntre(x && x.series, 1, 20, 3),
+      reps: limpa(x && x.reps, 20) || '8–12',
       descanso: numEntre(x && x.descanso, 0, 600, 90),
       carga: limpa(x && x.carga, 16),
       obs: limpa(x && x.obs, 200),
+      // Técnicas do coach (12/12/2026): bi-set com o próximo, técnica na última série e cadência.
+      ...(x && x.biset === true ? { biset: true } : {}),
+      ...(x && ['drop', 'restpause', 'cluster', 'negativa'].includes(x.tecnica) ? { tecnica: x.tecnica } : {}),
+      ...(x && /^[0-9xX]{1,2}(-[0-9xX]{1,2}){1,3}$/.test(String(x.cadencia || '')) ? { cadencia: String(x.cadencia) } : {}),
     })).filter((x) => x.nome),
   })).filter((d) => d.exercicios.length);
   if (!dias.length) return null;
@@ -230,17 +281,51 @@ async function verCompartilhado(body, db) {
   return [200, { entradas: [atual, ...anteriores], perfil: { ...perfil, metaGordura: null, metaPeso: null }, expira: c.expira }];
 }
 
+// Grava a ficha ou a dieta no perfil do aluno e avisa na conversa (usado ao montar para um aluno e ao aplicar um modelo).
+function fazerGravarPrescricao(db, uid, eu) {
+  return async (aluno, tipo, valor) => {
+    const agora = Date.now();
+    const ficha = tipo === 'ficha';
+    // Guarda a ficha anterior como versão (o coach pode ver o que mudou e voltar).
+    if (ficha) {
+      const antiga = ((await db.collection('bodycoach_users').doc(aluno).collection('profile').doc('main').get().catch(() => null))?.data?.() || {}).ficha_coach;
+      await guardarVersao(db, aluno, antiga, eu.nome).catch(() => {});
+    }
+    await db.collection('bodycoach_users').doc(aluno).collection('profile').doc('main')
+      .set(ficha ? { ficha_coach: { ...valor, coach: eu.nome || 'Seu coach', em: agora }, ficha_coach_dia: 0 } : { plano_nutri: valor }, { merge: true });
+    const texto = ficha
+      ? `📋 Montei a sua ficha de treino "${valor.nome}" (${valor.dias.length} treino${valor.dias.length > 1 ? 's' : ''}). Já está no seu app: é só abrir Treino.`
+      : `🍽️ Montei o seu plano alimentar (${valor.refeicoes.length} refeições). Já está na aba Nutrição do seu app.`;
+    const m = { de: uid, texto, em: agora };
+    const r = await db.collection('bc_conversas').doc(par(uid, aluno)).collection('mensagens').add(m);
+    await avisarConversa(db, aluno, eu.nome, texto);
+    return { id: r.id, ...m };
+  };
+}
+
 async function executar(body, uid, db, ctx = {}) {
   const dir = db.collection('bc_diretorio');
   const eu = (await dir.doc(uid).get()).data?.() || null;
-  const acao = body.acao;
+  const acao = body.acao || body.action;
+  if (body.action && !body.acao) body.acao = body.action;
+
   // Acesso: teste grátis, aviso e bloqueio no servidor (o admin libera quando confirma o Pix).
   // cupom_*, dono_* e promo_salvar também moram em acesso.js (antes caíam em "Pedido inválido").
-  if (typeof acao === 'string' && (/^(acesso|cupom|dono)_/.test(acao) || acao === 'promo_salvar')) return acoesAcesso(body, uid, db, ctx, eu);
+  if (typeof acao === 'string' && (/^(acesso|cupom|dono)_/.test(acao) || acao === 'promo_salvar' || acao === 'patrocinio_salvar')) return acoesAcesso(body, uid, db, ctx, eu);
   // Nota do app e depoimentos (vale também para quem está sem Premium).
   if (['avaliar', 'avaliacoes_ver', 'avaliacao_aprovar'].includes(acao)) return acoesAvaliacoes(body, uid, db, ctx, eu);
   // Loja: ofertas fitness do robô de afiliados (só leitura de um arquivo público, com cache de 1 h).
   if (acao === 'loja_ofertas') return [200, await require('./body-coach/ofertas').lojaOfertas()];
+  if (acao === 'loja_fotos') return [200, await require('./body-coach/ofertas').lojaFotos()];
+  // Turma (disputas com amigos, feed, academias, personal, aula ao vivo): grátis para todos, é o que traz gente nova.
+  if (typeof acao === 'string' && /^(grupo|academia|personais|aula|cidade)_/.test(acao)) {
+    const r = await require('./body-coach/turma').acoesTurma(body, uid, db, eu);
+    if (r) return r;
+  }
+  // Contagem de uso (1x por dia, só números): vale também para quem está sem Premium.
+  if (acao === 'uso_enviar') return require('./body-coach/uso').usoEnviar(body, uid, db);
+  if (acao === 'voz_salvar' || acao === 'voz_ver') return require('./body-coach/vozes').vozes(body, uid, db, eu);
+  if (typeof acao === 'string' && acao.startsWith('conexao_')) return require('./body-coach/conexoes').conexoes(body, uid, db);
   if (!LIVRES.includes(acao) && await estaBloqueado(db, uid, { ...ctx, papel: eu && eu.papel, coachUid: eu && eu.papel === 'aluno' ? eu.coachUid || '' : '' })) {
     return [402, { error: 'Seu período grátis acabou. Pague para continuar usando o app.', bloqueado: true }];
   }
@@ -249,10 +334,18 @@ async function executar(body, uid, db, ctx = {}) {
     const papel = body.papel === 'coach' ? 'coach' : 'aluno';
     const nome = limpa(body.nome, 60) || 'Sem nome';
     const atual = eu || {};
-    // quem escolheu aluno por engano pode virar coach enquanto ainda não entrou na equipe de ninguém
-    const virar = atual.papel === 'aluno' && !atual.coachUid && papel === 'coach';
-    const papelFinal = virar ? 'coach' : (atual.papel || papel);
-    const novo = { papel: papelFinal, nome, foto: typeof body.foto === 'string' && body.foto.length < 40000 ? body.foto : (atual.foto || ''), coachUid: atual.coachUid || '', codigo: atual.codigo || (papelFinal === 'coach' ? codigoNovo() : '') };
+    // Aluno pode virar coach. Se já está na equipe de alguém, precisa confirmar que sai dela (sairDaEquipe).
+    // Antes o pedido era ignorado em silêncio e a pessoa ficava presa como aluno (#4449).
+    const pedeCoach = atual.papel === 'aluno' && papel === 'coach';
+    if (pedeCoach && atual.coachUid && body.sairDaEquipe !== true) {
+      const c = (await dir.doc(atual.coachUid).get()).data?.() || {};
+      return [409, { error: `Você está na equipe de ${c.nome || 'um coach'}. Para virar coach, confirme que quer sair dessa equipe.`, precisaSair: true, coachNome: c.nome || '' }];
+    }
+    const papelFinal = pedeCoach ? 'coach' : (atual.papel || papel);
+    // "Vou treinar sozinho" no cadastro (21/12/2026): sai da equipe que um link de convite tenha posto (o dono via alunos que não eram dele).
+    const sozinho = body.sozinho === true && papelFinal === 'aluno';
+    const sai = (pedeCoach || sozinho) && !!atual.coachUid;
+    const novo = { papel: papelFinal, nome, foto: typeof body.foto === 'string' && body.foto.length < 40000 ? body.foto : (atual.foto || ''), coachUid: sai ? '' : (atual.coachUid || ''), codigo: atual.codigo || (papelFinal === 'coach' ? codigoNovo() : ''), ...(sai ? { parceiroUid: '', parceiroParte: '' } : {}) };
     await dir.doc(uid).set(novo, { merge: true });
     return [200, { perfil: novo }];
   }
@@ -299,34 +392,55 @@ async function executar(body, uid, db, ctx = {}) {
   // Não depende de coach nem de equipe; a sala some sozinha em 4 horas.
   if (acao && acao.startsWith('dupla_')) return dupla(body, uid, db, eu);
   // Avisos no celular (Web Push grátis): ligar, desligar, escolher lembretes, testar.
+  if (acao === 'dieta_trocas') return require('./body-coach/dietaTroca').salvarTrocas(db, uid, body.trocas);
   if (acao && acao.startsWith('push_')) { const r = await acoesPush(body, uid, db); if (r) return r; }
 
+  // Escolher um personal pelo app: pedido do aluno, aceite do coach e @usuário.
+  { const rp = await personal(body, uid, db, eu); if (rp) return rp; }
+  { const rc = await require('./body-coach/cuidar').cuidar(body, uid, db, eu); if (rc) return rc; }
+  // Aula experimental: quem ainda não abriu a conversa também pode marcar.
+  if (!eu && body.codigo && (acao === 'livres_ver' || acao === 'livre_pegar')) return horarios(body, uid, db, eu);
+  // Programas prontos KERNEX: o dono libera a venda e muda preço e comissão.
+  { const rk = await kernexVenda(body, uid, db, ehDonoDoApp(ctx)); if (rk) return rk; }
+  // Programas à venda para quem treina sozinho (ou só os do próprio coach).
+  { const rv = await vitrine(body, uid, db, eu); if (rv) return rv; }
+  // Venda pela Hotmart/Kiwify: o coach liga e vê as vendas; o comprador resgata pelo e-mail confirmado.
+  if (['vendas_config_ver', 'vendas_config_salvar', 'vendas_resgatar'].includes(acao)) return acoesVendas(body, uid, db, eu, ctx, fazerGravarPrescricao, entregarCompra);
   // Comprar um programa na loja de um coach: quem compra pode ainda não ter escolhido aluno/coach.
-  if (['compra_criar', 'compra_avisar', 'compras_minhas'].includes(acao)) return negocio(body, uid, db, eu || {}, {});
+  if (['compra_criar', 'compra_avisar', 'compras_minhas', 'curso_marcar'].includes(acao)) return negocio(body, uid, db, eu || {}, {});
 
+  // Vídeo padrão do exercício: para todo mundo, mesmo sem perfil escolhido (só não tem o vídeo do coach).
+  if (acao === 'demo_ver' && !eu) {
+    const ex = limpa(body.exercicio, 80).replace(/[^a-zA-Z0-9_-]/g, '');
+    const p = ex ? await videoBusca.padrao(db, ex, limpa(body.nome, 80)) : null;
+    return [200, { video: null, padrao: p ? { video: p.video, titulo: p.titulo, canal: p.canal } : null }];
+  }
   if (!eu) return [409, { error: 'Antes, escolha se você é aluno ou coach.' }];
+  // 3ª leva: produtos (B42), parcerias (B45), empresas (B46), fidelidade (B48).
+  { const r3 = await leva3(body, uid, db, eu); if (r3) return r3; }
+  // Agenda do coach: horários fixos e avulsos dos alunos; o aluno vê os próximos dele.
+  { const rh = await horarios(body, uid, db, eu); if (rh) return rh; }
+  // Hábitos passados pelo coach: o aluno marca no dia, o coach vê a adesão.
+  { const rb = await habitos(body, uid, db, eu); if (rb) return rb; }
+  // Check-in semanal: perguntas do coach, uma resposta por semana de cada aluno.
+  { const rc = await checkin(body, uid, db, eu); if (rc) return rc; }
+  // Termo de responsabilidade / contrato: o coach escreve, o aluno aceita com o nome completo.
+  { const rt = await termo(body, uid, db, eu); if (rt) return rt; }
+  // Hoje do coach: horários, check-in, termo e hábitos numa resposta só (só leitura).
+  { const rj = await hojeCoach(body, uid, db, eu); if (rj) return rj; }
+  // Grade de constância de todos os alunos (28 dias).
+  { const rc = await constancia(body, uid, db, eu); if (rc) return rc; }
 
-  // Grava a ficha ou a dieta no perfil do aluno e avisa na conversa (usado ao montar para um aluno e ao aplicar um modelo).
-  const gravarPrescricao = async (aluno, tipo, valor) => {
-    const agora = Date.now();
-    const ficha = tipo === 'ficha';
-    await db.collection('bodycoach_users').doc(aluno).collection('profile').doc('main')
-      .set(ficha ? { ficha_coach: { ...valor, coach: eu.nome || 'Seu coach', em: agora }, ficha_coach_dia: 0 } : { plano_nutri: valor }, { merge: true });
-    const texto = ficha
-      ? `📋 Montei a sua ficha de treino "${valor.nome}" (${valor.dias.length} treino${valor.dias.length > 1 ? 's' : ''}). Já está no seu app: é só abrir Treino.`
-      : `🍽️ Montei o seu plano alimentar (${valor.refeicoes.length} refeições). Já está na aba Nutrição do seu app.`;
-    const m = { de: uid, texto, em: agora };
-    const r = await db.collection('bc_conversas').doc(par(uid, aluno)).collection('mensagens').add(m);
-    await avisarConversa(db, aluno, eu.nome, texto);
-    return { id: r.id, ...m };
-  };
+  const gravarPrescricao = fazerGravarPrescricao(db, uid, eu);
   const daEquipe = await equipe(body, uid, db, eu, { fichaLimpa, planoLimpo, gravarPrescricao });
   if (daEquipe) return daEquipe;
   const doNegocio = await negocio(body, uid, db, eu, { gravarPrescricao, situacaoAnamnese });
   if (doNegocio) return doNegocio;
   const daComunidade = await comunidade(body, uid, db, eu);
   if (daComunidade) return daComunidade;
-  const dosProfissionais = await profissionais(body, uid, db, eu);
+  const dosExercicios = await exercicios(body, uid, db, eu, ctx);
+  if (dosExercicios) return dosExercicios;
+  const dosProfissionais = await profissionais(body, uid, db, eu, { fichaLimpa });
   if (dosProfissionais) return dosProfissionais;
 
   // ── Evolução: o lado do aluno ──
@@ -427,6 +541,17 @@ async function executar(body, uid, db, ctx = {}) {
   }
 
   // Treino feito: conta a semana para o ranking da equipe e marca o desafio do dia sozinho.
+  // Aluno apagou um treino que já tinha feito: sai do histórico e da contagem da semana.
+  if (acao === 'treino_apagado') {
+    const { historico, removido } = presenca.apagar(eu, body.feitoEm, body.titulo);
+    if (!removido) return [200, { ok: true, removido: false }];
+    const sem = inicioSemanaBR();
+    const mesmaSemana = eu.semana && eu.semana.inicio === sem && removido.em >= Date.parse(sem + 'T03:00:00Z');
+    const semana = mesmaSemana ? { ...eu.semana, treinos: Math.max(0, (eu.semana.treinos || 0) - 1), minutos: Math.max(0, (eu.semana.minutos || 0) - (removido.min || 0)), kcal: Math.max(0, (eu.semana.kcal || 0) - (removido.kcal || 0)) } : eu.semana;
+    await dir.doc(uid).set(semana ? { historico, semana } : { historico }, { merge: true });
+    return [200, { ok: true, removido: true }];
+  }
+
   if (acao === 'treino_feito') {
     const min = Math.min(300, Math.max(0, Math.round(Number(body.minutos) || 0)));
     const kcal = Math.min(3000, Math.max(0, Math.round(Number(body.kcal) || 0)));
@@ -542,16 +667,18 @@ async function executar(body, uid, db, ctx = {}) {
 
   if (acao === 'vincular') {
     if (eu.papel !== 'aluno') return [403, { error: 'Só aluno entra pelo código do coach.' }];
-    const codigo = limpa(body.codigo, 10).toUpperCase();
-    if (codigo.length < 4) return [400, { error: 'Digite o código que o seu coach passou.' }];
-    const achados = await dir.where('codigo', '==', codigo).limit(1).get();
-    const doc = achados.docs && achados.docs[0];
-    if (!doc || doc.data().papel !== 'coach') return [404, { error: 'Não achei esse código. Confira com o seu coach.' }];
+    const codigo = limpa(body.codigo, 21);
+    if (codigo.length < 4) return [400, { error: 'Digite o código ou o @usuário que o seu coach passou.' }];
+    const doc = await acharCoach(db, codigo);
+    if (!doc) return [404, { error: 'Não achei esse código. Confira com o seu coach.' }];
     // Já tem coach e veio pelo link de um parceiro (nutricionista ou personal): entra como segundo profissional.
     if (eu.coachUid && eu.coachUid !== doc.id && ['treino', 'dieta'].includes(body.parte)) return profissionais({ acao: 'parceiro_entrar', codigo, parte: body.parte }, uid, db, eu);
     await dir.doc(uid).set({ coachUid: doc.id }, { merge: true });
-    await marcarConvite(db, doc.id, uid, body.convite, ctx.email).catch(() => {});
-    return [200, { coach: { uid: doc.id, nome: doc.data().nome, foto: doc.data().foto || '' } }];
+    // Veio de outro app (24/12/2026): a ficha que o coach deixou no convite entra sozinha.
+    const veio = await marcarConvite(db, doc.id, uid, body.convite, ctx.email).catch(() => null);
+    const fichaEsperando = veio && fichaLimpa(veio.ficha);
+    if (fichaEsperando) await fazerGravarPrescricao(db, doc.id, { nome: doc.data().nome })(uid, 'ficha', fichaEsperando).catch(() => {});
+    return [200, { ...(fichaEsperando ? { ficha: fichaEsperando.nome } : {}), coach: { uid: doc.id, nome: doc.data().nome, foto: doc.data().foto || '' } }];
   }
 
   if (acao === 'contatos') {
@@ -559,9 +686,10 @@ async function executar(body, uid, db, ctx = {}) {
       const alunos = await meusAlunos(db, uid);
       return [200, { papel: 'coach', codigo: eu.codigo, eu: { nome: eu.nome, foto: eu.foto || '' }, marca: marcaLimpa(eu.marca), contatos: alunos.map((d) => ({ uid: d.id, nome: d.data().nome, foto: d.data().foto || '', ...(d.data().coachUid === uid ? {} : { parte: d.data().parceiroParte }) })) }];
     }
-    if (!eu.coachUid) return [200, { papel: 'aluno', contatos: [] }];
-    const c = (await dir.doc(eu.coachUid).get()).data?.() || {};
-    const contatos = [{ uid: eu.coachUid, nome: c.nome || 'Seu coach', foto: c.foto || '' }];
+    if (!eu.coachUid && !eu.parceiroUid) return [200, { papel: 'aluno', contatos: [] }];
+    // Quem treina sozinho pode ter só o nutricionista.
+    const c = eu.coachUid ? (await dir.doc(eu.coachUid).get()).data?.() || {} : {};
+    const contatos = eu.coachUid ? [{ uid: eu.coachUid, nome: c.nome || 'Seu coach', foto: c.foto || '' }] : [];
     if (eu.parceiroUid) {
       const pc = (await dir.doc(eu.parceiroUid).get()).data?.() || {};
       contatos.push({ uid: eu.parceiroUid, nome: pc.nome || 'Profissional', foto: pc.foto || '', parte: eu.parceiroParte });
@@ -570,16 +698,29 @@ async function executar(body, uid, db, ctx = {}) {
   }
 
   // Vídeo de demonstração do coach para um exercício (o aluno vê o do coach vinculado a ele)
+  { const r = await meusExercicios(acao, body, uid, eu, db); if (r) return r; }
   if (acao === 'demo_salvar') {
     if (eu.papel !== 'coach') return [403, { error: 'Só o coach grava demonstrações.' }];
     const ex = limpa(body.exercicio, 80).replace(/[^a-zA-Z0-9_-]/g, '');
     if (!ex) return [400, { error: 'Exercício inválido.' }];
-    if (!videoOk(body.video)) return [400, { error: 'Vídeo inválido ou grande demais (máximo ~10 segundos).' }];
-    await db.collection('bc_demos').doc(`${uid}__${ex}`).set({ coachUid: uid, exercicio: ex, video: body.video, em: Date.now() });
+    const demo = videoLimpo(body.video) || fotoLimpa(body.video) || linkYoutube(body.video);
+    if (!demo) return [400, { error: 'Vídeo ou foto inválido ou grande demais (vídeo de até ~10 segundos). Se for da internet, cole o link do YouTube.' }];
+    await db.collection('bc_demos').doc(`${uid}__${ex}`).set({ coachUid: uid, exercicio: ex, video: demo, em: Date.now() });
     // Índice leve (sem os vídeos) para a tela "Minhas demonstrações" do coach.
     const idx = db.collection('bc_demos_idx').doc(uid);
     const lista = ((await idx.get()).data?.() || {}).lista || [];
     await idx.set({ lista: [...lista.filter((e) => e !== ex), ex].slice(-300), em: Date.now() });
+    return [200, { ok: true }];
+  }
+  // O coach apaga o vídeo dele: o exercício volta a mostrar a demonstração padrão.
+  if (acao === 'demo_apagar') {
+    if (eu.papel !== 'coach') return [403, { error: 'Só o coach apaga as demonstrações dele.' }];
+    const ex = limpa(body.exercicio, 80).replace(/[^a-zA-Z0-9_-]/g, '');
+    if (!ex) return [400, { error: 'Exercício inválido.' }];
+    await db.collection('bc_demos').doc(`${uid}__${ex}`).delete();
+    const idx = db.collection('bc_demos_idx').doc(uid);
+    const lista = ((await idx.get()).data?.() || {}).lista || [];
+    await idx.set({ lista: lista.filter((e) => e !== ex), em: Date.now() });
     return [200, { ok: true }];
   }
   if (acao === 'demo_listar') {
@@ -590,14 +731,39 @@ async function executar(body, uid, db, ctx = {}) {
   if (acao === 'demo_ver') {
     const dono = eu.papel === 'coach' ? uid : eu.coachUid;
     const ex = limpa(body.exercicio, 80).replace(/[^a-zA-Z0-9_-]/g, '');
-    if (!dono || !ex) return [200, { video: null }];
-    const d = (await db.collection('bc_demos').doc(`${dono}__${ex}`).get()).data?.();
-    return [200, { video: d ? d.video : null }];
+    if (!ex) return [200, { video: null, padrao: null }];
+    const d = dono ? (await db.collection('bc_demos').doc(`${dono}__${ex}`).get()).data?.() : null;
+    // Sem vídeo do coach: o vídeo padrão que o robô achou no YouTube (procura na primeira vez, se tiver o nome).
+    const p = d ? null : await videoBusca.padrao(db, ex, limpa(body.nome, 80));
+    return [200, { video: d ? d.video : null, padrao: p ? { video: p.video, titulo: p.titulo, canal: p.canal } : null }];
+  }
+  // Robô de vídeos: 4 opções do YouTube para o coach escolher a demonstração dele.
+  if (acao === 'video_sugerir') {
+    if (eu.papel !== 'coach') return [403, { error: 'Só o coach busca vídeos.' }];
+    try {
+      return [200, { itens: await videoBusca.sugestoes(db, body.exercicio, limpa(body.nome, 80)) }];
+    } catch (e) {
+      return [200, { itens: [], motivo: e instanceof videoBusca.ErroBusca ? e.codigo : 'falha', erro: e instanceof videoBusca.ErroBusca ? e.message : videoBusca.MOTIVOS.falha }];
+    }
+  }
+  // Robô de vídeos: acha o vídeo padrão dos exercícios que ainda não têm (até 15 por vez).
+  if (acao === 'video_preencher') {
+    if (eu.papel !== 'coach') return [403, { error: 'Só o coach busca vídeos.' }];
+    const lista = (Array.isArray(body.lista) ? body.lista : []).map((x) => ({ id: limpa(x && x.id, 80), nome: limpa(x && x.nome, 80) }));
+    const r = await videoBusca.preencher(db, lista, { max: 5 }); // Worker grátis: até 50 chamadas por pedido
+    return [200, { ...r, erro: r.parou ? videoBusca.MOTIVOS[r.parou] || videoBusca.MOTIVOS.falha : '' }];
+  }
+  // Vídeos padrão já achados (para a tela "Minhas demonstrações" mostrar quantos exercícios têm vídeo).
+  if (acao === 'video_padroes') {
+    const ids = (Array.isArray(body.ids) ? body.ids : []).slice(0, 40).map((x) => limpa(x, 80).replace(/[^a-zA-Z0-9_-]/g, '')).filter(Boolean);
+    const tem = [];
+    for (const id of ids) { const v = (await db.collection('bc_video_padrao').doc(id).get()).data?.(); if (v && v.video) tem.push(id); }
+    return [200, { tem }];
   }
   if (acao === 'video_ver') {
     const v = (await db.collection('bc_videos').doc(limpa(body.id, 60)).get()).data?.();
     if (!v || (v.de !== uid && v.para !== uid)) return [404, { error: 'Vídeo não encontrado.' }];
-    return [200, { video: v.video }];
+    return [200, v.imagem ? { imagem: v.imagem } : v.audio ? { audio: v.audio } : { video: v.video }];
   }
 
   // enviar / ler: só entre coach e aluno vinculados
@@ -607,6 +773,9 @@ async function executar(body, uid, db, ctx = {}) {
   const vinculados = dOutro && ((eu.papel === 'aluno' && (eu.coachUid === outro || eu.parceiroUid === outro) && dOutro.papel === 'coach') || (eu.papel === 'coach' && !!vinculoDe(uid, dOutro)));
   if (!vinculados) return [403, { error: 'Você só conversa com o seu coach ou com os seus alunos.' }];
   const msgs = db.collection('bc_conversas').doc(par(uid, outro)).collection('mensagens');
+  // Notas privadas, pedidos de troca, versões da ficha, metas e linha do tempo (15/12/2026).
+  { const ra = await acompanha(body, uid, db, eu, { outro, dOutro, msgs }); if (ra) return ra; }
+  { const rg = await require('./body-coach/agendadas').agendadas(body, uid, db, eu, outro); if (rg) return rg; }
 
   if (acao === 'enviar') {
     const texto = limpa(body.texto, 1500);
@@ -614,6 +783,9 @@ async function executar(body, uid, db, ctx = {}) {
     const m = { de: uid, texto, em: Date.now() };
     const ref = await msgs.add(m);
     await avisarConversa(db, outro, eu.nome, texto);
+    // Fila do coach: quem está esperando resposta (fica no diretório, que o painel já lê: nenhuma leitura a mais).
+    if (eu.papel === 'aluno' && outro === eu.coachUid) await dir.doc(uid).set({ esperaResposta: { em: m.em, texto: texto.slice(0, 160) } }, { merge: true });
+    else if (eu.papel === 'coach' && dOutro && dOutro.esperaResposta) await dir.doc(outro).set({ esperaResposta: null }, { merge: true });
     return [200, { mensagem: { id: ref.id, ...m } }];
   }
   if (acao === 'aluno_evolucao') {
@@ -663,6 +835,23 @@ async function executar(body, uid, db, ctx = {}) {
   if (acao === 'presenca_aluno') {
     if (eu.papel !== 'coach') return [403, { error: 'Só o coach vê a presença do aluno.' }];
     return [200, { nome: dOutro.nome || 'Aluno', treinos: presenca.ultimos(dOutro, 60), ultimoTreino: Number(dOutro.ultimoTreino) || null }];
+  }
+  // Ajuste semanal (superpoder do coach): o resumo das 2 últimas semanas do aluno, em números, para a IA sugerir o ajuste.
+  // Só treinos, check-ins e pesos; nada de conversa nem fotos.
+  if (acao === 'ajuste_dados') {
+    if (eu.papel !== 'coach') return [403, { error: 'Só o coach vê os dados do aluno.' }];
+    const base = db.collection('bodycoach_users').doc(outro);
+    const desde = Date.now() - 14 * 86400000;
+    const w = await base.collection('workouts').orderBy('done_at', 'desc').limit(20).get().catch(() => null);
+    const treinos = (w ? w.docs.map((x) => x.data()) : []).filter((t) => tempo(t.done_at) >= desde).map((t) => ({
+      dia: String(t.done_at || '').slice(0, 10), titulo: limpa(t.title, 60), minutos: Number(t.duration_min) || 0,
+      melhores: Object.fromEntries(Object.entries(t.melhores || {}).slice(0, 8).map(([k, v]) => [limpa(k, 40), { kg: Number(v && v.weight) || 0, reps: Number(v && v.reps) || 0 }])),
+    }));
+    const r = await base.collection('daily_readiness').orderBy('check_in_date', 'desc').limit(7).get().catch(() => null);
+    const checkins = (r ? r.docs.map((x) => x.data()) : []).map((c) => ({ dia: c.check_in_date, sono_h: c.sleep_hours, energia: c.energy, cansaco: c.fatigue, dor_muscular: c.soreness, dor: c.pain_level, estresse: c.stress, nota: limpa(c.notes, 120) }));
+    const p = await base.collection('progress_entries').orderBy('taken_at', 'desc').limit(6).get().catch(() => null);
+    const pesos = (p ? p.docs.map((x) => x.data()) : []).filter((e) => e.weight_kg != null).map((e) => ({ dia: String(e.taken_at || '').slice(0, 10), kg: Number(e.weight_kg) }));
+    return [200, { nome: dOutro.nome || 'Aluno', treinos, checkins, pesos }];
   }
   // Ficha e dieta do aluno montadas pelo coach: o coach lê o questionário do aluno e grava no perfil dele.
   if (acao === 'prescricao_ver') {
@@ -716,10 +905,28 @@ async function executar(body, uid, db, ctx = {}) {
   }
   if (acao === 'video_enviar') {
     if (!videoOk(body.video)) return [400, { error: 'Vídeo inválido ou grande demais (máximo ~10 segundos).' }];
-    const ref = await db.collection('bc_videos').add({ de: uid, para: outro, video: body.video, em: Date.now() });
+    const ref = await db.collection('bc_videos').add({ de: uid, para: outro, video: videoLimpo(body.video), em: Date.now() });
     const m = { de: uid, texto: limpa(body.texto, 300), video: ref.id, em: Date.now() };
     const r = await msgs.add(m);
     await avisarConversa(db, outro, eu.nome, `🎥 ${m.texto || 'Mandou um vídeo'}`);
+    return [200, { mensagem: { id: r.id, ...m } }];
+  }
+  if (acao === 'imagem_enviar') {
+    const imagem = imagemLimpa(body.imagem);
+    if (!imagem) return [400, { error: 'Imagem inválida ou grande demais.' }];
+    const ref = await db.collection('bc_videos').add({ de: uid, para: outro, imagem, em: Date.now() });
+    const m = { de: uid, texto: limpa(body.texto, 600), imagem: ref.id, em: Date.now() };
+    const r = await msgs.add(m);
+    await avisarConversa(db, outro, eu.nome, m.texto ? `📐 ${m.texto}` : '📐 Mandou uma correção de técnica');
+    return [200, { mensagem: { id: r.id, ...m } }];
+  }
+  if (acao === 'audio_enviar') {
+    const audio = audioLimpo(body.audio);
+    if (!audio) return [400, { error: 'Áudio inválido ou longo demais (máximo ~1 minuto).' }];
+    const ref = await db.collection('bc_videos').add({ de: uid, para: outro, audio, em: Date.now() });
+    const m = { de: uid, texto: '', audio: ref.id, em: Date.now() };
+    const r = await msgs.add(m);
+    await avisarConversa(db, outro, eu.nome, '🎙️ Mandou um áudio');
     return [200, { mensagem: { id: r.id, ...m } }];
   }
   if (acao === 'ler') {
@@ -738,6 +945,7 @@ exports.verCompartilhado = verCompartilhado;
 exports.lojaVer = lojaVer;
 exports.depoimentosPublicos = depoimentosPublicos;
 exports.resumirSemana = resumirSemana;
+exports.linkYoutube = linkYoutube;
 
 exports.handler = async (event) => {
   const method = String(event.httpMethod || '').toUpperCase();
@@ -753,7 +961,8 @@ exports.handler = async (event) => {
       if (!db) return resposta(event, 503, { error: 'Indisponível agora.' });
       const [status, out] = await lojaVer(body, db);
       return resposta(event, status, out);
-    } catch {
+    } catch (e) {
+      console.error('body-coach-chat 503', { acao: body && body.acao, erro: (e && e.message) || e, stack: e && e.stack, payload: body });
       return resposta(event, 503, { error: 'Indisponível agora. Tente de novo.' });
     }
   }
@@ -764,8 +973,23 @@ exports.handler = async (event) => {
       if (!db) return resposta(event, 503, { error: 'Indisponível agora.' });
       const [status, out] = await depoimentosPublicos(db);
       return resposta(event, status, out);
-    } catch {
+    } catch (e) {
+      console.error('body-coach-chat 503', { acao: body && body.acao, erro: (e && e.message) || e, stack: e && e.stack, payload: body });
       return resposta(event, 503, { error: 'Indisponível agora. Tente de novo.' });
+    }
+  }
+  // Contagem de visitas da página pública: só número, sem login.
+  if (body && body.acao === 'uso_visita') {
+    try {
+      const { db } = require('./firebase-init');
+      const { usoPublico, codigoVisitante } = require('./body-coach/uso');
+      if (!db) return resposta(event, 503, { error: 'Indisponível agora.' });
+      const rl = await checkRateLimit(codigoVisitante(event.headers || {}), 'body-coach-chat');
+      if (!rl.ok) return resposta(event, 429, { error: 'Muitos pedidos seguidos.' });
+      const [status, out] = await usoPublico(body, db);
+      return resposta(event, status, out);
+    } catch {
+      return resposta(event, 503, { error: 'Indisponível agora.' });
     }
   }
   if (body && body.acao === 'compartilhado_ver') {
@@ -774,23 +998,31 @@ exports.handler = async (event) => {
       if (!db) return resposta(event, 503, { error: 'Indisponível agora.' });
       const [status, out] = await verCompartilhado(body, db);
       return resposta(event, status, out);
-    } catch {
+    } catch (e) {
+      console.error('body-coach-chat 503', { acao: body && body.acao, erro: (e && e.message) || e, stack: e && e.stack, payload: body });
       return resposta(event, 503, { error: 'Indisponível agora. Tente de novo.' });
     }
   }
   const auth = await verifyBearerToken(event);
   if (!auth.ok) return resposta(event, 401, { error: 'Entre na sua conta para conversar.' });
   // leituras (a tela confere a cada poucos segundos) não gastam o limite nem a cota do banco grátis
-  if (['enviar', 'perfil', 'vincular', 'video_enviar', 'demo_salvar', 'feedback_enviar', 'desafio_criar', 'desafio_checkin', 'comentar', 'agendar_avaliacao', 'compartilhar_criar', 'dupla_criar', 'dupla_entrar', 'pix_config', 'pagamento_avisar', 'ranking_config', 'treino_feito', 'ficha_salvar', 'dieta_salvar', 'anamnese_salvar', 'anamnese_responder', 'modelo_salvar', 'modelo_apagar', 'modelo_aplicar', 'push_assinar', 'push_prefs', 'push_testar', 'pagamento_lembrar', 'programa_salvar', 'compra_criar', 'compra_avisar', 'compra_confirmar', 'feed_postar', 'feed_curtir', 'parceiro_entrar', 'marca_salvar', 'convites_importar'].includes(body.acao)) {
+  if (['enviar', 'perfil', 'vincular', 'video_enviar', 'demo_salvar', 'demo_apagar', 'meus_ex_salvar', 'meus_ex_apagar', 'video_sugerir', 'video_preencher', 'feedback_enviar', 'desafio_criar', 'desafio_checkin', 'comentar', 'agendar_avaliacao', 'compartilhar_criar', 'dupla_criar', 'dupla_entrar', 'pix_config', 'pagamento_avisar', 'ranking_config', 'treino_feito', 'ficha_salvar', 'dieta_salvar', 'anamnese_salvar', 'anamnese_responder', 'modelo_salvar', 'modelo_apagar', 'modelo_aplicar', 'push_assinar', 'push_prefs', 'push_testar', 'pagamento_lembrar', 'programa_salvar', 'compra_criar', 'compra_avisar', 'compra_confirmar', 'vendas_config_salvar', 'vendas_resgatar', 'feed_postar', 'feed_curtir', 'parceiro_entrar', 'marca_salvar', 'convites_importar', 'imagem_enviar', ...ESCRITAS_ACOMPANHA].includes(body.acao)) {
     const rl = await checkRateLimit(auth.uid, 'body-coach-chat');
     if (!rl.ok) return resposta(event, 429, { error: 'Muitos pedidos seguidos. Aguarde um instante.' });
   }
   try {
     const { db } = require('./firebase-init');
     if (!db) return resposta(event, 503, { error: 'Conversa indisponível agora.' });
-    const [status, out] = await executar(body, auth.uid, db, { master: auth.role === 'master', email: auth.email });
+    const [status, out] = await executar(body, auth.uid, db, { master: auth.role === 'master', email: auth.email, emailVerificado: auth.emailVerificado === true });
     return resposta(event, status, out);
-  } catch {
+  } catch (e) {
+    const payload = body && typeof body === 'object' && body.video ? { ...body, video: '[video]' } : body;
+    console.error('body-coach-chat 503', {
+      acao: body && (body.acao || body.action),
+      erro: (e && e.message) || e,
+      stack: e && e.stack,
+      payload,
+    });
     return resposta(event, 503, { error: 'Conversa indisponível agora. Tente de novo.' });
   }
 };

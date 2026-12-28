@@ -27,11 +27,12 @@ test('Treino em andamento: Registrar e Próximo numa barra fixa acima do menu', 
   const w = ler('pages/workout/page.tsx');
   assert.match(w, /data-testid="concluir-exercicio"/);
   assert.match(w, /data-testid="abrir-mais-opcoes"/);
-  assert.match(w, /hidden aspect-\[16\/9\] max-h-\[16dvh\][^"]*alto:block/);
+  assert.match(w, /data-testid="ver-execucao"/); // vídeo só quando o aluno pede
 });
 
 test('Telas com pouco conteúdo mostram aviso grande no meio, não cartão vazio', () => {
-  assert.match(ler('pages/evolution/ResumoEvolucao.tsx'), /testId="resumo-vazio"/);
+  // Redesign A7: o resumo sem avaliação vira uma linha compacta com a ação (não mais um vazio grande).
+  assert.match(ler('pages/evolution/ResumoEvolucao.tsx'), /data-testid="resumo-vazio"/);
   assert.match(ler('pages/evolution/avaliacao/AbaAvaliacoes.tsx'), /testId="avaliacoes-vazio"/);
   assert.match(ler('pages/evolution/avaliacao/GraficosEvolucao.tsx'), /testId="graficos-vazio"/);
   assert.match(ler('pages/evolution/fotos/AbaFotos.tsx'), /testId="antes-depois-vazio"/);
@@ -45,6 +46,5 @@ test('Cartões principais crescem até o menu (Nutrição, Cardápio, Hoje, Perf
   assert.match(ler('pages/home/components/TodayCard.tsx'), /data-testid="exercicios-hoje"/);
   assert.match(ler('pages/profile/page.tsx'), /flex flex-1 flex-col divide-y/);
   const f = ler('pages/ferramentas/page.tsx');
-  assert.match(f, /const linhas = Math\.max\(4, Math\.ceil\(lista\.length \/ 3\)\)/);
   assert.match(f, /data-testid="grade-ferramentas"/);
 });

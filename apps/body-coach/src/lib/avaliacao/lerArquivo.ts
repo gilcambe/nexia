@@ -39,9 +39,9 @@ async function lerPdf(arquivo: File, aviso: Progresso): Promise<Importado> {
     const pg = await doc.getPage(i);
     const vp = pg.getViewport({ scale: 1 });
     const tc = await pg.getTextContent();
-    const itens = (tc.items as { str?: string; transform?: number[] }[])
+    const itens = (tc.items as { str?: string; transform?: number[]; width?: number }[])
       .filter((it) => it.str && it.transform)
-      .map((it) => ({ str: it.str as string, x: it.transform![4], y: vp.height - it.transform![5] }));
+      .map((it) => ({ str: it.str as string, x: it.transform![4], y: vp.height - it.transform![5], w: it.width ?? 0 }));
     letras += itens.reduce((a, it) => a + it.str.trim().length, 0);
     paginas.push({ itens, largura: vp.width });
   }
@@ -105,4 +105,31 @@ export async function textoDoPdf(arquivo: File): Promise<string> {
     t += `${(tc.items as { str?: string }[]).map((it) => it.str ?? '').join(' ')}\n`;
   }
   return t;
+}
+
+// Texto de qualquer arquivo (ficha de treino): PDF com texto, PDF escaneado (OCR), foto (OCR) ou texto puro.
+export async function textoDoArquivo(arquivo: File, aviso: Progresso = () => {}): Promise<string> {
+  const nome = arquivo.name.toLowerCase();
+  const tipo = arquivo.type;
+  if (tipo === 'application/pdf' || nome.endsWith('.pdf')) {
+    aviso('Abrindo o PDF...');
+    const t = await textoDoPdf(arquivo);
+    if (t.replace(/\s/g, '').length > 40) return t;
+    // PDF escaneado (só imagem): desenha as páginas e lê com OCR.
+    const lib = await pdfjs();
+    const doc = await lib.getDocument({ data: new Uint8Array(await arquivo.arrayBuffer()) }).promise;
+    const telas: HTMLCanvasElement[] = [];
+    for (let i = 1; i <= Math.min(doc.numPages, 3); i += 1) {
+      const pg = await doc.getPage(i);
+      const vp = pg.getViewport({ scale: 2 });
+      const canvas = document.createElement('canvas');
+      canvas.width = vp.width;
+      canvas.height = vp.height;
+      await pg.render({ canvasContext: canvas.getContext('2d')!, viewport: vp }).promise;
+      telas.push(canvas);
+    }
+    return ocr(telas, aviso);
+  }
+  if (tipo.startsWith('image/') || /\.(jpe?g|png|webp|heic)$/.test(nome)) return ocr([arquivo], aviso);
+  return arquivo.text();
 }

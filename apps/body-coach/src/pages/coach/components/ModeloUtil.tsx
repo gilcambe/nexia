@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { listarModelos, salvarModelo, verModelo, type ModeloResumo } from '@/lib/coach/equipe';
+import { painelAlunos, type LinhaAluno } from '@/lib/coach/alunos';
 import type { FichaCoach } from '@/lib/coach/fichaCoach';
 import type { Plano } from './DietaEditor';
 
@@ -64,6 +65,46 @@ export function SalvarComoModelo({ tipo, dados, nomePadrao }: { tipo: 'ficha' | 
           {erro && <p role="alert" className="mt-1 text-xs text-red-600">{erro}</p>}
         </>
       )}
+    </div>
+  );
+}
+
+// Dono 18/12/2026 (#4648): "Copiar para outro aluno". Abre o plano do outro aluno já com uma CÓPIA desta
+// ficha/dieta no editor; o coach ajusta e só então envia. Nada é salvo até ele tocar em enviar, e a cópia
+// é independente (mudar a do aluno novo não mexe na do primeiro nem no modelo).
+export function CopiarParaAluno({ tipo, dados, uidAtual }: { tipo: 'ficha' | 'dieta'; dados: FichaCoach | Plano; uidAtual: string }) {
+  const navigate = useNavigate();
+  const [aberto, setAberto] = useState(false);
+  const [alunos, setAlunos] = useState<LinhaAluno[] | null>(null);
+  const [erro, setErro] = useState('');
+  useEffect(() => { if (aberto && !alunos) painelAlunos().then((p) => setAlunos(p.alunos.filter((a) => a.uid !== uidAtual))).catch((e: Error) => setErro(e.message)); }, [aberto, alunos, uidAtual]);
+  if (!aberto) {
+    return (
+      <button type="button" onClick={() => setAberto(true)} className="w-full rounded-xl border border-dashed border-primary-300 px-3 py-2 text-xs font-semibold text-primary-700" data-testid="copiar-para-aluno">
+        <i className="ri-file-copy-line mr-1"></i>Copiar para outro aluno (e adaptar)
+      </button>
+    );
+  }
+  return (
+    <div className="rounded-xl border border-primary-200 bg-primary-50 p-3" data-testid="copiar-lista">
+      <div className="flex items-center justify-between">
+        <p className="text-xs font-semibold text-foreground-800">Para qual aluno?</p>
+        <button type="button" onClick={() => setAberto(false)} className="text-xs font-semibold text-foreground-500">Cancelar</button>
+      </div>
+      {alunos == null && !erro && <p className="mt-2 text-xs text-foreground-500">Carregando alunos...</p>}
+      {alunos?.length === 0 && <p className="mt-2 text-xs text-foreground-500">Você não tem outro aluno.</p>}
+      <ul className="mt-2 space-y-1.5">
+        {alunos?.map((a) => (
+          <li key={a.uid}>
+            <button type="button" onClick={() => navigate(`/coach/alunos/${a.uid}?aba=${tipo === 'ficha' ? 'treino' : 'dieta'}`, { state: { copia: { tipo, dados: JSON.parse(JSON.stringify(dados)) } } })}
+              className="flex w-full items-center justify-between rounded-lg border border-background-200 bg-background-50 px-3 py-2 text-left text-sm">
+              <span className="font-medium text-foreground-900">{a.nome}</span>
+              <span className="text-xs text-foreground-500">{(tipo === 'ficha' ? a.temFicha : a.temDieta) ? 'já tem: a cópia substitui ao enviar' : ''}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {erro && <p role="alert" className="mt-1 text-xs text-red-600">{erro}</p>}
     </div>
   );
 }

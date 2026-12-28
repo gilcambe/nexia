@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { DIVISOES, divisaoSugerida, type Divisao, type EstadoDoDia } from '@/lib/dayPlan';
 import type { Grupo } from '@/lib/exerciseDb';
 import { treinoDiferente } from '@/lib/treinoDiferente';
@@ -6,6 +6,7 @@ import { diasPorSemana, tempoDoPerfil } from '@/lib/ficha';
 import { useReadiness } from '@/components/feature/ReadinessContext';
 import { statusMeta } from '@/lib/readinessEngine';
 import MusicaTreino from './MusicaTreino';
+import CheckinAcademia from './CheckinAcademia';
 
 interface PreTreinoProps {
   respostas: Record<string, unknown>;
@@ -39,6 +40,9 @@ export default function PreTreino({ respostas, divisaoInicial, diaInicial, onSta
   const [divisao, setDivisao] = useState<Divisao>(divisaoPadrao);
   const [diaDaDivisao, setDiaDaDivisao] = useState<number>(diaInicial ?? 0);
   const [mudando, setMudando] = useState(false);
+  // As opções abrem abaixo da dobra no celular: leva a tela até elas (antes parecia que o botão não fazia nada).
+  const opcoes = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (mudando) opcoes.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, [mudando]);
   const [enfase, setEnfase] = useState<Grupo[]>([]);
   
   // O check-in de Prontidão de hoje já responde sono e energia (o aluno pode mudar aqui).
@@ -64,7 +68,10 @@ export default function PreTreino({ respostas, divisaoInicial, diaInicial, onSta
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [today?.check_in_date, today?.readiness_score]);
   const [tempoMin, setTempoMin] = useState<number>(tempoDoPerfil(respostas));
-  const [dores, setDores] = useState<string>('');
+  // Perguntas já vêm preenchidas (check-in, perfil, dor de hoje): ficam num resumo de 1 linha; "Mudar" abre tudo.
+  const [ajustando, setAjustando] = useState(false);
+  // "Doeu? Fala comigo" guarda a dor de hoje: o pré-treino já começa com ela preenchida.
+  const [dores, setDores] = useState<string>(() => { try { const d = JSON.parse(localStorage.getItem('bc_dor_hoje') || 'null'); return d && d.dia === new Date().toISOString().slice(0, 10) ? String(d.texto || '') : ''; } catch { return ''; } });
 
   const diasDaDivisaoAtual = DIVISOES[divisao].dias;
 
@@ -103,16 +110,23 @@ export default function PreTreino({ respostas, divisaoInicial, diaInicial, onSta
       <div className="mb-2">
         <p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">Treino de hoje · {DIVISOES[divisao].nome}</p>
         <h1 className="text-xl font-bold leading-tight tracking-tight">{diasDaDivisaoAtual[diaDaDivisao]?.titulo ?? diasDaDivisaoAtual[0].titulo}</h1>
+        {diasDaDivisaoAtual.length > 1 && (
+          <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Escolher o treino de hoje" data-testid="escolher-treino">
+            {diasDaDivisaoAtual.map((d, i) => (
+              <button key={i} type="button" onClick={() => setDiaDaDivisao(i)} aria-pressed={i === diaDaDivisao}
+                className={`rounded-full px-3 py-2 text-xs font-semibold ${i === diaDaDivisao ? 'bg-emerald-600 text-white' : 'border border-slate-300 text-slate-700 dark:border-slate-700 dark:text-slate-200'}`}>
+                {d.titulo}{divisao === divisaoPadrao && i === (diaInicial ?? 0) ? ' · da vez' : ''}
+              </button>
+            ))}
+          </div>
+        )}
+        {(divisao !== divisaoPadrao || diaDaDivisao !== (diaInicial ?? 0)) && <p className="mt-1.5 text-xs text-amber-600 dark:text-amber-400">Só por hoje. A sua ficha continua a mesma.</p>}
       </div>
 
       <div className="mb-2"><MusicaTreino variante="cartao" /></div>
+      <div className="mb-2"><CheckinAcademia /></div>
 
       <form onSubmit={handleSubmit} className="space-y-2.5 pb-16 sm:space-y-6 sm:pb-0">
-        {/* Treino da ficha */}
-        <div className={mudando ? 'rounded-xl border border-amber-200 px-3 py-1.5' : 'hidden'}>
-          {mudando && <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">Treino diferente só por hoje. A sua ficha continua a mesma.</p>}
-        </div>
-
         {/* Como você está hoje */}
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 sm:p-5 shadow-sm space-y-2.5 sm:space-y-6">
           <h2 className="text-sm font-semibold flex items-center gap-2">
@@ -124,6 +138,7 @@ export default function PreTreino({ respostas, divisaoInicial, diaInicial, onSta
             </p>
           )}
 
+          {ajustando ? (<>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-4">
             {/* Sono */}
             <div className="grid grid-cols-[4.5rem_1fr] items-center gap-2 sm:block">
@@ -243,12 +258,18 @@ export default function PreTreino({ respostas, divisaoInicial, diaInicial, onSta
               className="w-full bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 placeholder:text-slate-400"
             />
           </div>
+          </>) : (
+            <button type="button" onClick={() => setAjustando(true)} className="flex w-full items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 text-left text-xs text-slate-600 dark:bg-slate-800/60 dark:text-slate-300" data-testid="pre-resumo">
+              <span className="min-w-0 truncate">{{ bom: 'Dormi bem', regular: 'Sono regular', ruim: 'Dormi mal' }[sono]} · {{ comi_bem: 'Comi bem', comi_pouco: 'Comi pouco', jejum: 'Em jejum' }[alimentacao]} · Energia {energia} · {tempoMin} min{dores ? ' · com dor' : ''}</span>
+              <span className="shrink-0 font-semibold text-emerald-700 dark:text-emerald-300">Mudar</span>
+            </button>
+          )}
         </div>
 
         {mudando && (
           <>
         {/* Escolha da Divisão */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
+        <div ref={opcoes} className="scroll-mt-20 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
           <h2 className="text-base font-semibold flex items-center gap-2">
             Divisão só para hoje
           </h2>

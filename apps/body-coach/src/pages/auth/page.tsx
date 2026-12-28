@@ -1,16 +1,19 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '@/components/feature/AuthContext';
 import { sendPasswordResetEmail } from 'firebase/auth';
 import { getFirebase } from '@/lib/firebaseClient';
 import { guardarCodigoDigitado } from '@/lib/acesso';
+import { ehAndroid, linkParaChrome, navegadorInterno } from '@/lib/navegadorInterno';
+import { guardarSexoCadastro, sexoDoCadastro } from '@/lib/sexoCadastro';
 
 
 type Mode = 'login' | 'signup';
 
 export default function Auth() {
   const navigate = useNavigate();
-  const { signIn, signUp, signInGoogle } = useAuth();
+  const { signIn, signUp, signInGoogle, user, loading } = useAuth();
+  const [interno] = useState(() => navegadorInterno());
   const location = useLocation();
   // Volta para onde a pessoa estava (ex.: a loja de um coach) depois de entrar.
   const voltar = (location.state as { from?: string } | null)?.from;
@@ -21,6 +24,7 @@ export default function Auth() {
 
   const [mode, setMode] = useState<Mode>(() => (ehPersonal || params.get('modo') === 'criar' ? 'signup' : 'login'));
   const [name, setName] = useState('');
+  const [sexo, setSexo] = useState(sexoDoCadastro);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   // "Tenho um convite": o mesmo código do link (cupom, dias grátis ou código do coach) digitado à mão.
@@ -30,8 +34,19 @@ export default function Auth() {
   const [info, setInfo] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [google, setGoogle] = useState(false);
+  // Volta do login com Google por redirecionamento (quando a janelinha não abre): a página recarrega aqui já
+  // logada. Leva para dentro do app (o início manda quem é novo para o cadastro inicial). Não interfere quando a
+  // pessoa está entrando ou criando conta por aqui (cada botão já leva ao lugar certo).
+  const agindo = useRef(false);
+  const pedeCriar = ehPersonal || params.get('modo') === 'criar';
+  useEffect(() => {
+    if (pedeCriar) return; // abriu "criar conta" de propósito (ex.: "Sou personal"): fica aqui
+    if (!loading && user && !agindo.current) navigate(destino ?? '/', { replace: true });
+  }, [loading, user, destino, navigate, pedeCriar]);
 
   const handleGoogle = async () => {
+    if (mode === 'signup' && !sexo) { setError('Escolha Homem ou Mulher.'); return; }
+    agindo.current = true;
     setError(null);
     setInfo(null);
     setGoogle(true);
@@ -85,11 +100,16 @@ export default function Auth() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    agindo.current = true;
     setError(null);
     setInfo(null);
 
     if (!email.trim() || !password) {
       setError('Preencha e-mail e senha para continuar.');
+      return;
+    }
+    if (mode === 'signup' && !sexo) {
+      setError('Escolha Homem ou Mulher.');
       return;
     }
     if (mode === 'signup' && !name.trim()) {
@@ -178,6 +198,21 @@ export default function Auth() {
                 : 'Crie sua conta e tenha seus próprios dados de evolução.'}
           </p>
 
+          {mode === 'signup' && (
+            <div className="mt-5" data-testid="sexo-cadastro">
+              <p className="text-sm font-medium text-foreground-600">Você é</p>
+              <div className="mt-1.5 grid grid-cols-2 gap-2">
+                {([['M', 'Homem', 'ri-men-line'], ['F', 'Mulher', 'ri-women-line']] as const).map(([v, l, ic]) => (
+                  <button key={v} type="button" aria-pressed={sexo === v}
+                    onClick={() => { setSexo(v); guardarSexoCadastro(v); setError(null); }}
+                    className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold transition active:scale-95 ${sexo === v ? 'border-primary-300 bg-primary-500 text-background-50' : 'border-background-200 bg-background-50 text-foreground-700'}`}>
+                    <i className={ic}></i>{l}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           <button
             type="button"
             onClick={handleGoogle}
@@ -196,6 +231,14 @@ export default function Auth() {
             )}
             Entrar com Google
           </button>
+          {interno && (
+            <div data-testid="aviso-navegador-interno" className="mt-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+              <p>O {interno} não deixa entrar com Google aqui dentro. Abra no navegador do celular, ou entre com e-mail abaixo.</p>
+              {ehAndroid()
+                ? <a href={linkParaChrome(window.location.href)} className="mt-2 inline-block rounded-md bg-amber-500 px-3 py-1.5 font-semibold text-white">Abrir no Chrome</a>
+                : <p className="mt-1 font-semibold">Toque em ••• (no canto) e depois em “Abrir no navegador”.</p>}
+            </div>
+          )}
 
           <div className="mt-5 flex items-center gap-3 text-xs text-foreground-400">
             <span className="h-px flex-1 bg-background-200" />
@@ -238,7 +281,7 @@ export default function Auth() {
             ))}
 
             <label className="flex flex-col gap-1.5">
-              <span className="text-sm font-medium text-foreground-600">E-mail ou usuário</span>
+              <span className="text-sm font-medium text-foreground-600">E-mail</span>
               <input
                 type="text"
                 inputMode="email"
@@ -308,7 +351,7 @@ export default function Auth() {
           <Link to="/termos" className="underline">termos de uso</Link>
           {' '}e{' '}
           <Link to="/privacidade" className="underline">política de privacidade</Link>
-          .
+          {/Android/i.test(navigator.userAgent) ? ' e em participar do teste do app na Google Play.' : '.'}
         </p>
 
         <p className="mt-4 text-center">

@@ -5,6 +5,7 @@ import { useAuth } from '@/components/feature/AuthContext';
 import MonitorCardiaco, { useFC } from '@/components/feature/MonitorCardiaco';
 import { chatApi } from '@/lib/chat';
 import { duplaAtual, enviarStatusDupla, guardarDupla, type SalaDupla } from '@/lib/ferramentas/social';
+import { nomeCompleto } from '@/lib/nome';
 
 const RECADOS = ['Bora! 🔥', 'Mais uma! 💪', 'Água! 💧', 'Tô cansado 😮‍💨', 'Terminei! ✅'];
 const ha = (em?: number) => {
@@ -23,7 +24,7 @@ export default function Dupla() {
   const [erro, setErro] = useState('');
   const [ocupado, setOcupado] = useState(false);
   const [copiado, setCopiado] = useState(false);
-  const nome = profile?.full_name || user?.email?.split('@')[0] || 'Parceiro';
+  const nome = nomeCompleto(profile, user, 'Parceiro');
 
   const ver = useCallback(async (c: string) => {
     try {

@@ -4,7 +4,7 @@ import { apiPath } from "@/config/env";
 
 // Central NEXIA: conversa com /api/central (só o administrador). Cada parte vem num pedido separado.
 
-export interface Produto { id: string; nome: string; icone: string; frase: string; logo?: string; segmento?: string; site?: string; painel?: string; suporte?: string; pendente?: boolean; tipo?: "produto" | "cliente" | "tenant" | string }
+export interface Produto { id: string; nome: string; icone: string; frase: string; logo?: string; segmento?: string; site?: string; painel?: string; suporte?: string; pendente?: boolean; tipo?: "produto" | "cliente" | "tenant" | "plataforma" | "interno" | string }
 export interface Medida { id: string; ok: boolean | null; /* null = sem medição com prova (#2882) */ codigo: number; tempo: number; lento: boolean; quando?: string | null }
 export interface Maquina { nome: string; cpu?: string; ramTotal?: number | null; ramLivre?: number | null; modelos?: string[]; ollamaOk?: boolean; visto_em?: string; online: boolean }
 export interface Tarefa { numero: number; titulo: string; link: string; quando: string; atribuidoA?: string; gratis: boolean; motivo?: string } // Adicionado gratis
@@ -51,7 +51,7 @@ export interface RotaSaude {
   erros: number; codigos: Record<string, number>; tempoMedio: number | null; ultimaQueda: string | null; agora: boolean;
 }
 export interface Cota { id: string; nome: string; limite: number; usado: number | null; pct: number | null }
-export interface Cotas { itens: Cota[]; perto: string[]; frear: boolean; limiar: number; firestoreErro?: string; em: string }
+export interface Cotas { itens: Cota[]; perto: string[]; frear: boolean; limiar: number; usoServidor?: Cota | null; firestoreErro?: string; em: string }
 export interface ErroRecente { em: number; rid: string; rota: string; metodo: string; codigo: number; msg: string }
 export interface Historico { dias: number; amostras: number; desde: string | null; rotas: RotaSaude[]; porDia: { dia: string; disponibilidade: number }[] }
 // Conectar IAs (#1958): 3 vagas de chave grátis. A chave nunca vem para a página.
@@ -154,7 +154,9 @@ export function useCentral() {
     return body as { ok: boolean; mensagem: string };
   }, [getToken]);
 
-  return { buscar, agir, entrarSuporte, distribuirTarefas, enviarTarefasParaContas, marcarTodasTarefasComoGratuitas };
+  // Fábrica (M5): leitura genérica `?parte=...&...` para partes novas sem mexer no tipo Parte.
+  const ler = useCallback(<T,>(query: string) => pedir<T>({ query: query.startsWith("?") ? query : `?${query}` }), [pedir]);
+  return { buscar, ler, agir, entrarSuporte, distribuirTarefas, enviarTarefasParaContas, marcarTodasTarefasComoGratuitas };
 }
 
 export const reais = (v: number) => (v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });

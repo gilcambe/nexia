@@ -11,6 +11,7 @@
     if (!RS.test(t)) return;
     const pai = no.parentNode;
     if (!pai || (pai.classList && pai.classList.contains('valor')) || /^(SCRIPT|STYLE|TEXTAREA|INPUT)$/.test(pai.nodeName)) return;
+    if (pai.namespaceURI === 'http://www.w3.org/2000/svg' || (pai.closest && pai.closest('svg'))) { pai.classList.add('valor'); return; }
     const frag = document.createDocumentFragment();
     let ultimo = 0; RS.lastIndex = 0; let m;
     while ((m = RS.exec(t))) {
@@ -31,7 +32,8 @@
     const b = document.getElementById('olho');
     if (b) { b.setAttribute('aria-pressed', String(ligado)); b.textContent = ligado ? '🙈' : '👁'; }
   }
-  const alvo = document.getElementById('conteudo');
+  // Redesign: esconde TODOS os valores, também nos avisos, janelas e na folha do Lançar (não só no conteúdo da aba).
+  const alvo = document.getElementById('conteudo') ? document.body : null;
   if (alvo) {
     let esperando = false;
     new MutationObserver(() => { if (esperando) return; esperando = true; setTimeout(() => { esperando = false; varrer(alvo); }, 50); }).observe(alvo, { childList: true, subtree: true, characterData: false });

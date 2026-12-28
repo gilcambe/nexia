@@ -6,6 +6,7 @@ import SoPapel from "../components/feature/SoPapel";
 import Home from "../pages/home/page";
 import Auth from "../pages/auth/page";
 import { carregar } from "./carregar";
+import { Navigate } from "react-router-dom";
 
 // Telas carregadas só quando o aluno abre (app abre mais rápido no 4G). Hoje e Entrar vêm junto.
 const Workout = carregar(() => import("../pages/workout/page"));
@@ -20,6 +21,7 @@ const Feedback = carregar(() => import("../pages/feedback/page"));
 const Termos = carregar(() => import("../pages/privacy/Termos"));
 const Conheca = carregar(() => import("../pages/conheca/page"));
 const Planos = carregar(() => import("../pages/planos/page"));
+const Experimentar = carregar(() => import("../pages/experimentar/page"));
 const Instalar = carregar(() => import("../pages/instalar/page"));
 const Respirar = carregar(() => import("../pages/breathe/page"));
 const Exams = carregar(() => import("../pages/exams/page"));
@@ -35,13 +37,20 @@ const RelatorioAluno = carregar(() => import("../pages/coach/RelatorioAluno"));
 const Demonstracoes = carregar(() => import("../pages/coach/Demonstracoes"));
 const MeusAlunos = carregar(() => import("../pages/coach/MeusAlunos"));
 const AlunoPlano = carregar(() => import("../pages/coach/AlunoPlano"));
+const AlunoAcompanha = carregar(() => import("../pages/coach/AlunoAcompanha"));
+const MeuAcompanhamento = carregar(() => import("../pages/acompanhamento/page"));
 const AnamneseCoach = carregar(() => import("../pages/coach/AnamneseCoach"));
 const Modelos = carregar(() => import("../pages/coach/Modelos"));
 const ModeloEditar = carregar(() => import("../pages/coach/ModeloEditar"));
 const Anamnese = carregar(() => import("../pages/anamnese/page"));
 const Avisos = carregar(() => import("../pages/avisos/page"));
+const Receber = carregar(() => import("../pages/receber/page"));
 const Financeiro = carregar(() => import("../pages/coach/Financeiro"));
+const AgendaCoach = carregar(() => import("../pages/coach/Agenda"));
+const CheckinCoach = carregar(() => import("../pages/coach/Checkin"));
+const TermoCoach = carregar(() => import("../pages/coach/Termo"));
 const Programas = carregar(() => import("../pages/coach/Programas"));
+const Parcerias = carregar(() => import("../pages/coach/Parcerias"));
 const Loja = carregar(() => import("../pages/loja/page"));
 const Feed = carregar(() => import("../pages/feed/page"));
 const Equipe = carregar(() => import("../pages/equipe/page"));
@@ -73,6 +82,11 @@ const routes: RouteObject[] = [
   {
     path: "/conheca",
     element: <Conheca />,
+  },
+  {
+    // 3 perguntas e o treino na hora, sem cadastro (24/12/2026)
+    path: "/experimentar",
+    element: <Experimentar />,
   },
   {
     // página de vendas pública: preços, confiança e dúvidas, com botão do Pix
@@ -130,6 +144,8 @@ const routes: RouteObject[] = [
     children: [
       { index: true, element: <SoPapel papel="aluno"><Home /></SoPapel> },
       { path: "workout", element: <SoPapel papel="aluno"><Workout /></SoPapel> },
+      // Convite de disputa (o código já foi guardado em capturarIndicacao): abre as disputas, que entram sozinhas.
+      { path: "disputa/:codigo", element: <Navigate to="/ferramentas/disputas" replace /> },
       { path: "nutrition", element: <SoPapel papel="aluno"><Nutrition /></SoPapel> },
       { path: "evolution", element: <SoPapel papel="aluno"><Evolution /></SoPapel> },
       { path: "plan", element: <SoPapel papel="aluno"><Plan /></SoPapel> },
@@ -138,6 +154,8 @@ const routes: RouteObject[] = [
       { path: "chat", element: <Chat /> },
       { path: "coach/alunos", element: <SoPapel papel="coach"><MeusAlunos /></SoPapel> },
       { path: "coach/alunos/:uid", element: <SoPapel papel="coach"><AlunoPlano /></SoPapel> },
+      { path: "coach/acompanha/:uid", element: <SoPapel papel="coach"><AlunoAcompanha /></SoPapel> },
+      { path: "acompanhamento", element: <SoPapel papel="aluno"><MeuAcompanhamento /></SoPapel> },
       { path: "coach/anamnese", element: <SoPapel papel="coach"><AnamneseCoach /></SoPapel> },
       { path: "coach/modelos", element: <SoPapel papel="coach"><Modelos /></SoPapel> },
       { path: "coach/convites", element: <SoPapel papel="coach"><Convites /></SoPapel> },
@@ -147,7 +165,11 @@ const routes: RouteObject[] = [
       { path: "anamnese", element: <SoPapel papel="aluno"><Anamnese /></SoPapel> },
       { path: "avisos", element: <Avisos /> },
       { path: "coach/financeiro", element: <SoPapel papel="coach"><Financeiro /></SoPapel> },
+      { path: "coach/agenda", element: <SoPapel papel="coach"><AgendaCoach /></SoPapel> },
+      { path: "coach/checkin", element: <SoPapel papel="coach"><CheckinCoach /></SoPapel> },
+      { path: "coach/termo", element: <SoPapel papel="coach"><TermoCoach /></SoPapel> },
       { path: "coach/programas", element: <SoPapel papel="coach"><Programas /></SoPapel> },
+      { path: "coach/parcerias", element: <SoPapel papel="coach"><Parcerias /></SoPapel> },
       { path: "feed", element: <Feed /> },
       { path: "coach/evolucao", element: <SoPapel papel="coach"><AlunosEvolucao /></SoPapel> },
       { path: "coach/demonstracoes", element: <SoPapel papel="coach"><Demonstracoes /></SoPapel> },
@@ -159,6 +181,7 @@ const routes: RouteObject[] = [
       { path: "admin/acessos", element: <AcessosAdmin /> },
       { path: "admin/painel", element: <PainelAdmin /> },
       { path: "guia", element: <Guia /> },
+      { path: "receber", element: <SoPapel papel="aluno"><Receber /></SoPapel> },
       { path: "coach/plano", element: <SoPapel papel="coach"><MeuPlano /></SoPapel> },
       { path: "respirar", element: <SoPapel papel="aluno"><Respirar /></SoPapel> },
       { path: "ferramentas", element: <Ferramentas /> },

@@ -1,5 +1,5 @@
 // Contador de repetições pela câmera: ângulo de uma articulação (MediaPipe Pose) + máquina de estados com folga.
-export interface P { x: number; y: number; visibility?: number }
+export interface P { x: number; y: number; z?: number; visibility?: number }
 
 export interface ExercicioCamera {
   id: string; nome: string; dica: string;
@@ -24,17 +24,35 @@ export function angulo(a: P, b: P, c: P): number {
   return g;
 }
 
+/** O mesmo ângulo em 3D (pontos em metros do detector): não depende de o celular estar bem de lado. */
+export function angulo3d(a: P, b: P, c: P): number {
+  const u = [a.x - b.x, a.y - b.y, (a.z ?? 0) - (b.z ?? 0)], v = [c.x - b.x, c.y - b.y, (c.z ?? 0) - (b.z ?? 0)];
+  const cos = (u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) / (Math.hypot(...u) * Math.hypot(...v) || 1);
+  return (Math.acos(Math.min(1, Math.max(-1, cos))) * 180) / Math.PI;
+}
+
 // Escolhe o lado mais visível e devolve o ângulo (ou null se o corpo não aparece).
-export function anguloDoExercicio(ex: ExercicioCamera, pts: P[]): number | null {
+export function anguloDoExercicio(ex: ExercicioCamera, pts: P[], mundo?: P[]): number | null {
   let melhor: { vis: number; ang: number } | null = null;
   for (const [a, b, c] of ex.juntas) {
     const pa = pts[a], pb = pts[b], pc = pts[c];
     if (!pa || !pb || !pc) continue;
     const vis = Math.min(pa.visibility ?? 1, pb.visibility ?? 1, pc.visibility ?? 1);
     if (vis < 0.5) continue;
-    if (!melhor || vis > melhor.vis) melhor = { vis, ang: angulo(pa, pb, pc) };
+    if (!melhor || vis > melhor.vis) melhor = { vis, ang: mundo?.[a] && mundo[b] && mundo[c] ? angulo3d(mundo[a], mundo[b], mundo[c]) : angulo(pa, pb, pc) };
   }
   return melhor?.ang ?? null;
+}
+
+/** Em 3D a pessoa em pé pode medir menos que o esperado: o "em cima" vira o maior ângulo dela nos últimos 8 s. A profundidade pedida quase não muda. */
+export class Regua {
+  private vistos: [number, number][] = [];
+  ajustar(ex: ExercicioCamera, ang: number, t: number): ExercicioCamera {
+    this.vistos.push([t, ang]);
+    while (this.vistos.length && t - this.vistos[0][0] > 8000) this.vistos.shift();
+    const topo = Math.max(ex.estendido - 30, ...this.vistos.map(([, a]) => a));
+    return { ...ex, estendido: Math.min(ex.estendido, topo - 10), flexionado: Math.min(ex.flexionado + 10, topo - 45), parcial: Math.min(ex.parcial, topo - 25) };
+  }
 }
 
 export interface EstadoReps { reps: number; parciais: number; fase: 'cima' | 'descendo' | 'baixo'; menor: number; aviso: string }

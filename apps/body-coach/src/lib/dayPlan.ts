@@ -129,6 +129,21 @@ export function faseDoCiclo(c: Ciclo | null | undefined, agora = new Date()): { 
   return { fase, dia };
 }
 
+// B21 (compilado de 10/12/2026): menopausa / perimenopausa (opcional, desligado por padrão; a aluna liga no Perfil).
+// O app só ajusta o dia pelos sintomas que ela marcar — não diagnostica nem substitui a médica ou o médico.
+export type SintomaMenopausa = 'fogacho' | 'sono' | 'articulacao' | 'cansaco';
+export interface Menopausa { ligado?: boolean; sintomas?: SintomaMenopausa[] }
+export function ajusteMenopausa(m: Menopausa | null | undefined): { rirExtra: number; avisos: string[] } | null {
+  if (!m?.ligado) return null;
+  const s = new Set(m.sintomas ?? []);
+  const avisos = ['Menopausa: musculação ajuda a manter massa muscular e ossos fortes — mantenha a força como base do treino.'];
+  let rirExtra = 0;
+  if (s.has('sono') || s.has('cansaco')) { rirExtra += 1; avisos.push('Sono ruim ou cansaço: deixei mais reserva hoje (pare 1 a 2 repetições antes da falha).'); }
+  if (s.has('articulacao')) avisos.push('Dor nas articulações: aqueça 5 a 8 minutos e prefira amplitude confortável. Se doer no movimento, pare.');
+  if (s.has('fogacho')) avisos.push('Calorões: treine em lugar ventilado, tenha água por perto e descanse um pouco mais entre as séries se precisar.');
+  return { rirExtra, avisos };
+}
+
 const AVISO_CICLO: Record<FaseCiclo, string> = {
   menstrual: 'Fase menstrual: se tiver cólica ou cansaço, pegue mais leve (deixei mais reserva nos primeiros dias). Treinar costuma até aliviar.',
   folicular: 'Fase folicular: muitas mulheres se sentem mais fortes agora. Boa hora para tentar subir a carga.',
@@ -176,6 +191,7 @@ export interface EntradaDoDia {
   enfase: Grupo[]; // grupos que o aluno quer priorizar
   estado: EstadoDoDia;
   variacao: number; // muda a escolha dos exercícios de uma sessão para outra
+  agora?: number; // instante usado no blocoAtual (testes: mesma data = mesmo treino)
 }
 
 export interface TreinoDoDia { sessao: Session; avisos: string[]; lesoes: Lesao[] }
@@ -259,7 +275,7 @@ export function montarTreinoDoDia(e: EntradaDoDia): TreinoDoDia {
   const equipOk = LOCAIS_TREINO[local] ?? null;
   const foco = focoDe(e.respostas);
   const rotina = String(e.respostas.lifestyle ?? '');
-  const semente = hash(`${String(e.respostas.name ?? '')}|${sexo}|${objetivos.join(',')}|${local}|${blocoAtual()}`) + e.variacao;
+  const semente = hash(`${String(e.respostas.name ?? '')}|${sexo}|${objetivos.join(',')}|${local}|${Number(e.respostas.bloco) || blocoAtual(e.agora)}`) + e.variacao;
   const mob = Array.isArray(e.respostas.mobility) ? (e.respostas.mobility as string[]) : [];
   const cadeirante = mob.includes('Cadeirante');
   const idoso = mob.includes('60 anos ou mais');
@@ -280,6 +296,8 @@ export function montarTreinoDoDia(e: EntradaDoDia): TreinoDoDia {
   if (cadeirante) avisos.push('Treino adaptado para cadeirante: só exercícios feitos sentado, sem pernas em pé, esteira ou impacto.');
   for (const m of (Array.isArray(e.respostas.modality) ? (e.respostas.modality as string[]) : [])) if (DICAS_MODALIDADE[m] && !cadeirante) avisos.push(DICAS_MODALIDADE[m]);
   const ciclo = sexo === 'F' ? faseDoCiclo(e.respostas.ciclo as Ciclo | undefined) : null;
+  const meno = sexo === 'F' ? ajusteMenopausa(e.respostas.menopausa as Menopausa | undefined) : null;
+  if (meno) { rir += meno.rirExtra; avisos.push(...meno.avisos); }
   if (ciclo) {
     if (ciclo.fase === 'menstrual' && ciclo.dia <= 3) rir += 1;
     avisos.push(`Dia ${ciclo.dia} do ciclo. ${AVISO_CICLO[ciclo.fase]}`);
@@ -325,7 +343,21 @@ export function montarTreinoDoDia(e: EntradaDoDia): TreinoDoDia {
     const primeiros = [compostos[0] ?? isolados[0], segundo].filter((x, i, l): x is Exercicio => !!x && l.indexOf(x) === i);
     const ordem = [...primeiros, ...compostos.filter((x) => !primeiros.includes(x)), ...isolados.filter((x) => !primeiros.includes(x))];
     ordem.forEach((x, i) => posNoGrupo.set(x.id, i - (foco.includes(g) || e.enfase.includes(g) ? 1 : 0)));
-    escolhidos.push(...ordem.slice(0, quantos));
+    let escolhidosGrupo = ordem.slice(0, quantos);
+    // Favorito que serve para o grupo muscular do dia e não está em evitar entra sempre,
+    // ocupando a vaga do pior colocado do mesmo grupo (não fica só com +1 ponto).
+    for (const favId of favoritos) {
+      const fav = opcoes.find((x) => x.id === favId);
+      if (!fav || escolhidosGrupo.some((x) => x.id === favId)) continue;
+      let pior: { x: Exercicio; pi: number } | null = null;
+      for (const x of escolhidosGrupo) {
+        const pi = posNoGrupo.get(x.id) ?? 9;
+        if (!pior || pi > pior.pi) pior = { x, pi };
+      }
+      if (pior) escolhidosGrupo = escolhidosGrupo.map((x) => (x.id === pior.x.id ? fav : x));
+      else escolhidosGrupo.push(fav);
+    }
+    escolhidos.push(...escolhidosGrupo);
     sobras.push(ordem.slice(quantos));
   }
   // Sobrou tempo: completa com mais exercícios dos mesmos grupos, um grupo por vez (até 8 no total).

@@ -2,6 +2,7 @@
 // #2873 (partes #2906-#2908): aba "O que falta" da Central Kernex. Mostra, numa página só,
 // o que está pronto (72 h), o que está com o Cortex (com barra de partes e motivo) e o que espera o dono.
 const motivos = require('./motivos');
+const { estadoTarefa } = require('./estado-tarefas');
 
 const nomes = (i) => (i.labels || []).map((l) => l.name || l);
 const PARTE = /^\[Parte (\d+)\/(\d+) de #(\d+)\]/;
@@ -36,11 +37,37 @@ function montar({ abertas = [], fechadas = [], prs = [], agora = Date.now() }) {
     .map(({ _peso, ...x }) => x);
 
   const esperandoVoce = [
-    ...prs.filter((p) => !p.draft && (/^claude\//.test((p.head && p.head.ref) || '') || nomes(p).includes('vez-do-dono') || /workflow/i.test(p.title || '')))
-      .map((p) => ({ tipo: 'pr', numero: p.number, titulo: String(p.title || '').slice(0, 120), link: p.html_url, quando: p.updated_at, motivo: 'Abra e toque em Merge (juntar)' })),
-    ...issues.filter((i) => nomes(i).includes('vez-do-dono'))
-      .map((i) => ({ tipo: 'issue', numero: i.number, titulo: String(i.title || '').slice(0, 120), link: i.html_url, quando: i.updated_at, motivo: 'Precisa de você' })),
+    // PR que o revisor recusou não vai para o dono (ele é leigo e não deve juntar código recusado).
+    ...prs.filter((p) => !p.draft && !nomes(p).includes('revisor-recusou') && (/^claude\//.test((p.head && p.head.ref) || '') || nomes(p).includes('vez-do-dono') || /workflow/i.test(p.title || '')))
+      .map((p) => ({ tipo: 'pr', numero: p.number, titulo: String(p.title || '').slice(0, 120), link: p.html_url, quando: p.updated_at, motivo: 'Abra e toque em Merge (juntar)',
+        passos: ['Clique em "Abrir para aprovar".', 'Desça a página até o fim.', 'Clique no botão verde "Merge pull request" e depois em "Confirm merge".', 'Pronto: em uns 20 minutos isso entra no ar sozinho.'] })),
+    ...issues.filter((i) => nomes(i).includes('vez-do-dono') || nomes(i).includes('esperando-dono'))
+      .map((i) => ({ tipo: 'issue', numero: i.number, titulo: String(i.title || '').slice(0, 120), link: i.html_url, quando: i.updated_at, motivo: 'Precisa de você',
+        passos: ['Clique em "Abrir".', 'Leia a última mensagem da Kernex no fim da página: ela diz o que falta.', 'Responda ali mesmo, em português, e clique em "Comment".'] })),
   ];
+
+  const seteDiasMs = 7 * 24 * 3600 * 1000;
+  // Filtra issues fechadas nos últimos 7 dias, que não sejam PRs e com state_reason diferente de 'not_planned'
+  const issuesFechadas7dias = fechadas.filter(
+    (i) => !i.pull_request && i.closed_at && agora - Date.parse(i.closed_at) <= seteDiasMs && i.state_reason !== 'not_planned'
+  );
+  // Filtra PRs juntados nos últimos 7 dias
+  const prsJuntados7dias = prs.filter((p) => p.merged_at && agora - Date.parse(p.merged_at) <= seteDiasMs);
+
+  const numIssuesSeteDias = new Set(issuesFechadas7dias.map((i) => i.number));
+  const prsCitadosSeteDias = new Set();
+  for (const p of prsJuntados7dias) {
+    const txt = `${p.title || ''}\\n${p.body || ''}`;
+    // Procura por menções de issues (ex: #123) no título e corpo do PR
+    const matches = txt.matchAll(/#(\\d+)/g);
+    for (const m of matches) {
+      prsCitadosSeteDias.add(Number(m[1]));
+    }
+  }
+
+  // Combina issues fechadas e PRs que citaram issues, removendo duplicatas
+  const todasConcluidasNum = new Set([...numIssuesSeteDias, ...prsCitadosSeteDias]);
+  const totalConcluidas = todasConcluidasNum.size;
 
   const prontos = fechadas
     .filter((i) => i.closed_at && agora - Date.parse(i.closed_at) <= SETENTA_E_DUAS_H && (!i.pull_request || (i.pull_request && i.pull_request.merged_at)) && i.state_reason !== 'not_planned')
@@ -51,10 +78,13 @@ function montar({ abertas = [], fechadas = [], prs = [], agora = Date.now() }) {
   return {
     resumo: {
       pedidos: comCortex.length, urgentes: comCortex.filter((x) => x.urgente).length,
-      rodando: issues.filter((i) => nomes(i).includes('cortex-rodando')).length,
-      travadas: issues.filter((i) => nomes(i).includes('cortex-travado')).length,
+      // 13/11: mesma regra da tela inicial (estadoTarefa). Antes "rodando" contava rótulo cortex-rodando esquecido
+      // há dias (10 "sendo feitas") e "travadas" só olhava o rótulo (1), enquanto o Início mostrava 18.
+      rodando: issues.filter((i) => estadoTarefa(i, agora).estado === 'andamento').length,
+      travadas: issues.filter((i) => { const e = estadoTarefa(i, agora); return e.estado === 'travada' && !e.precisaVoce; }).length,
       partesNaFila: Object.values(partesAbertas).reduce((s, n) => s + n, 0),
       esperandoVoce: esperandoVoce.length, prontos72h: prontos.length,
+      feitas7dias: totalConcluidas, prsJuntados7dias: prsJuntados7dias.length, itensConcluidos7dias: [...issuesFechadas7dias.map(i => ({ tipo: 'issue', numero: i.number, titulo: String(i.title || '').slice(0, 120), link: i.html_url, quando: i.closed_at })), ...prsJuntados7dias.map(p => ({ tipo: 'pr', numero: p.number, titulo: String(p.title || '').slice(0, 120), link: p.html_url, quando: p.merged_at }))],
       pausada: issues.some((i) => nomes(i).includes('fila-pausada')),
     },
     esperandoVoce, comCortex, prontos, em: new Date(agora).toISOString(),
@@ -93,13 +123,16 @@ async function todas(gql, q, max = 10) {
 /** Busca no GitHub e monta. `gql` = criarGql(env) (ou um falso nos testes). */
 async function buscar(gql, agora = Date.now(), repo = 'gilcambe/nexia') {
   const desde = new Date(agora - SETENTA_E_DUAS_H).toISOString().slice(0, 16);
-  const [abertas, donos, fechadas, prs] = await Promise.all([
+  const [abertas, donos, fechadas, prs, travadas] = await Promise.all([
     todas(gql, `repo:${repo} is:issue is:open label:cortex-fila`),
     todas(gql, `repo:${repo} is:issue is:open label:vez-do-dono`, 1),
     todas(gql, `repo:${repo} is:closed closed:>=${desde}`, 1),
     todas(gql, `repo:${repo} is:pr is:open`, 1),
+    todas(gql, `repo:${repo} is:issue is:open label:cortex-travado`, 1),
   ]);
   for (const d of donos) if (!abertas.some((a) => a.number === d.number)) abertas.push(d);
+  // Travada sem cortex-fila (ex.: tirada da fila) também é travada: entra na conta, igual à tela inicial.
+  for (const d of travadas) if (!abertas.some((a) => a.number === d.number)) abertas.push(d);
   return montar({ abertas, fechadas, prs, agora });
 }
 

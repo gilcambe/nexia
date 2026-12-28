@@ -18,7 +18,8 @@ const PROVIDERS = Object.freeze({
   google:      { url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', env: 'GEMINI_API_KEY', max_output: 65536, tools: true, vision: true },
   openai:      { url: 'https://api.openai.com/v1/chat/completions', env: 'OPENAI_API_KEY', max_output: 16384, usage_option: true, tools: true },
   // visionModels: só estes modelos do provedor aceitam imagem (o resto do provedor continua sem visão).
-  groq:        { url: 'https://api.groq.com/openai/v1/chat/completions', env: 'GROQ_API_KEY', max_output: 32768, tools: true, visionModels: /llama-4/i },
+  // tpm: limite grátis por minuto (entrada + saída pedida); acima dele o Groq responde 413 (16/11/2026).
+  groq:        { url: 'https://api.groq.com/openai/v1/chat/completions', env: 'GROQ_API_KEY', max_output: 32768, tools: true, visionModels: /llama-4/i, tpm: 8000, esforco: /gpt-oss/i },
   deepseek:    { url: 'https://api.deepseek.com/v1/chat/completions', env: 'DEEPSEEK_API_KEY', max_output: 8192, tools: true },
   xai:         { url: 'https://api.x.ai/v1/chat/completions', env: 'XAI_API_KEY', max_output: 32768, tools: true },
   perplexity:  { url: 'https://api.perplexity.ai/chat/completions', env: 'PERPLEXITY_API_KEY', max_output: 8192, tools: false },
@@ -37,7 +38,7 @@ const PROVIDERS = Object.freeze({
   // Desligado pelo GitHub em 30/07/2026; fora da cadeia padrão.
   github:      { url: 'https://models.github.ai/inference/chat/completions', env: 'GITHUB_MODELS_TOKEN', max_output: 4096, max_input: 8000, tools: true },
   cloudflare:  { url: (m, env) => `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(env.CLOUDFLARE_AI_ACCOUNT_ID || env.CLOUDFLARE_ACCOUNT_ID || 'sem-conta')}/ai/v1/chat/completions`,
-                 env: 'CLOUDFLARE_AI_TOKEN', max_output: 8192, tools: true },   // + CLOUDFLARE_AI_ACCOUNT_ID
+                 env: 'CLOUDFLARE_AI_TOKEN', max_output: 8192, tools: true, visionModels: /llama-4|vision/i },   // + CLOUDFLARE_AI_ACCOUNT_ID
   // Z.ai: GLM Flash grátis (só e-mail, sem cartão; ~1 pedido/seg, ~1.000/dia).
   zai:         { url: 'https://api.z.ai/api/paas/v4/chat/completions', env: 'ZAI_API_KEY', max_output: 16384, tools: true },
   // LLM7.io: sem chave (30/min, 100 mil tokens/dia); LLM7_API_KEY opcional (token grátis por e-mail) aumenta o limite.
@@ -46,7 +47,8 @@ const PROVIDERS = Object.freeze({
   codestral:   { url: 'https://codestral.mistral.ai/v1/chat/completions', env: 'CODESTRAL_API_KEY', max_output: 32768, tools: true },
   // ADR-FREE-05: Kilo Gateway. Sem chave, só modelos grátis (":free"; 200 pedidos/hora por IP). KILO_API_KEY é opcional.
   // O modelo "auto:N" é o N-ésimo grátis do catálogo vivo do gateway (kilo-catalog.js); nunca chama modelo pago.
-  kilo:        { url: 'https://api.kilo.ai/api/gateway/chat/completions', env: 'KILO_API_KEY', keyless: true, free_only: true, catalog: true, max_output: 16384, tools: true },
+  // raciocinio: aceita reasoning.max_tokens (16/11/2026: sem isto 3 de 4 grátis pensavam até o limite e devolviam vazio).
+  kilo:        { url: 'https://api.kilo.ai/api/gateway/chat/completions', env: 'KILO_API_KEY', keyless: true, free_only: true, catalog: true, max_output: 16384, tools: true, raciocinio: true, timeoutMs: 240000 },
 });
 
 const DEFAULT_TIMEOUT = 120000;
@@ -97,6 +99,10 @@ function createOpenAICompatibleProvider(id, { env = process.env, fetchImpl = (..
       messages: [...(req.system ? [{ role: 'system', content: req.system }] : []), ...withImages(req.messages, req.images, model)],
     };
     if (req.temperature !== undefined) b.temperature = req.temperature;
+    // Teto do "pensamento" dos modelos de raciocínio (padrão 2.500 tokens), só onde o gateway aceita.
+    if (cfg.raciocinio && req.raciocinioMax !== 0) b.reasoning = { max_tokens: req.raciocinioMax || 2500 };
+    if (cfg.esforco && cfg.esforco.test(model) && req.raciocinioMax !== 0) b.reasoning_effort = 'low';
+    if (cfg.tpm) { const cabe = cfg.tpm - estimateInputTokens(b) - 300; if (cabe > 0) b.max_tokens = Math.max(1024, Math.min(b.max_tokens, cabe)); }
     if (stream) { b.stream = true; if (cfg.usage_option) b.stream_options = { include_usage: true }; }
     if (req.tools && req.tools.length) {
       if (!cfg.tools) throw new ModelError(CODES.UNSUPPORTED, `${id} não suporta tool_call neste adapter.`, { provider: id });
@@ -115,7 +121,7 @@ function createOpenAICompatibleProvider(id, { env = process.env, fetchImpl = (..
       const est = estimateInputTokens(b);
       if (est > cfg.max_input) throw new ModelError(CODES.TOO_LARGE, `${id}: pedido de ~${est} tokens passa do teto de ${cfg.max_input} por pedido`, { provider: id, model, status: 413, estimated: est, limit: cfg.max_input });
     }
-    const t = withTimeout(req.signal, req.timeoutMs || DEFAULT_TIMEOUT);
+    const t = withTimeout(req.signal, req.timeoutMs || cfg.timeoutMs || DEFAULT_TIMEOUT);
     let res;
     try {
       res = await fetchImpl(urlFor(model), {

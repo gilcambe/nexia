@@ -300,3 +300,39 @@ test('CF-AUDITORIA-7DIAS. Reabre issues dos últimos 7 dias que falharam na vali
   assert.ok(chamadas.some(c => c.method === 'PATCH' && c.path.includes('/issues/1853') && c.body.state === 'open'));
   assert.ok(chamadas.some(c => c.method === 'POST' && c.path.includes('/comments') && c.body.body.includes('Reabrindo issue')));
 });
+
+test('CF-DONO. pedido do dono pela Central e "Destravar" passam na frente das partes urgentes (dono, 09/11)', () => {
+  const parteUrg = (n) => issue(n, ['cortex-urgente', 'cortex-parte'], { title: `[Parte 1/2 de #${n + 1000}] x` });
+  const pedido = issue(50, [], { body: 'Qual o próximo passo?\n\n_Pedido de gcbezerra pela Central._' });
+  const destravada = issue(60, ['dono-agora']);
+  const a = decidir({ issues: [parteUrg(1), parteUrg(2), pedido, destravada], runs: [], agora: AGORA, pistas: 2 });
+  assert.deepEqual(a.filter(x => x.tipo === 'despachar').map(x => x.numero), [60, 50]);
+});
+
+test('CF-FECHA. pedido do executor antigo leva "Closes #N" (o PR fecha a parte ao ser juntado), sem duplicar', () => {
+  const { comFecha } = require('../../scripts/cortex-fila');
+  assert.equal(comFecha('Criar modelo.json', 3651), 'Criar modelo.json\n\nCloses #3651');
+  assert.equal(comFecha('x\n\nCloses #7', 7), 'x\n\nCloses #7');
+  assert.match(comFecha(undefined, 9), /Closes #9$/);
+});
+
+test('CF-BIB. o divisor da fila recebe a Biblioteca quando o pedido é sistema novo (e nada quando não é)', async () => {
+  const { bibliotecaDoPedido, planejarComIA } = require('../../scripts/cortex-fila');
+  assert.match(bibliotecaDoPedido('Quero criar um site para uma barbearia com agenda'), /BIBLIOTECA KERNEX/);
+  assert.equal(bibliotecaDoPedido('Corrigir o teste M11 do roteador'), '');
+  let recebido = '';
+  const router = { capabilities: () => ({ available: true }), chat: async (_d, o) => { recebido = recebido || o.messages[0].content; return { text: '[]' }; } };
+  await planejarComIA('Quero criar um site para uma barbearia com agenda', router, [{ provider: 'groq', model: 'x' }]).catch(() => null);
+  assert.match(recebido, /BIBLIOTECA KERNEX/);
+});
+
+
+test('CF-SONDA-D1. sonda de cota: D1 configurado só vale se responder de verdade (#2265)', async () => {
+  const { sondarCota } = require('../../scripts/cortex-fila');
+  const env = { NEXIA_D1_TOKEN: 't', NEXIA_D1_ACCOUNT_ID: 'a' };
+  const vivo = { get: async () => new Map() };
+  assert.equal((await sondarCota(env, async () => { throw new Error('não deveria chamar o Firebase'); }, null, vivo)).ok, true);
+  const morto = { get: async () => { throw new Error('D1 fora do ar'); } };
+  const r = await sondarCota(env, async () => { throw new Error('nem Firebase'); }, null, morto);
+  assert.equal(r.ok, false, 'D1 morto e sem Firebase: a fila espera');
+});

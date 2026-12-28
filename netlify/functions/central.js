@@ -4,7 +4,7 @@
 //   POST /api/central {acao:'rodar', arquivo, ensaio?} | {acao:'pedir', texto} | {acao:'testar-ias'} | {acao:'vaga-salvar'|'vaga-apagar'|'vaga-testar'}
 // Cada parte é um pedido separado: a página mostra o que já chegou sem esperar o resto.
 
-const { PRODUTOS, NO_AR, LINKS, ROBOS, BASE } = require('../../central/produtos');
+const { PRODUTOS, NO_AR, LINKS, ROBOS, BASE, ehProprio } = require('../../central/produtos');
 const { FORNECEDORES } = require('../../central/fornecedores');
 const empresa = require('./central/empresa');
 const vagas = require('./central/ia-vagas');
@@ -62,7 +62,32 @@ function createHandler(deps = {}) {
       if (method === 'POST') {
         let body = {};
         try { body = JSON.parse(event.body || '{}') || {}; } catch { return res(400, { error: 'Pedido inválido.' }); }
+        if (String(body.acao || '').startsWith('fabrica-')) {   // M4: Fábrica (tela do PC 2)
+          const r = await require('./central/fabrica').rota({ acao: body.acao, body }, { gh: deps.ghRaiz || require('./central/fabrica').criarGhRaiz(env, fetchFn), loja: deps.lojaFabrica !== undefined ? deps.lojaFabrica : require('./central/fabrica').criarLoja(env) });
+          if (r) return res(r.status, r.corpo);
+        }
+        if (String(body.acao || '').startsWith('escritorio-')) {   // Fase 8: Escritório (mural das áreas)
+          const r = await require('./central/escritorio').rota({ acao: body.acao, body }, { mural: deps.mural || null, env });
+          if (r) return res(r.status, r.corpo);
+        }
+        if (String(body.acao || '').startsWith('vendas-')) {   // Fase 4: Vendas (prospecção + funil)
+          const r = await require('./central/vendas').rota({ acao: body.acao, body }, { env, fetchFn });
+          if (r) return res(r.status, r.corpo);
+        }
+        if (String(body.acao || '').startsWith('ferramentas-')) {   // Fase 6: Consultor "?" (só IA grátis)
+          const r = await require('./central/ferramentas').rota({ acao: body.acao, body }, { router: deps.router || getRouter() });
+          if (r) return res(r.status, r.corpo);
+        }
+        if (body.acao === 'arquivos-abrir') {   // C2-F3: abrir no PC um arquivo de C:\KERNEX
+          const m = deps.getMaquinas ? deps.getMaquinas() : require('../../nexia-ai/maquinas').createMaquinas({ env });
+          if (!m.ligado()) return res(503, { error: 'As máquinas ainda não estão ligadas no servidor.' });
+          const r = await m.pedirAbrir(body.maquina, body.caminho);
+          return res(r.erro ? 400 : 200, r.erro ? { error: r.erro } : r);
+        }
         if (body.acao === 'testar-ias') return res(200, { ias: await empresa.testarIAs(getRouter(), getIAs()), em: new Date().toISOString() });
+        // Cadastro de cliente sem PR (regra dos 20 projetos/hora). Só master chega aqui.
+        if (body.acao === 'cliente-criar') { const r = await require('./central/clientes-cadastro').criar(body, { getDb }); return res(r.status, r.corpo); }
+        if (body.acao === 'cliente-listar') return res(200, { clientes: await require('./central/clientes-cadastro').listar({ getDb }) });
         const gh = getGithub();
         // #1958: Conectar IAs. A chave nunca volta na resposta nem vai para log.
         if (body.acao === 'vaga-salvar' || body.acao === 'vaga-apagar') {
@@ -116,12 +141,24 @@ function createHandler(deps = {}) {
       }
 
       const parte = String((event.queryStringParameters || {}).parte || 'lista');
+      if (String(parte || '').startsWith('fabrica-')) {
+        const r = await require('./central/fabrica').rota({ parte, query: event.queryStringParameters || {} }, { gh: deps.ghRaiz || require('./central/fabrica').criarGhRaiz(env, fetchFn), loja: deps.lojaFabrica !== undefined ? deps.lojaFabrica : require('./central/fabrica').criarLoja(env) });
+        if (r) return res(r.status, r.corpo);
+      }
+      if (parte.startsWith('escritorio-')) {   // Fase 8: Escritório
+        const r = await require('./central/escritorio').rota({ parte, query: event.queryStringParameters || {} }, { mural: deps.mural || null, env });
+        if (r) return res(r.status, r.corpo);
+      }
+      if (parte.startsWith('vendas-')) {   // Fase 4: Vendas
+        const r = await require('./central/vendas').rota({ parte, query: event.queryStringParameters || {} }, { env, fetchFn });
+        if (r) return res(r.status, r.corpo);
+      }
       if (parte === 'lista') return res(200, { produtos: PRODUTOS, links: LINKS });
       if (parte === 'saude') {
         // O Worker não consegue abrir o próprio endereço dentro de um pedido (o Cloudflare barra o laço) e dava
         // "fora do ar" falso para Cortex, CES, Viajante Pro e Splash. Esses usam a medição de hora em hora do cron.
         // #2882: "fora do ar" só com prova = 2 checagens seguidas falhando. Sem prova: ok:null (sem medição, cinza).
-        const proprio = (u) => { try { return new URL(u).host === new URL(BASE).host; } catch { return false; } };
+        const proprio = ehProprio; // Cortex, Body Coach e Finance são servidos por este mesmo Worker
         let amostras = [];
         if (NO_AR.some((p) => proprio(p.site))) {
           try { const h = getHistorico(); amostras = await h.ultimasAmostras(deps.getHistoricoDb ? deps.getHistoricoDb() : h.abrirBanco(env)); } catch { amostras = []; }
@@ -164,6 +201,7 @@ function createHandler(deps = {}) {
       if (parte === 'cloudflare') return res(200, await usoCloudflare(env, fetchFn));
       if (parte === 'busca') return res(200, await require('../../lib/busca-web').buscar((event.queryStringParameters || {}).q, { fetchImpl: fetchFn }));
       if (parte === 'cotas') return res(200, await require('../../lib/cotas').medir(env, { fetchImpl: fetchFn, getToken: deps.getCotasToken }));
+      if (parte === 'ias-livro') { try { return res(200, await require('../../nexia-ai/model-router/livro').lerLivro(env, { driver: deps.livroDriver || null })); } catch (e) { return res(200, { linhas: [], fonte: 'sem dados', aviso: 'Não consegui ler o livro de cotas agora.' }); } }   // #3377: livro de cotas por IA
       if (parte === 'clientes') return res(200, await empresa.clientes(getDb(), getAgendas()));
       if (parte === 'leads') return res(200, await empresa.leads(getDb()));
       if (parte === 'erros') {
@@ -185,6 +223,14 @@ function createHandler(deps = {}) {
         // #1846: PCs do dono (agente local manda o pulso a cada minuto). Só leitura.
         const m = deps.getMaquinas ? deps.getMaquinas() : require('../../nexia-ai/maquinas').createMaquinas({ env });
         return res(200, { ligado: m.ligado(), maquinas: m.ligado() ? await m.listar() : [] });
+      }
+      if (parte === 'arquivos') {   // C2-F3: índice de C:\KERNEX de cada PC (mandado pelo agente)
+        const m = deps.getMaquinas ? deps.getMaquinas() : require('../../nexia-ai/maquinas').createMaquinas({ env });
+        return res(200, m.ligado() ? await m.lerArquivos() : { maquinas: [] });
+      }
+      if (parte === 'quadro') {   // Cockpit: quadro de tarefas do PC 1 e do PC 2 (mandado pelos PCs)
+        const m = deps.getMaquinas ? deps.getMaquinas() : require('../../nexia-ai/maquinas').createMaquinas({ env });
+        return res(200, m.ligado() ? await m.lerQuadro() : { tarefas: [], em: null });
       }
       if (parte === 'vagas') return res(200, await vagas.estado(gh.api, env));
       if (parte === 'reservas') return res(200, await gh.reservas());   // #802: contas de reserva (só nomes de segredos)

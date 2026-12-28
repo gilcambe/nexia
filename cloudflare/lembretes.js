@@ -12,4 +12,11 @@ async function rodarSplash(at) {
   return require('../netlify/functions/locacao-lib/lembretes.js').rodar(db, at);
 }
 
-module.exports = { rodar, rodarSplash };
+// Body Coach: robô de vídeos preenche a biblioteca aos poucos (1 exercício a cada 5 min, até a cota do dia).
+async function rodarVideos(at) {
+  const { db } = require('../netlify/functions/firebase-init.js');
+  if (!db) return { skipped: 'sem banco' };
+  return require('../netlify/functions/body-coach/videoBusca.js').rodarFila(db, at);
+}
+
+module.exports = { rodar, rodarSplash, rodarVideos };

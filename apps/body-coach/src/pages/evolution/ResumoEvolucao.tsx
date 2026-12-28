@@ -1,7 +1,10 @@
+import { lerAvatar } from '@/lib/avaliacao/avatar';
 import { useNavigate } from 'react-router-dom';
 import Card from '@/components/base/Card';
 import EstadoVazio from '@/components/base/EstadoVazio';
 import { alertas, dataBr, prever, recordes, simetria } from '@/lib/avaliacao/calculos';
+import { projetar90, treinosPorSemana } from '@/lib/previsao90';
+import { lerLocais } from '@/lib/historicoTreinos';
 import { MAX_FOTO_BYTES, salvarAvaliacao, type PerfilAvaliacao } from '@/lib/avaliacao/dados';
 import { hojeIso } from '@/lib/avaliacao/importar';
 import { compressImageToDataUrl, setUserDoc } from '@/lib/userData';
@@ -12,7 +15,6 @@ import { compartilharArquivo } from '@/lib/avaliacao/imagens';
 import { gerarIcsReavaliacao } from '@/lib/lembretes';
 import PainelCorpo from './corpo3d/PainelCorpo';
 import BodyTwin, { type Angle, type RegionKey } from './components/BodyTwin';
-import CoachEvolucao from './CoachEvolucao';
 import MetasCorpo, { useMetas } from './MetasCorpo';
 
 const fmt = (n: number | undefined | null, c = 1) => (n == null ? '—' : n.toLocaleString('pt-BR', { maximumFractionDigits: c }));
@@ -48,6 +50,12 @@ export default function ResumoEvolucao({
   const prevGordura = prever(pontosGordura.slice(-6), metaGordura);
   const pontosPeso = serie.filter((s) => s.m.peso != null).map((s) => ({ data: s.data, valor: s.m.peso }));
   const prevPeso = prever(pontosPeso.slice(-6), metaPeso);
+  // B36 (10/12/2026): em 90 dias no ritmo atual e o efeito de faltar 1 treino por semana (estimativa pela tendência).
+  const freq = treinosPorSemana(uid ? lerLocais(uid).map((w) => w.done_at) : []);
+  const proj = {
+    peso: projetar90(pontosPeso[pontosPeso.length - 1]?.valor, prevPeso?.porSemana, freq),
+    gordura: projetar90(pontosGordura[pontosGordura.length - 1]?.valor, prevGordura?.porSemana, freq),
+  };
   const lados = ult ? simetria(ult.av.valores, ult.av.segmental).filter((l) => l.atencao) : [];
   const diasDesde = ult ? Math.floor((Date.now() - new Date(`${ult.data}T12:00:00`).getTime()) / 86400000) : null;
 
@@ -114,9 +122,9 @@ export default function ResumoEvolucao({
     // No resumo sem avaliação, o cartão "Última avaliação" é que ocupa o espaço (não o lembrete do fim).
     <div className={`tela ${parte === 'resumo' ? '' : 'tela-fim'}`}>
       {parte === 'corpo' && (<>
-      {/* Body Twin (corpo realista): usa a medição real mais recente. As fotos de exemplo são de um homem,
-          então para mulher sem fotos próprias fica só o corpo moldado abaixo (que já é feminino). */}
-      {(!mulher || comFotos) && <Card padding="p-4">
+      {/* Body Twin (corpo realista): usa a medição real mais recente. Mulher vê corpo de mulher
+          (com o tom de pele escolhido no avatar); homem, as fotos de estúdio. */}
+      {<Card padding="p-4">
         <div className="mb-3 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <i className="ri-body-scan-line text-lg text-primary-500"></i>
@@ -140,6 +148,7 @@ export default function ResumoEvolucao({
           onSalvarFoto={salvarFoto}
           medidasRegiao={medidasRegiao}
           onSalvarMedida={medidaTwin}
+          avatar={lerAvatar(profile?.avatar, mulher ? 'F' : perfil.sexo)}
           fotosReais={comFotos ? { frente: comFotos.fotos.frente, lado: comFotos.fotos.direita ?? comFotos.fotos.esquerda, costas: comFotos.fotos.costas } : undefined}
         />
       </Card>}
@@ -152,19 +161,17 @@ export default function ResumoEvolucao({
       </>)}
 
       {parte === 'resumo' && (<>
-      <Card padding="p-4" className={ult ? '' : 'flex flex-1 flex-col'}>
+      <Card padding="p-4">
         <div className="mb-2 flex items-center gap-2">
           <i className="ri-ruler-line text-lg text-primary-500"></i>
           <h2 className="font-heading text-base font-semibold text-foreground-950">Última avaliação</h2>
           <span className="ml-auto text-xs text-foreground-500">{ult ? dataBr(ult.data) : 'nenhuma ainda'}</span>
         </div>
         {!ult ? (
-          <EstadoVazio
-            icone="ri-ruler-line"
-            texto="Comece importando o laudo da balança ou do nutricionista, ou preencha suas medidas."
-            acao={<button type="button" onClick={() => irPara('avaliacoes')} className="mt-1 rounded-xl bg-primary-500 px-5 py-2.5 text-sm font-semibold text-background-50 alto:py-3 alto:text-base dark:text-foreground-950">Fazer minha primeira avaliação</button>}
-            testId="resumo-vazio"
-          />
+          <div className="flex items-center gap-3" data-testid="resumo-vazio">
+            <p className="min-w-0 flex-1 text-sm text-foreground-600">Importe o laudo da balança ou preencha suas medidas.</p>
+            <button type="button" onClick={() => irPara('avaliacoes')} className="shrink-0 rounded-xl bg-primary-600 px-4 py-2.5 text-sm font-semibold text-background-50">Começar</button>
+          </div>
         ) : (
           <>
             <div className="grid grid-cols-2 gap-2">
@@ -192,7 +199,6 @@ export default function ResumoEvolucao({
         )}
       </Card>
 
-      <CoachEvolucao />
 
       {(avisos.length > 0 || recs.length > 0 || prevGordura || prevPeso || lados.length > 0) && (
         <Card padding="p-4">
@@ -212,6 +218,12 @@ export default function ResumoEvolucao({
             )}
             {prevPeso?.semanas != null && prevPeso.dataMeta && (
               <li className="flex gap-2 rounded-lg bg-background-100 px-3 py-2 text-foreground-800"><span>🎯</span><span>Peso meta de <b>{metaPeso} kg</b> em cerca de {prevPeso.semanas} semanas ({dataBr(prevPeso.dataMeta)}).</span></li>
+            )}
+            {(proj.peso || proj.gordura) && (
+              <li className="flex gap-2 rounded-lg bg-primary-50 px-3 py-2 text-foreground-800" data-testid="previsao-90"><span>🔮</span><span>
+                Em 90 dias, no seu ritmo atual{freq ? ` (${fmt(freq)} treino(s) por semana)` : ''}:{proj.peso && <> peso <b>{fmt(proj.peso.em90)} kg</b></>}{proj.peso && proj.gordura && ' e'}{proj.gordura && <> gordura <b>{fmt(proj.gordura.em90)}%</b></>}.
+                {(proj.peso?.seFaltar1 != null || proj.gordura?.seFaltar1 != null) && <> Faltando 1 treino por semana:{proj.peso?.seFaltar1 != null && <> {fmt(proj.peso.seFaltar1)} kg</>}{proj.peso?.seFaltar1 != null && proj.gordura?.seFaltar1 != null && ' e'}{proj.gordura?.seFaltar1 != null && <> {fmt(proj.gordura.seFaltar1)}%</>}.</>}
+                <span className="block text-[11px] text-foreground-500">Estimativa pela tendência das suas últimas medidas — não é promessa; o corpo não muda em linha reta.</span></span></li>
             )}
           </ul>
         </Card>

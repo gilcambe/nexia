@@ -15,7 +15,7 @@ async function carregar(f, troca = (s) => s) {
   const out = ts.transpileModule(troca(ler(f)), { compilerOptions: { module: ts.ModuleKind.ES2022, target: 'ES2022' } }).outputText;
   const arq = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'b37-')), 'm.mjs');
   fs.writeFileSync(arq, out);
-  return import(arq);
+  return import(require('node:url').pathToFileURL(arq).href);
 }
 function memoria() {
   const d = {};
@@ -39,10 +39,12 @@ test('B3: "Ver tudo" fica lembrado e a tela completa não perdeu nada', async ()
   m.guardarVerTudo(false);
   assert.equal(m.verTudoGuardado(), false);
   const home = ler('pages/home/page.tsx');
-  assert.match(home, /Ver tudo/);
-  assert.match(home, /Próxima ação/);
-  assert.match(home, /Voltar ao modo simples/);
-  for (const n of ['AvisoAnamnese', 'AvisoFotos', 'NuncaFalhe', 'TodayCard', 'NutritionCard', 'DailyCheckIn', 'PedirAvaliacao', 'LigarAvisos', 'ConviteTestador']) assert.ok(home.includes(`<${n} />`), n);
+  // Redesign (blueprint A1, 09/12/2026): herói + 3 atalhos + 1 aviso; o resto mudou para Ferramentas (nada some).
+  for (const n of ['ProximoPasso', 'DailyCheckIn', 'AvisoAnamnese', 'AvisoFotos']) assert.ok(new RegExp(`<${n}[ /]`).test(home), n);
+  assert.match(home, /data-testid="atalhos-hoje"/);
+  assert.ok(home.includes('to="/profile"'));
+  const ferr = ler('pages/ferramentas/page.tsx');
+  for (const n of ['RecuperacaoCard', 'NuncaFalhe', 'PedirAvaliacao', 'LigarAvisos', 'ConviteTestador']) assert.ok(ferr.includes(`<${n} />`), n);
 });
 
 test('B4: tour curto de 4 telas por papel, com "Pular" e só na primeira vez', async () => {
@@ -124,7 +126,7 @@ function rodarSW({ rede }) {
 
 test('B7: service worker versionado, rede primeiro no HTML e nunca guarda /api nem o login do Firebase', async () => {
   const sw = fs.readFileSync(path.join(APP, 'public', 'sw.js'), 'utf8');
-  assert.match(sw, /const CACHE = 'body-coach-v5'/);
+  assert.match(sw, /const CACHE = 'body-coach-v7'/);
   assert.match(sw, /skipWaiting\(\)/);
   assert.match(sw, /clients\.claim\(\)/);
   assert.match(sw, /k !== CACHE/);

@@ -211,6 +211,8 @@ const MAX_NUDGES = 2;
 const FAKE_CALL = /\[ferramentas pedidas:|\(o NEXIA executou:/i;
 const FAKE_CALL_HELP = 'Você escreveu em texto que ia usar uma ferramenta, mas não chamou nenhuma. Texto não executa nada. '
   + 'Chame a ferramenta de verdade (tool call) agora, ou dê a resposta final sem esse marcador.';
+// Reviewer/Security estouravam MAX_STEPS lendo arquivos (11/11: 10 de 26 falhas): perto do fim, pede o veredito já.
+const LAST_STEPS_VERDICT = 'ATENÇÃO: restam 2 passos. Pare de ler arquivos e chame agora report_findings com verdict e findings sobre o que já viu.';
 const LAST_STEPS = branch => `ATENÇÃO: restam 2 passos. Pare de ler arquivos e grave agora o que já tem com github.edit_files (ou github.commit_files) na branch ${branch}; uma mudança parcial gravada vale mais que nenhuma.`;
 function nudgeSave(branch, n, cut) {
   const b = branch || 'nexia/...';
@@ -229,16 +231,26 @@ function repairRaw(raw) {
   const t = String(raw || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').replace(/,\s*([}\]])/g, '$1');
   try { const v = JSON.parse(t); return v && typeof v === 'object' && !Array.isArray(v) ? v : null; } catch { return null; }
 }
-const writtenPaths = (name, input) => (name === 'github.edit_files' ? (input.edits || []).map(e => e && e.path)
-  : name === 'github.commit_files' ? (input.files || []).map(f => f && f.path) : []).filter(p => typeof p === 'string');
+// 23/11: IA grátis mandou "edits" como objeto/texto em vez de lista e o Orchestrator caiu com TypeError
+// ("(input.edits || []).map is not a function"). Formato errado não derruba: vira lista (ou vazio) e o gateway devolve o erro à IA.
+function comoLista(v) {
+  if (Array.isArray(v)) return v;
+  if (typeof v === 'string') { try { return comoLista(JSON.parse(v)); } catch { return []; } }
+  if (v && typeof v === 'object') return v.path ? [v] : Object.values(v).filter(x => x && typeof x === 'object');
+  return [];
+}
+const writtenPaths = (name, input) => (name === 'github.edit_files' ? comoLista(input && input.edits).map(e => e && e.path)
+  : name === 'github.commit_files' ? comoLista(input && input.files).map(f => f && f.path) : []).filter(p => typeof p === 'string');
 
 class BudgetError extends Error { constructor(what) { super(`Orçamento estourado: ${what}.`); this.code = 'BUDGET_EXCEEDED'; } }
+// 23/11: prazo da rodada (job do Actions morre em 30 min). Não é falha: a execução pausa e continua na próxima rodada.
+class PausaError extends Error { constructor() { super('Prazo da rodada: pausa para continuar na próxima.'); this.code = 'PAUSED_DEADLINE'; } }
 
 /**
  * Orçamento compartilhado pela execução inteira.
  * @param {{ max_steps, max_tool_calls, max_tokens, max_ms }} budget
  */
-function createMeter(budget, now = () => Date.now()) {
+function createMeter(budget, now = () => Date.now(), { deadline = null } = {}) {
   const t0 = now();
   const usage = { steps: 0, tool_calls: 0, input_tokens: 0, output_tokens: 0, cost_usd: 0, cost_known: true, models: new Set() };
   return {
@@ -248,6 +260,7 @@ function createMeter(budget, now = () => Date.now()) {
       if (usage.tool_calls >= budget.max_tool_calls) throw new BudgetError('chamadas de ferramenta');
       if (usage.input_tokens + usage.output_tokens >= budget.max_tokens) throw new BudgetError('tokens');
       if (now() - t0 >= budget.max_ms) throw new BudgetError('tempo');
+      if (deadline && now() >= deadline) throw new PausaError();
     },
     elapsed: () => now() - t0,
   };
@@ -281,7 +294,10 @@ async function runAgent(o) {
   const catalog = o.gateway.describe().filter(t => allowed(o.agentId, t.name));
   const tools = catalog.map(t => ({ name: toModelName(t.name), description: `[${t.risk}] ${t.description}`, input_schema: t.input_schema }));
   if (REPORTING_AGENTS.has(o.agentId)) tools.push(REPORT_TOOL);
-  const system = systemPrompt(o.agentId, o.context);
+  // M6: o Architect consulta a Biblioteca antes de planejar sistema novo (clonar o que existe, criar só o que falta).
+  let biblioteca = '';
+  if (o.agentId === 'architect') { try { biblioteca = require('../fabrica/contexto').contextoBiblioteca(o.goal); } catch { biblioteca = ''; } }
+  const system = systemPrompt(o.agentId, [o.context, biblioteca].filter(Boolean).join('\n\n'));
   const messages = [{ role: 'user', content: o.goal }];
   const failures = new Map();
   const canWrite = catalog.some(t => WRITE_TOOLS.has(t.name));
@@ -289,6 +305,7 @@ async function runAgent(o) {
   let nudges = 0;
   let verdictNudges = 0;
   let fakeNudges = 0;
+  let planoParcial = '';       // #3354: último texto de análise do Architect, usado se ele bater no limite
   const applied = new Set();   // blocos de texto já enviados ao gateway
   const branch = o.branch || ((/Branch de trabalho: (nexia\/\S+)/.exec(o.goal || '') || [])[1]) || null;
   const localErrors = [];   // gravações recusadas (diagnóstico no resumo do passo quando nada foi gravado)
@@ -472,14 +489,20 @@ async function runAgent(o) {
       return { status: 'done', text: `${clip(out.text, 2000 - why.length)}${why}`, tool_call_ids: toolCallIds, model };
     }
 
+    if (o.agentId === 'architect' && String(out.text || '').trim()) planoParcial = String(out.text).trim();
     const r = await runCalls(calls, out, model);
     if (r.stop) return r.stop;
     if (viaText) for (const e of (calls.find(c => c.id === 'text_edit') || { input: { edits: [] } }).input.edits) applied.add(JSON.stringify([e.path, e.find, e.replace]));
     // Perto do limite de passos sem nada gravado (MAX_STEPS/NO_CHANGES): pede para gravar já o que tem.
     const maxSteps = agent.max_steps || 8;
     if (canWrite && branch && !wrote && maxSteps >= 4 && turn === maxSteps - 3) r.results.push({ tool: 'nexia.aviso', ok: true, note: LAST_STEPS(branch) });
+    if (REPORTING_AGENTS.has(o.agentId) && maxSteps >= 4 && turn === maxSteps - 3) r.results.push({ tool: 'nexia.aviso', ok: true, note: LAST_STEPS_VERDICT });
     pushResults(viaText ? `${String(out.text || '').slice(0, 1500)}\n[o NEXIA aplicou os blocos de edição do texto]` : out.text, calls.map(c => fromModelName(c.name)), r.results);
   }
+  // Já gravou na branch e só faltou fechar: segue para CI, revisão e segurança (os gates decidem), em vez de jogar o trabalho fora.
+  if (canWrite && branch && wrote) return { status: 'done', text: `O agente ${agent.title} gravou as mudanças na branch ${branch} e atingiu o limite de passos; segue para os testes e a revisão.`, tool_call_ids: toolCallIds, limite_passos: true };
+  // #3354: o Architect não reprova a tarefa por limite de passos; o plano parcial segue para o próximo agente.
+  if (o.agentId === 'architect' && planoParcial) return { status: 'done', parcial: true, text: `Plano parcial (o Architect atingiu o limite de passos):\n${clip(planoParcial, 1900)}`, tool_call_ids: toolCallIds, limite_passos: true };
   return { status: 'failed', error_code: 'MAX_STEPS', text: `O agente ${agent.title} não terminou dentro do limite de passos.`, tool_call_ids: toolCallIds };
 }
 
@@ -523,4 +546,4 @@ function usedModel(desc, out) {
   return `${desc.provider}/${real}`;
 }
 
-module.exports = { askModel, verdictInText, classify, compact, runAgent, createMeter, BudgetError, toModelName, fromModelName, REPORT_TOOL };
+module.exports = { comoLista, writtenPaths, askModel, verdictInText, classify, compact, runAgent, createMeter, BudgetError, PausaError, toModelName, fromModelName, REPORT_TOOL };

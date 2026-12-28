@@ -35,17 +35,22 @@ export function Folha({ titulo, fechar, acao, children }: { titulo: string; fech
   fecharRef.current = fechar;
   const fechouPorVoltar = useRef(false);
   useEffect(() => {
+    // Adiciona ao histórico
     history.pushState({ folha: titulo }, "");
-    const voltar = () => fecharRef.current();
+
+    const voltar = () => {
+      fechouPorVoltar.current = true;
+      fecharRef.current();
+    };
+
     window.addEventListener("popstate", voltar);
     const rolagem = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+
     return () => {
       window.removeEventListener("popstate", voltar);
       document.body.style.overflow = rolagem;
-      if (!fechouPorVoltar.current) {
-        history.back();
-      }
+      
     };
   }, [titulo]);
   return (

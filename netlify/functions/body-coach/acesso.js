@@ -8,7 +8,10 @@ const { meusAlunos } = require('./profissionais');
 const DIA = 86400000;
 const AVISO_DIAS = 5;
 const MAX_APARELHOS = 2;
-const SEMPRE_ISENTOS = ['gcbezerra@gmail.com']; // admin do NEXIA nunca fica bloqueado
+// G2 (12/11): o e-mail do dono vem do segredo do Worker (MASTER_EMAIL; BODY_COACH_DONO_EMAIL se um dia for outro),
+// não fica mais no código público. Conferido por hash que MASTER_EMAIL é o e-mail do dono.
+const sempreIsentos = () => [process.env.BODY_COACH_DONO_EMAIL || process.env.MASTER_EMAIL || ''].map((e) => String(e).trim().toLowerCase()).filter(Boolean);
+const ehDonoDoApp = (ctx) => !!ctx && (!!ctx.master || sempreIsentos().includes(String(ctx.email || '').toLowerCase()));
 const diaBR = (t) => new Date(t - 3 * 3600000).toISOString().slice(0, 10);
 
 async function configAcesso(db) {
@@ -16,11 +19,23 @@ async function configAcesso(db) {
   return {
     diasGratis: Number(c.diasGratis) > 0 ? Math.round(Number(c.diasGratis)) : 14,
     diasGratisCoach: Number(c.diasGratisCoach) > 0 ? Math.round(Number(c.diasGratisCoach)) : 30,
-    isentos: [...SEMPRE_ISENTOS, ...(Array.isArray(c.isentos) ? c.isentos.map((e) => String(e).trim().toLowerCase()) : [])],
+    isentos: [...sempreIsentos(), ...(Array.isArray(c.isentos) ? c.isentos.map((e) => String(e).trim().toLowerCase()) : [])],
     pix: String(c.pix || ''),
     pixNome: String(c.pixNome || ''),
     promo: c.promo && Number(c.promo.pct) > 0 ? { pct: Number(c.promo.pct), ate: Number(c.promo.ate) || 0, texto: String(c.promo.texto || '') } : null,
+    patrocinio: patrocinioLimpo(c.patrocinio),
   };
+}
+
+// Patrocínio (14/12/2026): uma marca paga para aparecer no topo da Loja. Só o dono liga; vence sozinho.
+// Link só https; sempre marcado como "Patrocinado" na tela.
+function patrocinioLimpo(p) {
+  if (!p || typeof p !== 'object') return null;
+  const marca = String(p.marca || '').trim().slice(0, 40);
+  const texto = String(p.texto || '').trim().slice(0, 120);
+  const link = /^https:\/\/[^\s]{4,300}$/.test(String(p.link || '')) ? String(p.link) : '';
+  const ate = Number(p.ate) || 0;
+  return marca && link && ate ? { marca, texto, link, ate } : null;
 }
 
 // Faixas do coach (plano Completo): quantos alunos ficam grátis. Sem pagar, o coach cobre 3 alunos para sempre.
@@ -42,9 +57,41 @@ async function acessoDe(db, uid, ctx = {}, agora = Date.now()) {
   const ref = db.collection('bc_acesso').doc(uid);
   let a = (await ref.get()).data?.();
   if (!a) {
+    const emailNorm = String(ctx.email || '').trim().toLowerCase();
+    let isento = false;
+    let pagoAte = 0;
+    let usouPresente = false;
+    if (emailNorm) {
+      const presDoc = await db.collection('bc_presentes_pendentes').doc(emailNorm).get().catch(() => null);
+      const pres = presDoc && presDoc.data ? presDoc.data() : null;
+      if (pres) {
+        if (pres.vitalicio || pres.dias === 0) isento = true;
+        else if (pres.dias > 0) pagoAte = agora + Math.round(pres.dias) * DIA;
+      }
+      const isentoDoc = await db.collection('bc_isentos_pendentes').doc(emailNorm).get().catch(() => null);
+      const isentoData = isentoDoc && isentoDoc.data ? isentoDoc.data() : null;
+      if (isentoData && isentoData.isento !== false) isento = true;
+      const pgDoc = await db.collection('pending_gifts').doc(emailNorm).get().catch(() => null);
+      const pgData = pgDoc && pgDoc.data ? pgDoc.data() : null;
+      if (pgData && !pgData.aplicado) {
+        if (pgData.isento || pgData.vitalicio || pgData.dias === 0) isento = true;
+        else if (pgData.dias > 0) pagoAte = Math.max(pagoAte, agora + Math.round(pgData.dias) * DIA);
+        usouPresente = true;
+      }
+    }
     const gratisAte = agora + (tipo === 'coach' ? cfg.diasGratisCoach : cfg.diasGratis) * DIA;
-    a = { inicio: agora, gratisAte, pagoAte: 0, fimDia: diaBR(gratisAte), email: String(ctx.email || '').toLowerCase(), tipo };
-    await ref.set(a);
+    const fim = Math.max(gratisAte, pagoAte);
+    a = { inicio: agora, gratisAte, pagoAte, fimDia: diaBR(fim), email: emailNorm, tipo, ...(isento ? { isento: true } : {}) };
+    // No cadastro o app pede várias coisas ao mesmo tempo: só o primeiro pedido cria a conta. Antes o último
+    // regravava tudo e apagava o convite vitalício ou os dias grátis que tinham acabado de entrar (25/12/2026).
+    if (typeof ref.create === 'function') {
+      try { await ref.create(a); } catch (e) {
+        const ja = (await ref.get()).data?.();
+        if (!ja) throw e;
+        a = ja;
+      }
+    } else await ref.set(a);
+    if (usouPresente) await db.collection('pending_gifts').doc(emailNorm).set({ aplicado: true, em: agora }, { merge: true }).catch(() => {});
   } else if ((ctx.email && a.email !== String(ctx.email).toLowerCase()) || a.tipo !== tipo) {
     a.email = ctx.email ? String(ctx.email).toLowerCase() : a.email || '';
     a.tipo = tipo;
@@ -137,7 +184,7 @@ async function estaBloqueado(db, uid, ctx = {}, agora = Date.now()) {
   cache.set(uid, { bloqueado: ac.situacao === 'bloqueado', ate: agora + 10 * 60000 });
   return ac.situacao === 'bloqueado';
 }
-const LIVRES = ['perfil', 'contatos', 'feedback_enviar', 'push_assinar', 'push_prefs'];
+const LIVRES = ['perfil', 'contatos', 'feedback_enviar', 'push_assinar', 'push_prefs', 'demo_ver', 'vendas_resgatar', 'personal_pedir', 'personal_cancelar'];
 
 // Cupom de desconto (bc_cupons/{CODIGO}): vale até validoAte e até maxUsos (0 = sem limite).
 const limparCodigo = (c) => String(c || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20);
@@ -155,14 +202,43 @@ const DIAS_TESTADOR = 30;
 async function virarTestador(db, uid, ctx = {}, eu = null, agora = Date.now()) {
   const ref = db.collection('bc_testadores').doc(uid);
   const ja = (await ref.get()).data?.();
-  if (ja) return [200, { ok: true, jaGanhou: true, em: ja.em || 0 }];
+  if (ja && !ja.semPremio) return [200, { ok: true, jaGanhou: true, em: ja.em || 0 }];
   const email = String(ctx.email || '').trim().toLowerCase();
-  // grava antes de liberar: um segundo clique rápido já encontra o registro
-  await ref.set({ uid, email, nome: (eu && eu.nome) || '', em: agora, dia: diaBR(agora) });
+  // grava antes de liberar: um segundo clique rápido já encontra o registro (mantém os dias já abertos pelo app da Play)
+  await ref.set({ uid, email, nome: (eu && eu.nome) || '', em: agora, dia: diaBR(agora), semPremio: false }, { merge: true });
   const pagoAte = await liberarAcesso(db, uid, DIAS_TESTADOR, agora, { valor: 0 });
   await db.collection('bc_acesso').doc(uid).set({ testador: agora }, { merge: true });
   cache.delete(uid);
   return [200, { ok: true, jaGanhou: false, dias: DIAS_TESTADOR, pagoAte }];
+}
+
+// #4649 (dono 18/12/2026): guarda quem tocou em "Entrar no grupo" e "Ativar o teste" (e-mail da conta), para o
+// dono ver no painel quantos já estão no caminho. Não dá Premium: o prêmio continua no passo final (virarTestador).
+// 'cadastro' (24/12/2026): conta nova feita num Android, com o aceite nos termos. Só guarda o e-mail para a lista do Google.
+const PASSOS_TESTADOR = ['cadastro', 'grupo', 'teste', 'instalar'];
+async function passoTestador(db, uid, ctx = {}, eu = null, passo = '', agora = Date.now()) {
+  if (!PASSOS_TESTADOR.includes(passo)) return [400, { error: 'Passo inválido.' }];
+  const ref = db.collection('bc_testadores').doc(uid);
+  const t = (await ref.get()).data?.() || null;
+  if (t && t.passos && t.passos[passo]) return [200, { ok: true, ja: true }];
+  const novo = t ? {} : { uid, email: String(ctx.email || '').trim().toLowerCase(), nome: (eu && eu.nome) || '', em: agora, dia: diaBR(agora), semPremio: true };
+  await ref.set({ ...novo, passos: { ...((t && t.passos) || {}), [passo]: agora } }, { merge: true });
+  return [200, { ok: true, ja: false }];
+}
+
+// O Google Play só libera a produção se os testadores USAREM o app nos 14 dias. O app da Play avisa 1x por dia
+// que foi aberto; com DIAS_BONUS dias diferentes a conta ganha mais DIAS_TESTADOR dias de Premium (uma vez).
+const DIAS_BONUS = 10;
+async function diaTestador(db, uid, ctx = {}, eu = null, agora = Date.now()) {
+  const ref = db.collection('bc_testadores').doc(uid);
+  const t = (await ref.get()).data?.() || null;
+  const hoje = diaBR(agora);
+  const dias = [...new Set([...((t && t.dias) || []), hoje])].sort().slice(-60);
+  const novo = t ? {} : { uid, email: String(ctx.email || '').trim().toLowerCase(), nome: (eu && eu.nome) || '', em: agora, dia: hoje, semPremio: true };
+  let bonus = false;
+  if (dias.length >= DIAS_BONUS && !(t && t.bonus)) { await liberarAcesso(db, uid, DIAS_TESTADOR, agora, { valor: 0 }); bonus = true; cache.delete(uid); }
+  await ref.set({ ...novo, dias, ultimo: agora, ...(bonus ? { bonus: agora } : {}) }, { merge: true });
+  return [200, { ok: true, dias: dias.length, meta: DIAS_BONUS, bonus, jaTemBonus: !!(t && t.bonus) || bonus }];
 }
 
 // Ações acesso_*: ver (todos), paguei (todos), lista/liberar/isento/config (só o admin).
@@ -172,18 +248,26 @@ async function acoesAcesso(body, uid, db, ctx = {}, eu = null) {
   if (acao === 'acesso_ver') {
     const ac = await acessoDe(db, uid, { ...ctx, coachUid, papel: eu && eu.papel });
     cache.delete(uid);
-    const ap = ctx.master ? { sair: false } : await registrarAparelho(db, uid, body.aparelho);
-    const { promo } = await configAcesso(db);
-    return [200, { ...ac, ...ap, master: !!ctx.master || SEMPRE_ISENTOS.includes(String(ctx.email || '').toLowerCase()), papel: (eu && eu.papel) || 'nenhum', ...(promo && promo.ate > Date.now() ? { promo } : {}) }];
+    const ap = ehDonoDoApp(ctx) ? { sair: false } : await registrarAparelho(db, uid, body.aparelho);
+    const { promo, patrocinio } = await configAcesso(db);
+    return [200, { ...ac, ...ap, master: !!ctx.master || sempreIsentos().includes(String(ctx.email || '').toLowerCase()), papel: (eu && eu.papel) || 'nenhum', ...(promo && promo.ate > Date.now() ? { promo } : {}), ...(patrocinio && patrocinio.ate > Date.now() ? { patrocinio } : {}) }];
   }
   if (acao === 'cupom_ver') {
     const c = await cupomValido(db, body.codigo);
-    return c ? [200, { pct: Number(c.pct) || 0, codigo: c.codigo, ...(c.diasGratis > 0 ? { dias: c.diasGratis } : {}) }] : [404, { error: 'Cupom inválido ou vencido.' }];
+    return c ? [200, { pct: Number(c.pct) || 0, codigo: c.codigo, ...(c.diasGratis > 0 ? { dias: c.diasGratis } : {}), ...(c.vitalicio ? { vitalicio: true } : {}) }] : [404, { error: 'Cupom inválido ou vencido.' }];
   }
-  // Convite de "dias grátis": soma os dias ao teste da conta, uma vez por conta. Cupom de % fica para o Pix.
+  // Convite de "dias grátis" ou "vitalício": soma os dias ao teste da conta ou deixa isento, uma vez por conta. Cupom de % fica para o Pix.
   if (acao === 'cupom_usar') {
     const c = await cupomValido(db, body.codigo);
     if (!c) return [404, { error: 'Convite inválido ou vencido.' }];
+    if (c.vitalicio) {
+      await acessoDe(db, uid, { ...ctx, coachUid, papel: eu && eu.papel });
+      const ref = db.collection('bc_acesso').doc(uid);
+      await ref.set({ isento: true, cupomVitalicio: c.codigo }, { merge: true });
+      await db.collection('bc_cupons').doc(c.codigo).set({ usos: (c.usos || 0) + 1 }, { merge: true });
+      cache.delete(uid);
+      return [200, { ok: true, vitalicio: true, codigo: c.codigo }];
+    }
     if (!(c.diasGratis > 0)) return [200, { ok: true, pct: Number(c.pct) || 0, codigo: c.codigo }];
     await acessoDe(db, uid, { ...ctx, coachUid, papel: eu && eu.papel });
     const ref = db.collection('bc_acesso').doc(uid);
@@ -205,6 +289,8 @@ async function acoesAcesso(body, uid, db, ctx = {}, eu = null) {
     return [200, { ok: true }];
   }
   if (acao === 'acesso_testador') return virarTestador(db, uid, ctx, eu);
+  if (acao === 'acesso_testador_dia') return diaTestador(db, uid, ctx, eu);
+  if (acao === 'acesso_testador_passo') return passoTestador(db, uid, ctx, eu, String(body.passo || ''));
   if (acao === 'acesso_plano') {
     if (!eu || eu.papel !== 'coach') return [403, { error: 'Só o coach escolhe o plano dos alunos.' }];
     const ref = db.collection('bc_acesso').doc(uid);
@@ -222,7 +308,7 @@ async function acoesAcesso(body, uid, db, ctx = {}, eu = null) {
 
 // Painel do dono: contas por tipo, pagantes, cadastros e uso por dia, receita por mês.
 async function resumoDono(db, col, agora = Date.now()) {
-  const contas = (await col.orderBy('inicio', 'desc').limit(3000).get()).docs.map((d) => d.data());
+  const contas = (await col.orderBy('inicio', 'desc').limit(3000).get()).docs.map((d) => ({ ...d.data(), uid: d.id }));
   const dias = Array.from({ length: 30 }, (_, i) => diaBR(agora - (29 - i) * DIA));
   const meses = [...new Set(Array.from({ length: 200 }, (_, i) => diaBR(agora - i * DIA).slice(0, 7)))].slice(0, 6).reverse();
   const porTipo = { coach: 0, aluno: 0, independente: 0 };
@@ -240,19 +326,21 @@ async function resumoDono(db, col, agora = Date.now()) {
     Promise.all(dias.map((d) => db.collection('bc_uso').doc(d).get())),
     Promise.all(meses.map((m) => db.collection('bc_acesso_pagamentos').where('mes', '==', m).limit(1000).get())),
   ]);
+  const pagos = new Set(pags.flatMap((p) => p.docs.map((x) => x.data())).filter((x) => Number(x.valor) > 0).map((x) => x.uid));
   const receitaPorMes = meses.map((mes, i) => ({ mes, valor: pags[i].docs.reduce((t, x) => t + (Number(x.data().valor) || 0), 0) }));
   return {
     total: contas.length, porTipo, pagantes, emTeste, vencendo7,
     novosPorDia: dias.map((dia) => ({ dia, n: novos[dia] })),
     ativosPorDia: dias.map((dia, i) => ({ dia, n: Number((uso[i].data?.() || {}).ativos) || 0 })),
     receitaPorMes, receitaMes: receitaPorMes[receitaPorMes.length - 1].valor,
+    uso: require('./uso').resumoUso(uso.map((u) => u.data?.() || {}), contas, pagos, agora),
   };
 }
 
 // Só o admin: lista de contas e receita, liberar dias (e faixa do coach), isentar e regras.
 async function acoesAdmin(body, db, ctx) {
   const acao = body.acao;
-  const admin = ctx.master || SEMPRE_ISENTOS.includes(String(ctx.email || '').toLowerCase());
+  const admin = ctx.master || sempreIsentos().includes(String(ctx.email || '').toLowerCase());
   if (!admin) return [403, { error: 'Só o administrador mexe nos acessos.' }];
   const col = db.collection('bc_acesso');
   if (acao === 'acesso_lista') {
@@ -280,19 +368,71 @@ async function acoesAdmin(body, db, ctx) {
     cache.clear(); // os alunos do coach mudam junto
     return [200, { ok: true, uid: alvo, pagoAte }];
   }
-  if (acao === 'acesso_isento') {
+  if (acao === 'acesso_isento' || acao === 'dono_isentar_email') {
+    const email = typeof body.email === 'string' && body.email.includes('@') ? body.email.trim().toLowerCase() : '';
+    if (!alvo && email) {
+      await db.collection('bc_isentos_pendentes').doc(email).set({ email, isento: body.isento !== false, em: Date.now() });
+      await db.collection('pending_gifts').doc(email).set({ email, isento: body.isento !== false, vitalicio: true, dias: 0, em: Date.now() });
+      return [200, { ok: true, pendente: true, email }];
+    }
     if (!alvo) return [404, { error: 'Não achei essa conta.' }];
     await col.doc(alvo).set({ isento: body.isento === true }, { merge: true });
+    if (email) {
+      await db.collection('pending_gifts').doc(email).set({ email, isento: body.isento === true, vitalicio: true, dias: 0, em: Date.now(), aplicado: true });
+    }
     cache.delete(alvo);
     return [200, { ok: true }];
+  }
+  // Tornar coach: tira a pessoa da equipe em que estava e dá o código de convite (#4449). Não apaga mensagens.
+  if (acao === 'dono_papel') {
+    if (!alvo) return [404, { error: 'Não achei essa conta.' }];
+    const dirRef = db.collection('bc_diretorio').doc(alvo);
+    const atual = (await dirRef.get()).data?.() || {};
+    // Pôr na equipe de um coach (pelo e-mail do coach): a conta vira aluno dele na hora, sem link.
+    if (body.papel === 'aluno') {
+      const email = String(body.coachEmail || '').trim().toLowerCase();
+      const achou = email.includes('@') ? await col.where('email', '==', email).limit(1).get() : { docs: [] };
+      const coachUid = achou.docs[0] ? achou.docs[0].id : '';
+      const coach = coachUid ? (await db.collection('bc_diretorio').doc(coachUid).get()).data?.() : null;
+      if (!coach || coach.papel !== 'coach') return [404, { error: 'Esse e-mail não é de um coach no app.' }];
+      if (coachUid === alvo) return [400, { error: 'A conta não pode ser aluna dela mesma.' }];
+      if (atual.papel === 'coach' && (await meusAlunos(db, alvo)).length) return [409, { error: 'Essa conta é coach e tem alunos. Passe os alunos antes.' }];
+      await dirRef.set({ papel: 'aluno', coachUid, parceiroUid: '', parceiroParte: '', nome: atual.nome || 'Aluno' }, { merge: true });
+      cache.clear();
+      return [200, { ok: true, papel: 'aluno', coach: coach.nome || '' }];
+    }
+    // Treina sozinho: sai de qualquer equipe e deixa de ser coach (só se não tiver alunos).
+    if (body.papel === 'sozinho') {
+      if (atual.papel === 'coach' && (await meusAlunos(db, alvo)).length) return [409, { error: 'Essa conta é coach e tem alunos. Passe os alunos antes.' }];
+      await dirRef.set({ papel: 'aluno', coachUid: '', parceiroUid: '', parceiroParte: '', nome: atual.nome || 'Usuário' }, { merge: true });
+      cache.clear();
+      return [200, { ok: true, papel: 'sozinho' }];
+    }
+    if (body.papel !== 'coach') return [400, { error: 'Papel inválido.' }];
+    if (atual.papel === 'coach') return [200, { ok: true, papel: 'coach', codigo: atual.codigo || '' }];
+    const codigo = atual.codigo || Array.from({ length: 6 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 31)]).join('');
+    await dirRef.set({ papel: 'coach', coachUid: '', parceiroUid: '', parceiroParte: '', codigo, nome: atual.nome || 'Coach' }, { merge: true });
+    await col.doc(alvo).set({ tipo: 'coach' }, { merge: true });
+    cache.clear(); // o coach antigo perde um aluno
+    return [200, { ok: true, papel: 'coach', codigo }];
   }
   if (acao === 'dono_presente') {
     const email = String(body.email || '').trim().toLowerCase();
     if (!email || !email.includes('@')) return [400, { error: 'E-mail inválido.' }];
-    const dias = Number(body.dias) > 0 ? Math.round(Number(body.dias)) : 30;
+    const vitalicio = body.vitalicio === true || body.tipo === 'vitalicio' || body.dias === 0 || body.dias === 'vitalicio';
+    const dias = vitalicio ? 0 : (Number(body.dias) > 0 ? Math.round(Number(body.dias)) : 30);
     const snap = await col.where('email', '==', email).limit(1).get();
-    if (!snap.docs[0]) return [404, { error: 'Essa pessoa ainda não entrou no app.' }];
+    if (!snap.docs[0]) {
+      await db.collection('bc_presentes_pendentes').doc(email).set({ email, dias, vitalicio, em: Date.now() });
+      await db.collection('pending_gifts').doc(email).set({ email, dias, vitalicio, isento: vitalicio, em: Date.now() });
+      return [200, { ok: true, pendente: true, email, dias, vitalicio }];
+    }
     const uidAlvo = snap.docs[0].id;
+    if (vitalicio) {
+      await col.doc(uidAlvo).set({ isento: true, presente: true }, { merge: true });
+      cache.delete(uidAlvo);
+      return [200, { ok: true, uid: uidAlvo, vitalicio: true }];
+    }
     const pagoAte = await liberarAcesso(db, uidAlvo, dias, Date.now(), { valor: 0 });
     await col.doc(uidAlvo).set({ presente: true }, { merge: true });
     cache.clear();
@@ -300,7 +440,7 @@ async function acoesAdmin(body, db, ctx) {
   }
   if (acao === 'acesso_testadores') {
     const snap = await db.collection('bc_testadores').orderBy('em', 'desc').limit(200).get();
-    return [200, { testadores: snap.docs.map((d) => { const x = d.data(); return { uid: d.id, email: x.email || '', nome: x.nome || '', em: x.em || 0 }; }) }];
+    return [200, { testadores: snap.docs.map((d) => { const x = d.data(); return { uid: d.id, email: x.email || '', nome: x.nome || '', em: x.em || 0, dias: (x.dias || []).length, ultimo: x.ultimo || 0, passos: x.passos || {}, premio: !x.semPremio, primeiroDia: (x.dias || [])[0] || '' }; }) }];
   }
   if (acao === 'dono_resumo') return [200, await resumoDono(db, col)];
   if (acao === 'cupom_criar') {
@@ -313,11 +453,12 @@ async function acoesAdmin(body, db, ctx) {
     await db.collection('bc_cupons').doc(codigo).set(cupom);
     return [200, { cupom }];
   }
-  // Convite com desconto em 2 toques: o dono escolhe "20%" ou "30 dias grátis" e o código nasce sozinho (1 uso, vale 30 dias).
+  // Convite com desconto em 2 toques: o dono escolhe "20%", "30 dias grátis" ou "vitalício" e o código nasce sozinho (1 uso, vale 30 dias).
   if (acao === 'cupom_convite') {
-    const dias = body.tipo === 'dias';
-    const valor = Math.round(Number(body.valor) || (dias ? 30 : 20));
-    if (dias ? !(valor >= 1 && valor <= 90) : !(valor >= 5 && valor <= 90)) return [400, { error: dias ? 'De 1 a 90 dias grátis.' : 'O desconto vai de 5% a 90%.' }];
+    const vitalicio = body.tipo === 'vitalicio' || body.vitalicio === true || body.valor === 'vitalicio' || body.dias === 0 || body.dias === '0' || (body.tipo === 'dias' && Number(body.valor) === 0);
+    const dias = body.tipo === 'dias' && !vitalicio;
+    const valor = vitalicio ? 0 : Math.round(Number(body.valor) || (dias ? 30 : 20));
+    if (!vitalicio && (dias ? !(valor >= 1 && valor <= 90) : !(valor >= 5 && valor <= 90))) return [400, { error: dias ? 'De 1 a 90 dias grátis.' : 'O desconto vai de 5% a 90%.' }];
     const letras = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     let codigo = '';
     for (let i = 0; i < 4 && !codigo; i++) {
@@ -325,7 +466,7 @@ async function acoesAdmin(body, db, ctx) {
       if (!(await db.collection('bc_cupons').doc(tent).get()).data?.()) codigo = tent;
     }
     if (!codigo) return [500, { error: 'Tente de novo.' }];
-    const cupom = { codigo, pct: dias ? 0 : valor, ...(dias ? { diasGratis: valor } : {}), validoAte: Date.now() + 30 * DIA, maxUsos: 1, usos: 0, criadoEm: Date.now(), convite: true };
+    const cupom = { codigo, pct: dias || vitalicio ? 0 : valor, ...(dias ? { diasGratis: valor } : {}), ...(vitalicio ? { vitalicio: true } : {}), validoAte: Date.now() + 30 * DIA, maxUsos: 1, usos: 0, criadoEm: Date.now(), convite: true };
     await db.collection('bc_cupons').doc(codigo).set(cupom);
     return [200, { cupom }];
   }
@@ -340,6 +481,13 @@ async function acoesAdmin(body, db, ctx) {
     await db.collection('bc_config').doc('acesso').set({ promo }, { merge: true });
     return [200, { promo }];
   }
+  if (acao === 'patrocinio_salvar') {
+    if (body.desligar) { await db.collection('bc_config').doc('acesso').set({ patrocinio: null }, { merge: true }); return [200, { patrocinio: null }]; }
+    const patrocinio = patrocinioLimpo({ marca: body.marca, texto: body.texto, link: body.link, ate: body.ate });
+    if (!patrocinio) return [400, { error: 'Preencha marca, link (https) e até quando.' }];
+    await db.collection('bc_config').doc('acesso').set({ patrocinio }, { merge: true });
+    return [200, { patrocinio }];
+  }
   if (acao === 'acesso_config') {
     const atual = await configAcesso(db);
     const dias = Number(body.diasGratis);
@@ -348,7 +496,7 @@ async function acoesAdmin(body, db, ctx) {
       diasGratisCoach: Number(body.diasGratisCoach) >= 1 && Number(body.diasGratisCoach) <= 365 ? Math.round(Number(body.diasGratisCoach)) : atual.diasGratisCoach,
       pix: typeof body.pix === 'string' ? body.pix.trim().slice(0, 120) : atual.pix,
       pixNome: typeof body.pixNome === 'string' ? body.pixNome.trim().slice(0, 60) : atual.pixNome,
-      isentos: Array.isArray(body.isentos) ? body.isentos.map((e) => String(e).trim().toLowerCase()).filter((e) => e.includes('@') && !SEMPRE_ISENTOS.includes(e)).slice(0, 100) : atual.isentos.filter((e) => !SEMPRE_ISENTOS.includes(e)),
+      isentos: Array.isArray(body.isentos) ? body.isentos.map((e) => String(e).trim().toLowerCase()).filter((e) => e.includes('@') && !sempreIsentos().includes(e)).slice(0, 100) : atual.isentos.filter((e) => !sempreIsentos().includes(e)),
     };
     await db.collection('bc_config').doc('acesso').set(novo, { merge: true });
     return [200, { ok: true, config: novo }];
@@ -356,4 +504,4 @@ async function acoesAdmin(body, db, ctx) {
   return [400, { error: 'Ação desconhecida.' }];
 }
 
-module.exports = { resumoDono, DIAS_TESTADOR, virarTestador, FAIXAS, GRACA_DIAS, acessoDe, liberarAcesso, registrarAparelho, configAcesso, estaBloqueado, acoesAcesso, diaBR, LIVRES, AVISO_DIAS, MAX_APARELHOS };
+module.exports = { ehDonoDoApp, resumoDono, DIAS_TESTADOR, DIAS_BONUS, diaTestador, virarTestador, passoTestador, FAIXAS, GRACA_DIAS, acessoDe, liberarAcesso, registrarAparelho, configAcesso, estaBloqueado, acoesAcesso, diaBR, LIVRES, AVISO_DIAS, MAX_APARELHOS };

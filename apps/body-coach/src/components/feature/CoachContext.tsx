@@ -10,12 +10,14 @@ import {
 } from 'react';
 import type { CoachMessage } from '@/mocks/coach';
 import { useAuth } from './AuthContext';
-import { perguntar, type TurnoConversa } from '@/lib/coachAI';
-import { cargasDoTexto } from '@/lib/cargasDoTexto';
-import { registrarSeries } from '@/lib/treinoAtivo';
+import { perguntar } from '@/lib/coachAI';
+import { historicoParaIA } from '@/lib/historicoIA';
+import { anotarDoTexto } from '@/lib/treinoAtivo';
 import { respostaLocal } from '@/lib/respostaLocal';
 import { DIVISOES, objetivosDe, sexoDe } from '@/lib/dayPlan';
 import { fichaDoPerfil } from '@/lib/ficha';
+import { resumoFicha, resumoTreinos } from '@/lib/coach/contextoTreino';
+import { primeiroNome } from '@/lib/nome';
 
 export interface CoachContextSnapshot {
   name: string;
@@ -45,8 +47,11 @@ export function useCoach() {
   return ctx;
 }
 
+// Mensagem gerada aqui no aparelho (resposta reserva ou aviso automático): local: true tira ela do histórico da IA.
+type MensagemCoach = CoachMessage & { local?: boolean };
+
 function buildGreeting(name: string): string {
-  return `Olá, ${name}! Sou seu coach no Body Coach. Me conta o que fez (ex.: "fiz 12 com 70"), como está se sentindo, ou pergunte do seu treino e da sua dieta.`;
+  return `Olá, ${name}! Sou a IA do Body Coach (se você tem personal, ele continua no comando do seu treino). Me conta o que fez (ex.: "fiz 12 com 70"), como está se sentindo, ou pergunte do seu treino e da sua dieta.`;
 }
 
 export function CoachProvider({ children }: { children: ReactNode }) {
@@ -54,12 +59,12 @@ export function CoachProvider({ children }: { children: ReactNode }) {
 
   const [open, setOpen] = useState(false);
   const [unread, setUnread] = useState(1);
-  const [messages, setMessages] = useState<CoachMessage[]>([]);
+  const [messages, setMessages] = useState<MensagemCoach[]>([]);
   const [loadingAI, setLoadingAI] = useState(false);
 
   // O coach chama o aluno pelo apelido que ele escolheu no Perfil.
   const firstName =
-    profile?.nickname?.trim() || profile?.full_name?.split(' ')[0] || user?.email?.split('@')[0] || 'atleta';
+    primeiroNome(profile, user, 'atleta');
 
   // A conversa fica guardada neste aparelho: ao sair da página (ou fechar o app) e voltar, o histórico continua.
   const chave = user?.id ? `bc_coach_${user.id}` : null;
@@ -76,7 +81,7 @@ export function CoachProvider({ children }: { children: ReactNode }) {
     if (!chave || carregado.current !== chave || messages.length === 0) return;
     try { localStorage.setItem(chave, JSON.stringify(messages.slice(-60))); } catch { /* sem armazenamento */ }
   }, [messages, chave]);
-  const mensagensRef = useRef<CoachMessage[]>([]);
+  const mensagensRef = useRef<MensagemCoach[]>([]);
   const avisouErro = useRef(false);
   // Título do treino de hoje (o mesmo que a tela Treino mostra), para o coach falar dele.
   const treinoHoje = useCallback((): string | null => {
@@ -104,7 +109,7 @@ export function CoachProvider({ children }: { children: ReactNode }) {
   // Reinicia a saudação quando o nome real do atleta é resolvido
   // Só troca o texto da saudação; a conversa em andamento nunca é apagada.
   useEffect(() => {
-    const greet: CoachMessage = { id: 'c-greet', speaker: 'coach', text: buildGreeting(firstName), time: 'agora' };
+    const greet: MensagemCoach = { id: 'c-greet', speaker: 'coach', text: buildGreeting(firstName), time: 'agora' };
     setMessages((prev) => (prev.length === 0 || prev[0].id === 'c-greet' ? [greet, ...prev.slice(1)] : prev));
   }, [firstName]);
 
@@ -122,23 +127,11 @@ export function CoachProvider({ children }: { children: ReactNode }) {
       { id: `u-${Date.now()}`, speaker: 'user', text: trimmed, time: 'agora' },
     ]);
 
-    const series = cargasDoTexto(trimmed) ?? [];
-    if (series.length > 0) {
-      try {
-        const aviso = registrarSeries(series);
-        if (aviso) {
-          setMessages((prev) => [
-            ...prev,
-            { id: `a-${Date.now()}`, speaker: 'coach', text: aviso, time: 'agora' },
-          ]);
-        }
-      } catch (e: any) {
-        const errorMsg = e?.message || 'Erro ao registrar séries.';
-        setMessages((prev) => [
-          ...prev,
-          { id: `a-${Date.now()}`, speaker: 'coach', text: errorMsg, time: 'agora' },
-        ]);
-      }
+    // "fiz 12 com 30 kg" com treino aberto: anota a série no exercício certo e responde na hora (sem gastar IA).
+    const anotado = anotarDoTexto(trimmed, user?.id);
+    if (anotado) {
+      setMessages((prev) => [...prev, { id: `a-${Date.now()}`, speaker: 'coach', text: anotado, time: 'agora', local: true }]);
+      return;
     }
 
     setLoadingAI(true);
@@ -168,14 +161,14 @@ export function CoachProvider({ children }: { children: ReactNode }) {
         caloriesTarget: snapshot?.caloriesTarget ?? null,
         protein: snapshot?.protein ?? null,
         proteinTarget: snapshot?.proteinTarget ?? null,
+        // Ficha do coach (ou importada) e os últimos treinos: o coach responde sobre o treino real da pessoa.
+        ficha: resumoFicha((profile as { ficha_coach?: unknown } | null)?.ficha_coach),
+        ultimos_treinos: (() => { try { return resumoTreinos(JSON.parse(localStorage.getItem(`bc_workouts_${user?.id}`) || '[]')); } catch { return []; } })(),
       };
 
       // As últimas mensagens vão junto: o coach lembra o que já foi dito e responde ao que o aluno acabou de falar.
-      const historico: TurnoConversa[] = mensagensRef.current
-        .filter((m) => m.id !== 'c-greet' && m.text)
-        .slice(-10)
-        .map((m) => ({ role: m.speaker === 'user' ? 'user' as const : 'assistant' as const, content: m.text }));
-      const reply = await perguntar('coach', trimmed, contextData, undefined, historico);
+      // Respostas reserva e avisos automáticos (local: true) não vão: a IA lia isso como conversa real.
+      const reply = await perguntar('coach', trimmed, contextData, undefined, historicoParaIA(mensagensRef.current));
       avisouErro.current = false;
 
       setMessages((prev) => [
@@ -190,13 +183,13 @@ export function CoachProvider({ children }: { children: ReactNode }) {
       avisouErro.current = true;
       setMessages((prev) => [
         ...prev,
-        { id: `c-${Date.now()}`, speaker: 'coach', text: texto, time: 'agora' },
+        { id: `c-${Date.now()}`, speaker: 'coach', text: texto, time: 'agora', local: true },
       ]);
       if (!openRef.current) setUnread((u) => u + 1);
     } finally {
       setLoadingAI(false);
     }
-  }, [loadingAI, profile, firstName, treinoHoje, dadosLocais]);
+  }, [loadingAI, profile, firstName, treinoHoje, dadosLocais, user?.id]);
 
   const value = useMemo(
     () => ({ open, setOpen: setOpenSafe, messages, send, unread, typing: loadingAI }),

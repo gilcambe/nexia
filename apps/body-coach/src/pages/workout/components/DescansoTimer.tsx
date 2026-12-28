@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { falar, fraseDescanso, FRASE_FIM_DESCANSO } from '@/lib/ferramentas/vozCoach';
 import { agendarFimDescanso, cancelarFimDescanso } from '@/lib/avisos';
+import { bipe, bloqueadoAtivo, controlesTelaBloqueada, mostrarNaTelaBloqueada } from '@/lib/treinoBloqueado';
 
 export interface DescansoTimerProps {
   segundos: number;
@@ -12,21 +13,7 @@ export interface DescansoTimerProps {
 // Bip curto e vibração: o aluno percebe o fim do descanso sem olhar para a tela.
 function avisar() {
   try { navigator.vibrate?.([200, 100, 200]); } catch { /* sem vibração */ }
-  try {
-    const AC = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!AC) return;
-    const ctx = new AC();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.frequency.value = 880;
-    gain.gain.setValueAtTime(0.0001, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.4, ctx.currentTime + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.6);
-    osc.connect(gain).connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.65);
-    osc.onended = () => { void ctx.close(); };
-  } catch { /* sem áudio */ }
+  bipe();
 }
 
 export default function DescansoTimer({ segundos: initialSegundos, onFinish, onSkip, proximo }: DescansoTimerProps) {
@@ -57,6 +44,13 @@ export default function DescansoTimer({ segundos: initialSegundos, onFinish, onS
     return () => cancelarFimDescanso();
   }, [fimEm, proximo]);
 
+  // Treino com a tela bloqueada: a tela de bloqueio mostra o descanso com barra de tempo.
+  useEffect(() => {
+    const total = Math.max(1, initialRef.current);
+    const hora = new Date(fimEm).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    mostrarNaTelaBloqueada(`Descanso até ${hora}`, proximo ? `Depois: ${proximo}` : 'Body Coach', { total, passou: total - (fimEm - Date.now()) / 1000 });
+  }, [fimEm, proximo]);
+
   useEffect(() => {
     const f = fraseDescanso(segundos);
     if (f) falar(f);
@@ -65,7 +59,7 @@ export default function DescansoTimer({ segundos: initialSegundos, onFinish, onS
   useEffect(() => {
     if (segundos <= 0 && !acabou.current) {
       acabou.current = true;
-      if (document.visibilityState === 'visible') {
+      if (document.visibilityState === 'visible' || bloqueadoAtivo()) {
         avisar();
         falar(FRASE_FIM_DESCANSO);
       }
@@ -80,6 +74,14 @@ export default function DescansoTimer({ segundos: initialSegundos, onFinish, onS
     cancelarFimDescanso();
     onSkip();
   };
+
+  // Botões da tela de bloqueio (como no player de música): próxima = pular descanso, avançar/voltar = ±15 s.
+  const botoes = useRef({ pular: handleSkip, mais15: handleAdd15, menos15: handleSub15 });
+  botoes.current = { pular: handleSkip, mais15: handleAdd15, menos15: handleSub15 };
+  useEffect(() => {
+    controlesTelaBloqueada({ pular: () => botoes.current.pular(), mais15: () => botoes.current.mais15(), menos15: () => botoes.current.menos15() });
+    return () => controlesTelaBloqueada(null);
+  }, []);
 
   const progress = initialRef.current > 0 ? (initialRef.current - segundos) / initialRef.current : 0;
 
@@ -129,6 +131,14 @@ export default function DescansoTimer({ segundos: initialSegundos, onFinish, onS
           +15s
         </button>
       </div>
+      {/* Com a tela apagada, o bip do fim do descanso só chega com o modo "Bloquear tela" ligado
+          ou com os avisos permitidos — sem nenhum dos dois, o tempo continua certo, mas o aviso
+          só aparece ao voltar para o app. */}
+      {typeof Notification !== 'undefined' && Notification.permission !== 'granted' && (
+        <p className="mt-3 text-xs leading-snug text-foreground-500">
+          <i className="ri-notification-off-line mr-0.5"></i>Tela apagada? O bip do fim do descanso precisa do modo “Bloquear tela” ou dos avisos ligados.
+        </p>
+      )}
     </div>
   );
 }

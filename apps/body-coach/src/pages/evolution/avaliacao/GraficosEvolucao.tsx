@@ -4,6 +4,7 @@ import {
 } from 'recharts';
 import Card from '@/components/base/Card';
 import EstadoVazio from '@/components/base/EstadoVazio';
+import { Link } from 'react-router-dom';
 import { dataBr, metricaInfo, prever } from '@/lib/avaliacao/calculos';
 import type { ItemSerie } from '@/lib/avaliacao/serie';
 import TabelaEvolucao from './TabelaEvolucao';
@@ -33,9 +34,13 @@ export default function GraficosEvolucao({ serie, metaGordura, metaPeso }: { ser
 
   if (serie.length < 2 || !atual || !info) {
     return (
-      <Card padding="p-3" className="flex flex-col">
-        <EstadoVazio icone="ri-line-chart-line" texto="Os gráficos aparecem quando houver pelo menos duas avaliações. Importe as antigas na aba Avaliações." testId="graficos-vazio" />
-      </Card>
+      <div className="space-y-3">
+        <Card padding="p-3" className="flex flex-col">
+          <EstadoVazio icone="ri-line-chart-line" texto={serie.length ? 'Você tem 1 avaliação. Com mais uma, a linha da evolução aparece aqui.' : 'Envie o seu laudo e a linha da evolução aparece aqui.'} testId="graficos-vazio" />
+          <Link to="/evolution?aba=avaliacoes" className="mt-2 rounded-xl bg-primary-500 py-3 text-center text-sm font-semibold text-white">Importar laudo ou relatório</Link>
+        </Card>
+        {serie.length > 0 && <TabelaEvolucao serie={serie} />}
+      </div>
     );
   }
 

@@ -18,6 +18,8 @@ export interface Prescricao { nome: string; foto: string; respostas: Record<stri
   vinculo?: 'principal' | 'parceiro'; pode?: { ficha: boolean; dieta: boolean }; equipe?: { nome: string; parte: Parte; principal: boolean } | null }
 
 export const painelAlunos = () => chatApi<Painel>({ acao: 'alunos_painel' });
+// Tira o aluno da equipe do coach; a conta e os treinos dele continuam.
+export const tirarAluno = (aluno: string) => chatApi<{ ok: true }>({ acao: 'aluno_tirar', aluno });
 export const prescricaoDo = (aluno: string) => chatApi<Prescricao>({ acao: 'prescricao_ver', com: aluno });
 export const salvarFicha = (aluno: string, ficha: FichaCoach | null) =>
   chatApi<{ ok: true }>(ficha ? { acao: 'ficha_salvar', com: aluno, ficha } : { acao: 'ficha_salvar', com: aluno, remover: true });

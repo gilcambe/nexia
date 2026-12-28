@@ -1,0 +1,8 @@
+{
+  "tarefa": "excluir src/components/central/VagaRow.jsx e src/components/central/VagasTable.jsx",
+  "resultado": "nada a fazer",
+  "motivo": "os dois arquivos nao existem no repositorio (UPSTREAM_NOT_FOUND) e nenhum import residual foi encontrado",
+  "branch": "nexia/excluir-os-arquivos-src-components-centr-2de632",
+  "arquivos_alterados": [],
+  "observacao": "arquivos src/components/central/VagaRow.jsx e VagasTable.jsx nao existem no repositorio; nenhum import residual encontrado; nada a excluir"}
+}

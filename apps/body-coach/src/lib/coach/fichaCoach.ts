@@ -4,8 +4,13 @@ import type { Exercise, Session } from '@/mocks/workout';
 import { DIVISOES, montarTreinoDoDia, type Divisao } from '../dayPlan';
 import { demoDoExercicio, POR_ID } from '../exerciseDb';
 import { estadoPadrao } from '../ficha';
+import type { TecnicaAvancada } from '../tecnicas';
 
-export interface ExercicioCoach { id: string; nome: string; grupo: string; series: number; reps: string; descanso: number; carga: string; obs: string }
+// Só o tipo vem de ../tecnicas (este arquivo é testado sozinho): os nomes ficam aqui.
+const NOME_TECNICA: Record<TecnicaAvancada, string> = { drop: 'Drop-set', restpause: 'Rest-pause', cluster: 'Cluster', negativa: 'Negativa lenta' };
+
+// biset: feito junto com o próximo, sem descanso. tecnica: vai marcada na última série. cadencia: ex. 3-0-1 (descida-pausa-subida).
+export interface ExercicioCoach { id: string; nome: string; grupo: string; series: number; reps: string; descanso: number; carga: string; obs: string; biset?: boolean; tecnica?: TecnicaAvancada | ''; cadencia?: string }
 export interface DiaCoach { titulo: string; exercicios: ExercicioCoach[] }
 export interface FichaCoach { nome: string; obs: string; dias: DiaCoach[]; coach?: string; em?: number }
 
@@ -18,6 +23,9 @@ export function diaDaFichaCoach(ficha: FichaCoach, dia: unknown): number {
 }
 
 export const proximoDiaCoach = (ficha: FichaCoach, dia: number) => (dia + 1) % ficha.dias.length;
+
+// Minutos estimados de um treino: séries × (1 min de execução + descanso) + 8 de aquecimento. Igual ao que o aluno vê.
+export const minutosDoDia = (d: DiaCoach) => Math.max(15, Math.round(d.exercicios.reduce((a, e) => a + (e.series || 3) * (1 + (Number.isFinite(e.descanso) ? e.descanso : 90) / 60), 8)));
 
 // Exercício livre (que não está no banco): id a partir do nome.
 export const idDoNome = (nome: string) => `livre-${nome.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50)}`;
@@ -38,7 +46,9 @@ export function sessaoDaFichaCoach(ficha: FichaCoach, dia: number): Session {
     targetReps: x.reps || '8–12',
     targetSets: x.series || 3,
     restSec: Number.isFinite(x.descanso) ? x.descanso : 90,
-    note: [x.carga ? `Carga do coach: ${x.carga}.` : '', x.obs].filter(Boolean).join(' ') || `${x.series} séries de ${x.reps}.`,
+    note: [x.carga ? `Carga do coach: ${x.carga}.` : '', x.tecnica ? `${NOME_TECNICA[x.tecnica]} na última série.` : '', x.cadencia ? `Cadência ${x.cadencia} (descida-pausa-subida, em segundos).` : '', x.obs].filter(Boolean).join(' ') || `${x.series} séries de ${x.reps}.`,
+    ...(x.biset && i < d.exercicios.length - 1 ? { biset: true } : {}),
+    ...(x.tecnica ? { tecnicaCoach: x.tecnica } : {}),
     videoUrl: demoDoExercicio(x.id)?.[0] ?? '',
     minWeight: 0,
     maxWeight: 300,

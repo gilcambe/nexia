@@ -8,6 +8,7 @@ export interface ItemTexto {
   str: string;
   x: number;
   y: number; // de cima para baixo
+  w?: number; // largura do pedaço, para remontar palavras picadas
 }
 
 export interface Importado {
@@ -74,6 +75,25 @@ function emLinhas(itens: ItemTexto[]): ItemTexto[][] {
   return linhas.map((l) => l.sort((a, b) => a.x - b.x));
 }
 
+// Alguns PDFs (página do nutricionista impressa pelo navegador) guardam o texto picado: "P", "e", "so".
+// Quando boa parte dos pedaços tem 1 ou 2 letras, junta os que estão encostados e devolve palavras inteiras.
+export function remontarPalavras(itens: ItemTexto[]): ItemTexto[] {
+  const comTexto = itens.filter((i) => i.str.trim());
+  const picados = comTexto.filter((i) => /^[A-Za-zÀ-ú]{1,2}$/.test(i.str.trim())).length;
+  if (comTexto.length < 30 || picados / comTexto.length < 0.3 || comTexto.some((i) => i.w == null)) return itens;
+  return emLinhas(itens).flatMap((linha) => {
+    const out: ItemTexto[] = [];
+    for (const it of linha) {
+      const ult = out[out.length - 1];
+      const vao = ult ? it.x - (ult.x + (ult.w ?? 0)) : Infinity;
+      if (!ult || vao > 9) { out.push({ ...it, str: it.str.trim() }); continue; }
+      ult.str += (vao > 1.2 ? ' ' : '') + it.str.trim();
+      ult.w = it.x + (it.w ?? 0) - ult.x;
+    }
+    return out;
+  });
+}
+
 // ── tabela com várias datas (relatório de evolução) ─────────────────
 // Cada linha: rótulo seguido de um valor por data ("-" quando vazio). Setas e diferenças
 // como "↓ (-2.4)" são ignoradas.
@@ -105,6 +125,8 @@ function tabelaDeDatas(linhas: string[][], formato: string): Importado | null {
   const porData = new Map<string, Record<string, number>>();
   let secao: Grupo | null = null;
   const temBio = linhas.some((cel) => secaoDoTexto(cel.join(' ')) === 'bio');
+  // Laudo só de dobras: o "% de gordura" dele é o das dobras, não pode trocar o da balança na mesma data.
+  const soDobras = !temBio && linhas.some((cel) => /^dobra /.test(normalizar(cel[0] ?? '')));
   for (const cel of linhas) {
     const juntas = cel.join(' ');
     const ds = todasDatas(juntas);
@@ -120,7 +142,7 @@ function tabelaDeDatas(linhas: string[][], formato: string): Importado | null {
     let campo = campoDoRotulo(rotulo, secao);
     if (!campo) continue;
     // Num laudo com seção própria de bioimpedância, o "% de gordura" de antes dela é o das dobras.
-    if (temBio && secao !== 'bio' && CAMPO_POR_KEY[`${campo.key}_laudo`]) campo = CAMPO_POR_KEY[`${campo.key}_laudo`];
+    if ((soDobras || (temBio && secao !== 'bio')) && CAMPO_POR_KEY[`${campo.key}_laudo`]) campo = CAMPO_POR_KEY[`${campo.key}_laudo`];
     const valores = cel.length > 2 ? cel.slice(col0).map((c) => celulasDeValores(c)[0] ?? null) : celulasDeValores(cel.slice(1).join(' '));
     valores.slice(0, datas.length).forEach((n, i) => {
       if (n == null || !noIntervalo(campo.key, n)) return;
@@ -139,6 +161,9 @@ function tabelaDeDatas(linhas: string[][], formato: string): Importado | null {
 
 // Divide uma linha de texto em rótulo + valores ("Peso atual (Kg) 85.4 84.4 ↓ (-1) -").
 function linhaEmCelulas(linha: string): string[] {
+  // Cabeçalho com o nome da coluna na frente das datas ("Parâmetro 10/01/2026 03/03/2026").
+  const cab = /^([^\d]{2,40}?)\s+(\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}\s+\d{1,2}[/.-]\d{1,2}[/.-].*)$/.exec(linha.trim());
+  if (cab) return [cab[1], cab[2]];
   const m = /^(.*?[A-Za-zÀ-ú)%²][^\d]*?)\s+((?:[-–—]|[↑↓]|\(?[+-]?\d+(?:[.,]\d+)?\)?)(?:\s+.*)?)$/.exec(linha.trim());
   if (!m) return [linha.trim()];
   return [m[1].trim(), m[2].trim()];
@@ -218,7 +243,8 @@ function detectarAparelho(texto: string): string {
   return 'Arquivo importado';
 }
 
-export function lerItens(paginas: { itens: ItemTexto[]; largura: number }[], nomeArquivo = ''): Importado {
+export function lerItens(cruas: { itens: ItemTexto[]; largura: number }[], nomeArquivo = ''): Importado {
+  const paginas = cruas.map((p) => ({ ...p, itens: remontarPalavras(p.itens) }));
   const todos = paginas.flatMap((p, pi) => p.itens.map((i) => ({ ...i, y: i.y + pi * 10000 })));
   const textoTodo = todos.map((i) => i.str).join(' ');
   const formato = detectarAparelho(`${textoTodo} ${nomeArquivo}`);

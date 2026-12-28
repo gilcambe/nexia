@@ -1,3 +1,5 @@
+import type { TecnicaAvancada } from '@/lib/tecnicas';
+
 export type SessionState =
   | 'PRE_SESSION'
   | 'CHECK_IN'
@@ -27,6 +29,7 @@ export interface SetLog {
   porLado?: boolean; // carga de cada lado
   unilateral?: boolean; // um lado por vez
   porTempo?: boolean; // prancha e isometria: reps = segundos
+  tecnica?: TecnicaAvancada; // técnica avançada usada nesta série (drop-set, rest-pause, cluster, negativa)
 }
 
 export interface PrevSet {
@@ -51,6 +54,8 @@ export interface Exercise {
   weightUnit: string;
   prevSession: { date: string; sets: PrevSet[] };
   sets: SetLog[];
+  biset?: boolean; // feito junto com o próximo, sem descanso entre os dois
+  tecnicaCoach?: TecnicaAvancada; // técnica que o coach pediu na última série (vem marcada)
 }
 
 export interface Session {

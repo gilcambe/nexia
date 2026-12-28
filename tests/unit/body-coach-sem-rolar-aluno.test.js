@@ -22,13 +22,15 @@ test('Nutrição: Hoje, Cardápio e Ferramentas, sem perder nenhuma parte', () =
   assert.match(ler('pages/nutrition/components/MacroSummary.tsx'), /grid grid-cols-\[auto_1fr\]/, 'anel e barras lado a lado no celular');
 });
 
-test('Evolução: aba Corpo separada; mulher sem foto não vê o corpo de exemplo masculino', () => {
+test('Evolução: aba Corpo separada; mulher vê corpo de mulher no Body Twin (nunca o masculino)', () => {
   const p = ler('pages/evolution/page.tsx');
   assert.match(p, /\{ id: 'corpo', label: 'Corpo'/);
   assert.match(p, /parte="corpo"/);
   const r = ler('pages/evolution/ResumoEvolucao.tsx');
-  assert.match(r, /\{\(!mulher \|\| comFotos\) && <Card/);
   assert.match(r, /perfil\.sexo === 'F'/);
+  assert.match(r, /avatar=\{lerAvatar\(profile\?\.avatar, mulher \? 'F' : perfil\.sexo\)\}/);
+  const t = ler('pages/evolution/components/BodyTwin.tsx');
+  assert.match(t, /if \(avatar\?\.sexo === 'f'\) return imagemDoCorpo\(/);
 });
 
 test('Perfil em 3 abas, com tudo que existia (privacidade e excluir conta incluídos)', () => {
@@ -40,8 +42,11 @@ test('Perfil em 3 abas, com tudo que existia (privacidade e excluir conta inclu�
 
 test('Ficha: só o próximo treino aberto, divisão e lembretes abrem no toque', () => {
   const s = ler('pages/plan/page.tsx');
-  assert.match(s, /const mostra = proximo \|\| aberto === i/);
+  // Próximo treino sempre aberto; os outros dias abrem no toque; o resto fica em "Mais opções".
+  assert.match(s, /const prox = ordem\[0\]/);
+  assert.match(s, /const mostra = aberto === i/);
   assert.match(s, /const \[trocando, setTrocando\] = useState\(false\)/);
+  assert.match(s, /Mais opções<\/summary>/);
   assert.match(s, /Lembretes de treino no celular/);
 });
 
@@ -50,12 +55,12 @@ test('Nenhuma tela rola só por causa do layout: o miolo não tem altura mínima
   assert.match(shell, /<main className="min-w-0 break-words lg:min-h-screen lg:pl-60">/);
 });
 
-test('Hoje cabe numa tela: recuperação em uma linha, nutrição com 4 barras numa linha, "Ver tudo" no topo', () => {
+test('Hoje cabe numa tela: herói do treino e 3 atalhos; recuperação em uma linha; nutrição com 4 barras numa linha', () => {
   const home = ler('pages/home/page.tsx');
-  assert.match(home, /aria-label="Ver tudo" data-testid="ver-tudo"/);
+  assert.match(home, /grid grid-cols-3 gap-2" data-testid="atalhos-hoje"/);
   assert.match(ler('pages/home/components/RecuperacaoCard.tsx'), /aria-expanded=\{aberto\}/);
   const n = ler('pages/home/components/NutritionCard.tsx');
-  assert.match(n, /grid grid-cols-4 gap-2/);
+  assert.match(n, /simples \? 'grid-cols-2 gap-x-4' : 'grid-cols-4'/);
   assert.match(n, /faltam \$\{remainingCal/);
 });
 

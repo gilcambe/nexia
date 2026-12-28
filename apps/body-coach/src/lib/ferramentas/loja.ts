@@ -1,11 +1,15 @@
 // Loja do Body Coach: catálogo com links de afiliado (Amazon Associados e Mercado Livre Afiliados).
 // A NEXIA ganha comissão em cada compra, sem custo para o aluno. Preencha os códigos quando as contas forem aprovadas.
+import { CATALOGO } from './lojaCatalogo';
+import { CATALOGO_2 } from './lojaCatalogo2';
+
 export const AFILIADOS = {
   amazon: 'gilcambe-20', // tag do Amazon Associados, ex.: "nexia-20"
-  mercadolivre: '', // código do Mercado Livre Afiliados (vai no parâmetro "matt_tool")
+  mercadolivre: '96374820', // Mercado Livre Afiliados: parâmetro "matt_tool"
+  mercadolivreNome: 'gildivanbezerra', // Mercado Livre Afiliados: parâmetro "matt_word"
 };
 
-export type CategoriaLoja = 'Suplementos' | 'Acessórios de treino' | 'Treino em casa' | 'Relógios e cintas' | 'Roupas e tênis' | 'Cozinha fit';
+export type CategoriaLoja = 'Suplementos' | 'Vitaminas e saúde' | 'Acessórios de treino' | 'Corrida e bike' | 'Natação e luta' | 'Yoga e recuperação' | 'Treino em casa' | 'Relógios e cintas' | 'Roupas e tênis' | 'Cozinha fit' | 'Crossfit e Hyrox' | 'Pilates e mobilidade' | 'Bem-estar e sono' | 'Presentes' | 'Livros' | 'Treino em família';
 export interface ProdutoLoja { id: string; nome: string; categoria: CategoriaLoja; busca: string; porque: string; icone: string; tags: string[] }
 
 const BASE: ProdutoLoja[] = [
@@ -99,7 +103,13 @@ const EXTRA: ProdutoLoja[] = [
   p('cadeira-massagem', 'Almofada de massagem', 'Treino em casa', 'almofada massageadora', 'Relaxa depois do treino pesado.', 'ri-refresh-line', ['recuperacao']),
 ];
 
-export const PRODUTOS: ProdutoLoja[] = [...BASE, ...EXTRA];
+// Sem repetir: o catálogo grande só entra com nomes que a lista curada ainda não tem.
+// Sem repetir nome nem id: vale o primeiro que aparecer (curados primeiro).
+function semRepetir(lista: ProdutoLoja[]): ProdutoLoja[] {
+  const nomes = new Set<string>(); const ids = new Set<string>();
+  return lista.filter((x) => { const n = x.nome.toLowerCase(); if (nomes.has(n) || ids.has(x.id)) return false; nomes.add(n); ids.add(x.id); return true; });
+}
+export const PRODUTOS: ProdutoLoja[] = semRepetir([...BASE, ...EXTRA, ...CATALOGO, ...CATALOGO_2]);
 
 export function linkAmazon(busca: string): string {
   const p = new URLSearchParams({ k: busca });
@@ -108,8 +118,22 @@ export function linkAmazon(busca: string): string {
 }
 export function linkMercadoLivre(busca: string): string {
   const base = `https://lista.mercadolivre.com.br/${encodeURIComponent(busca.replace(/\s+/g, '-'))}`;
-  return AFILIADOS.mercadolivre ? `${base}?matt_tool=${encodeURIComponent(AFILIADOS.mercadolivre)}` : base;
+  if (!AFILIADOS.mercadolivre) return base;
+  return `${base}?matt_word=${encodeURIComponent(AFILIADOS.mercadolivreNome)}&matt_tool=${encodeURIComponent(AFILIADOS.mercadolivre)}`;
 }
+
+// Shopee: link de afiliado quando o robô de fotos achou o produto; senão, a busca da Shopee.
+export function linkShopee(busca: string, afiliado?: string): string {
+  return afiliado || `https://shopee.com.br/search?${new URLSearchParams({ keyword: busca }).toString()}`;
+}
+const hifen = (busca: string) => encodeURIComponent(busca.trim().toLowerCase().replace(/\s+/g, '-'));
+// Mais lojas (14/12/2026): endereços de busca conferidos um a um (abrem a página de resultados de verdade).
+export const OUTRAS_LOJAS: { nome: string; link: (busca: string) => string }[] = [
+  { nome: 'Americanas', link: (b) => `https://www.americanas.com.br/busca/${hifen(b)}` },
+  { nome: 'AliExpress', link: (b) => `https://pt.aliexpress.com/w/wholesale-${hifen(b)}.html` },
+  { nome: 'Decathlon', link: (b) => `https://www.decathlon.com.br/busca?${new URLSearchParams({ query: b }).toString()}` },
+  { nome: 'Comparar preços', link: (b) => `https://www.google.com/search?${new URLSearchParams({ tbm: 'shop', q: b }).toString()}` },
+];
 
 // Recomenda pelo objetivo, pelas modalidades, pelos suplementos que o aluno já usa e pelos exames.
 export function recomendados(o: { objetivo?: string; modalidades?: string[]; marcadoresBaixos?: string[]; suplementos?: string[] }): ProdutoLoja[] {

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Card from '@/components/base/Card';
 import { useAuth } from '@/components/feature/AuthContext';
+import { chatApi } from '@/lib/chat';
 import { getUserDoc, setUserDoc } from '@/lib/userData';
 
 export const LIMITACOES = ['Cadeirante', 'Mobilidade reduzida (muleta ou andador)', '60 anos ou mais', 'Gestante'];
@@ -31,6 +32,7 @@ export default function SobreVoce() {
   const [apelido, setApelido] = useState('');
   const [foto, setFoto] = useState<string | null>(null);
   const [limites, setLimites] = useState<string[]>([]);
+  const [nasceu, setNasceu] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
   const [condicoes, setCondicoes] = useState(false);
@@ -38,9 +40,10 @@ export default function SobreVoce() {
 
   useEffect(() => {
     if (!user?.id) return;
-    getUserDoc<{ nickname?: string; photo_data?: string; mobility?: string[] }>(user.id, 'profile', 'main')
+    getUserDoc<{ nickname?: string; photo_data?: string; mobility?: string[]; birth_date?: string | null }>(user.id, 'profile', 'main')
       .then((p) => {
         setApelido(p?.nickname ?? '');
+        setNasceu(p?.birth_date ?? '');
         setFoto(p?.photo_data ?? null);
         setLimites(Array.isArray(p?.mobility) ? p.mobility : []);
       })
@@ -56,7 +59,8 @@ export default function SobreVoce() {
     if (!user) return;
     setSalvando(true);
     try {
-      await setUserDoc(user.id, 'profile', 'main', { nickname: apelido.trim(), photo_data: foto ?? '', mobility: limites }, true);
+      await setUserDoc(user.id, 'profile', 'main', { nickname: apelido.trim(), photo_data: foto ?? '', mobility: limites, birth_date: nasceu || null }, true);
+      void chatApi({ acao: 'aniversario_salvar', dia: nasceu.slice(5) }).catch(() => undefined);
       refreshProfile();
       setMsg('Salvo! O coach já vai usar essas informações.');
     } catch {
@@ -77,6 +81,7 @@ export default function SobreVoce() {
             <span className="text-xs font-medium text-foreground-600">Como você quer ser chamado(a)?</span>
             <input type="text" maxLength={30} value={apelido} onChange={(e) => setApelido(e.target.value)} placeholder="Seu nome ou apelido" className="rounded-lg border border-background-200 bg-background-50 px-2.5 py-1.5 text-sm outline-none focus:border-primary-300" />
           </label>
+          <label className="mt-1 flex items-center gap-2 text-xs font-medium text-foreground-600">Nascimento<input type="date" value={nasceu} onChange={(e) => setNasceu(e.target.value)} className="rounded-lg border border-background-200 bg-background-50 px-2 py-1 text-sm text-foreground-900" /></label>
           <button type="button" onClick={() => arquivo.current?.click()} className="mt-0.5 text-xs font-semibold text-primary-600 hover:underline">{foto ? 'Trocar foto' : 'Escolher foto'}</button>
           {foto && <button type="button" onClick={() => setFoto(null)} className="ml-3 text-xs text-foreground-500 hover:underline">Remover</button>}
           <input ref={arquivo} type="file" accept="image/*" className="hidden" onChange={(e) => { void escolherFoto(e.target.files?.[0]); e.target.value = ''; }} />

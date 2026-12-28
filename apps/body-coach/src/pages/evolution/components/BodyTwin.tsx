@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type MouseEvent as ReactMouseEvent } from 'react';
-import { pickBodyImage } from './bodyImages';
+import { imagemDoCorpo } from './bodyImages';
+import type { Avatar } from '@/lib/avaliacao/avatar';
+import ANCORAS from '@/lib/avaliacao/corposAncoras.json';
 import AjustarFoto from '../fotos/AjustarFoto';
 import EditarMedida from './EditarMedida';
 import {
@@ -8,37 +10,16 @@ import {
 
 export type RegionKey = 'pecs' | 'deltoides' | 'abdomen' | 'gluteos' | 'quadriceps' | 'panturrilhas';
 type Mode = 'ia' | 'foto';
-type Style = 'realista' | 'render';
 export type Angle = 'frente' | 'lado' | 'costas';
 type Tool = 'select' | 'move' | 'measure';
 
 const ANGLE_ORDER: Angle[] = ['frente', 'lado', 'costas'];
 const ANGLE_LABEL: Record<Angle, string> = { frente: 'Frente', lado: 'Lado', costas: 'Costas' };
 
-const IA_IMAGES: Record<Style, Record<Angle, string>> = {
-  realista: {
-    frente:
-      `${import.meta.env.BASE_URL}imagens/bt-real-frente.jpg`,
-    lado:
-      `${import.meta.env.BASE_URL}imagens/bt-real-lado.jpg`,
-    costas:
-      `${import.meta.env.BASE_URL}imagens/bt-real-costas.jpg`,
-  },
-  render: {
-    frente:
-      `${import.meta.env.BASE_URL}imagens/bt-real-frente.jpg`,
-    lado:
-      `${import.meta.env.BASE_URL}imagens/bt-real-lado.jpg`,
-    costas:
-      `${import.meta.env.BASE_URL}imagens/bt-real-costas.jpg`,
-  },
-};
-
-const META_IMAGES: Record<Style, string> = {
-  realista:
-    `${import.meta.env.BASE_URL}imagens/bt-progress-hoje.jpg`,
-  render:
-    `${import.meta.env.BASE_URL}imagens/bt-progress-hoje.jpg`,
+const IA_IMAGES: Record<Angle, string> = {
+  frente: `${import.meta.env.BASE_URL}imagens/bt-real-frente.jpg`,
+  lado: `${import.meta.env.BASE_URL}imagens/bt-real-lado.jpg`,
+  costas: `${import.meta.env.BASE_URL}imagens/bt-real-costas.jpg`,
 };
 
 const MARKERS: { key: RegionKey; label: string; x: number; y: number }[] = [
@@ -66,6 +47,7 @@ export default function BodyTwin({
   goalBodyFat,
   goalWeight,
   fotosReais,
+  avatar,
   onSalvarFoto,
   medidasRegiao,
   onSalvarMedida,
@@ -79,6 +61,7 @@ export default function BodyTwin({
   goalWeight: number | null;
   // Últimas fotos da aba Fotos: aparecem em "Foto real" sem precisar enviar de novo.
   fotosReais?: Partial<Record<Angle, string | null>>;
+  avatar?: Avatar | null; // mulher: corpo feminino (com a pele escolhida)
   // Grava a foto enviada aqui junto com as fotos de evolução (ângulo, imagem já ajustada).
   onSalvarFoto?: (angle: Angle, foto: Blob) => Promise<void>;
   // Texto da medida de cada região, mostrado ao tocar no ponto (ex.: "78 cm · −3 cm").
@@ -92,7 +75,6 @@ export default function BodyTwin({
   const [regiao, setRegiao] = useState<RegionKey | null>(null);
   const [ajustar, setAjustar] = useState<File | null>(null);
   const [salvandoFoto, setSalvandoFoto] = useState<string | null>(null);
-  const [style, setStyle] = useState<Style>('realista');
   const [angle, setAngle] = useState<Angle>('frente');
   const [goalMode, setGoalMode] = useState(false);
   const [compareMode, setCompareMode] = useState(false);
@@ -135,19 +117,32 @@ export default function BodyTwin({
 
   const currentImage = (() => {
     if (mode === 'foto') return photos[angle];
+    if (avatar?.sexo === 'f') return imagemDoCorpo(avatar, goalMode ? goalBodyFat : currentBodyFat, goalMode ? 'frente' : angle, goalMode);
     if (goalMode) {
-      return style === 'realista' ? pickBodyImage(goalBodyFat) : META_IMAGES[style];
+      return imagemDoCorpo(null, goalBodyFat, 'frente');
     }
-    if (style === 'realista' && angle === 'frente') {
-      return pickBodyImage(currentBodyFat);
+    if (angle === 'frente') {
+      return imagemDoCorpo(null, currentBodyFat, 'frente');
     }
-    return IA_IMAGES[style][angle];
+    return IA_IMAGES[angle];
   })();
 
+  const feminino = avatar?.sexo === 'f';
   const compareCurrentSrc =
-    style === 'realista' ? pickBodyImage(currentBodyFat) : IA_IMAGES[style].frente;
+    feminino ? imagemDoCorpo(avatar, currentBodyFat, 'frente') : imagemDoCorpo(null, currentBodyFat, 'frente');
   const compareGoalSrc =
-    style === 'realista' ? pickBodyImage(goalBodyFat) : META_IMAGES[style];
+    feminino ? imagemDoCorpo(avatar, goalBodyFat, 'frente', true) : imagemDoCorpo(null, goalBodyFat, 'frente');
+
+  // Corpo feminino: os marcadores vão para a altura medida de cada parte naquela foto (corposAncoras.json).
+  useEffect(() => {
+    const k = /imagens\/corpos\/([^/]+)\.jpg$/.exec(currentImage || '')?.[1];
+    const anc = k ? (ANCORAS as Record<string, { cx: number; y: Record<string, number> }>)[k] : undefined;
+    if (anc) {
+      const x = Math.round(anc.cx * 100);
+      const y = (p: string, padrao: number) => Math.round((anc.y[p] ?? padrao) * 100);
+      setMarkerPos({ deltoides: { x, y: y('ombro', 0.22) }, pecs: { x, y: y('torax', 0.29) }, abdomen: { x, y: y('cintura', 0.43) }, gluteos: { x, y: y('quadril', 0.54) }, quadriceps: { x, y: y('coxa', 0.68) }, panturrilhas: { x, y: y('panturrilha', 0.84) } });
+    } else if (/imagens\/bt-/.test(currentImage || '')) setMarkerPos(INITIAL_POS);
+  }, [currentImage]);
 
   const showMarkers = mode === 'foto' ? angle === 'frente' : !goalMode && angle === 'frente';
 
@@ -476,25 +471,6 @@ export default function BodyTwin({
       {/* ia controls */}
       {mode === 'ia' && (
         <div className="space-y-3">
-          <div className="flex rounded-full bg-background-200 p-1">
-            <button
-              onClick={() => setStyle('realista')}
-              className={`flex-1 whitespace-nowrap rounded-full px-1 py-1.5 text-xs font-medium transition ${
-                style === 'realista' ? 'bg-background-50 text-foreground-950' : 'text-foreground-500 hover:text-foreground-800'
-              }`}
-            >
-              Fotorrealista
-            </button>
-            <button
-              onClick={() => setStyle('render')}
-              className={`flex-1 whitespace-nowrap rounded-full px-1 py-1.5 text-xs font-medium transition ${
-                style === 'render' ? 'bg-background-50 text-foreground-950' : 'text-foreground-500 hover:text-foreground-800'
-              }`}
-            >
-              Render 3D
-            </button>
-          </div>
-
           {!compareMode && (
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1">

@@ -12,6 +12,7 @@ const texto = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const numero = (v) => (typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v.replace(/\./g, '').replace(',', '.')) : NaN);
 const dinheiro = (n) => Math.round(n * 100) / 100;
 const erro = (m) => ({ ok: false, erro: m });
+// P1.5: folha (base, rubricas) e banco de horas. Só adicionado (nada removido).
 
 // ---------- Fase 2: holerite ----------
 function listaValores(l, max) {
@@ -34,13 +35,16 @@ function validarHolerite(o) {
 
 // ---------- Fase 2: programação do salário ----------
 function validarOrcamento(o) {
-  const fixas = [];
-  for (const f of Array.isArray(o && o.fixas) ? o.fixas.slice(0, 50) : []) {
+  // F06 (10/12/2026): fixa pausada fica em fixas_pausadas (nenhum cálculo lê essa lista); reativar devolve a fixas.
+  const lerFixas = (lista) => { const out = []; for (const f of Array.isArray(lista) ? lista.slice(0, 50) : []) {
     const nome = texto(f && f.nome, 60), valor = numero(f && f.valor), dia = Number(f && f.dia);
     if (!nome) continue;
-    if (!Number.isFinite(valor) || valor <= 0) return erro(`Valor inválido em "${nome}".`);
-    fixas.push({ nome, valor: dinheiro(valor), dia: Number.isInteger(dia) && dia >= 1 && dia <= 31 ? dia : null });
-  }
+    if (!Number.isFinite(valor) || valor <= 0) return { erro: `Valor inválido em "${nome}".` };
+    out.push({ nome, valor: dinheiro(valor), dia: Number.isInteger(dia) && dia >= 1 && dia <= 31 ? dia : null });
+  } return { lista: out }; };
+  const lf = lerFixas(o && o.fixas); if (lf.erro) return erro(lf.erro);
+  const lp = lerFixas(o && o.fixas_pausadas); if (lp.erro) return erro(lp.erro);
+  const fixas = lf.lista; const fixas_pausadas = lp.lista;
   const guardar = [];
   for (const g of Array.isArray(o && o.guardar) ? o.guardar.slice(0, 20) : []) {
     const valor = numero(g && g.valor);
@@ -53,7 +57,7 @@ function validarOrcamento(o) {
     if (CATEGORIAS.includes(k) && Number.isFinite(n) && n > 0) limites[k] = dinheiro(n);
   }
   const renda_extra = numero(o && o.renda_extra);
-  return { ok: true, item: { fixas, guardar, limites, renda_extra: Number.isFinite(renda_extra) && renda_extra > 0 ? dinheiro(renda_extra) : 0 } };
+  return { ok: true, item: { fixas, fixas_pausadas, guardar, limites, renda_extra: Number.isFinite(renda_extra) && renda_extra > 0 ? dinheiro(renda_extra) : 0 } };
 }
 function montarOrcamento(renda, orc, resumo) {
   const o = orc || { fixas: [], guardar: [], limites: {} };
@@ -113,7 +117,8 @@ function contextoConsultor(d) {
   if (d.avaliacao) for (const p of d.avaliacao.pontos) linhas.push(`Avaliação (${p.tipo}): ${p.texto}`);
   return linhas.join('\n').slice(0, 6000);
 }
-const SISTEMA_CONSULTOR = `Você é o consultor financeiro do app Fortune, para uma pessoa leiga no Brasil. Fale português simples, curto e gentil.
+// O consultor fala pelo app Kernex Finance (o texto do sistema é o único lugar que nomeia o app).
+const SISTEMA_CONSULTOR = `Você é o consultor do app Kernex Finance, para uma pessoa leiga no Brasil. Fale português simples, curto e gentil.
 Responda usando SÓ os números do CONTEXTO (patrimônio, objetivos, histórico, holerite, orçamento). Nunca invente números; se faltar dado, diga o que a pessoa precisa cadastrar.
 Explique o porquê das sugestões (prazo, risco, liquidez, garantia do FGC). Não mande comprar produto de um banco específico.`;
 
@@ -155,12 +160,127 @@ function pontosVencendo(itens, hojeISO) {
 
 // ---------- Ações ----------
 async function agirExtra(acao, body, c) {
+  const cot = await require('./cotacoes').agirCotacoes(acao, body, c); // #3304 cotação ao vivo
+  if (cot) return cot;
+  const fr = await require('./frase').agirFrase(acao, body, c);
+  if (fr) return fr;
+  const fl = await require('./falar').agirFalar(acao, body, c); // dono 03/12: comandos de voz para tudo
+  if (fl) return fl;
+  const sld = await require('./saldos').agirSaldos(acao, body, c); if (sld) return sld; // dono 03/12: atualizar previdência/FGTS
+  const aut = await require('./automatico').agirAutomatico(acao, body, c); if (aut) return aut; // dono 03/12: tudo automático
+  const conc = await require('./conciliar').agirConciliar(acao, body, c); if (conc) return conc; // #4651: separar o que foi juntado com o banco
+  const plg = await require('./pluggy').agirPluggy(acao, body, c); // dono 20/11: Open Finance pelo Meu Pluggy (grátis)
+  if (plg) return plg;
+  const fat = await require('./faturas').agirFaturas(acao, body, c); // dono 20/11: total da fatura no A pagar
+  if (fat) return fat;
+  const dup = await require('./duplicidade').agirDuplicidade(acao, body, c); // plano 09/12: fatura repetida (relatório, arquivar, desfazer)
+  if (dup) return dup;
+  const val = await require('./vales').agirVales(acao, body, c); // dono 20/11: vale refeição/alimentação
+  if (val) return val;
+  const ben = await require('./beneficios').agirBeneficios(acao, body, c); // redesign fase 6: Benefícios
+  if (ben) return ben;
+  const fut = await require('./futuro').agirFuturo(acao, body, c); // redesign fase 5: Patrimônio e Futuro
+  if (fut) return fut;
+  const lot = await require('./lotes').agirLotes(acao, body, c); // redesign fase 3: documento = lote
+  if (lot) return lot;
+  const pai = await require('./painel').agirPainel(acao, body, c); // redesign fase 1: números da tela Início numa fonte só
+  if (pai) return pai;
+  const pla = await require('./planejamento').agirPlanejamento(acao, body, c); // lê os dados certos para calendário, reserva e fim do mês
+  if (pla) return pla;
+  const cal = await require('./calendario').agirCalendario(acao, body, c);
+  if (cal) return cal;
+  const sal = await require('./salario').agirSalario(acao, body, c);
+  if (sal) return sal;
+  const tip = await require('./tipo').agirTipo(acao, body, c); // dono 19/11: um botão só para qualquer documento
+  if (tip) return tip;
+  const cad = await require('./cadastros').agirCadastros(acao, body, c); // dono 19/11: ver, apagar e desfazer tudo num lugar
+  if (cad) return cad;
+  const conf = await require('./conferencia').agirConferencia(acao, body, c); // fase 6 #4013: holerite x ponto
+  if (conf) return conf;
+  const ext = await require('./extrato').agirExtrato(acao, body, c); // fase 4 #4013 / #3953: extrato OFX/CSV
+  if (ext) return ext;
+  const onb = await require('./onboarding').agirOnboarding(acao, body, c); // fase 3 #4013
+  if (onb) return onb;
+  const cor = await require('./cortes').agirCortes(acao, body, c); // fase 9 #4013
+  if (cor) return cor;
+  const rel = await require('./relatorios').agirRelatorios(acao, body, c); // fase 10 #4013
+  if (rel) return rel;
+  const sco = await require('./score').agirScore(acao, body, c);
+  if (sco) return sco;
+  const divisao = await require('./divisao').agirDivisao(acao, body, c);
+  if (divisao) return divisao;
+  const lei = await require('./leitor').agirLeitor(acao, body, c);
+  if (lei) return lei;
+  const res = await require('./reserva').agirReserva(acao, body, c);
+  if (res) return res;
+  const apo = await require('./aposentadoria').agirAposentadoria(acao, body, c);
+  if (apo) return apo;
+  const fm = await require('./fimdemes').agirFimDoMes(acao, body, c);
+  if (fm) return fm;
+  const robo = await require('./robos').agirRobos(acao, body, c);
+  if (robo) return robo;
   const doc = await require('./documentos').agirDoc(acao, body, c);
   if (doc) return doc;
   const fin = await require('./financas').agirFin(acao, body, c);
   if (fin) return fin;
   const cart = await require('./cartoes').agirCartoes(acao, body, c);
   if (cart) return cart;
+  const sau = await require('./saude').agirSaude(acao, body, c);
+  if (sau) return sau;
+  const asst = await require('./assistente').agirAssistente(acao, body, c);
+  if (asst) return asst;
+  const div = await require('./dividas').agirDividas(acao, body, c);
+  if (div) return div;
+  const inv = await require('./investimentos').agirInvestimentos(acao, body, c);
+  if (inv) return inv;
+  const mil = await require('./milhas').agirMilhas(acao, body, c);
+  if (mil) return mil;
+  const eco = await require('./economizador').agirEconomizador(acao, body, c);
+  if (eco) return eco;
+  const met = await require('./metas').agirMetas(acao, body, c);
+  if (met) return met;
+  const fam = await require('./familia').agirFamilia(acao, body, c);
+  if (fam) return fam;
+  const imp = await require('./impostos').agirImpostos(acao, body, c);
+  if (imp) return imp;
+  const mei = await require('./mei').agirMei(acao, body, c); // dono 04/12/2026: MEI e notas fiscais
+  if (mei) return mei;
+  const voo = await require('./voos').agirVoos(acao, body, c); // 3ª leva: radar de voos (F71)
+  if (voo) return voo;
+  const dsf = await require('./desafios').agirDesafios(acao, body, c); // 3ª leva: desafio de economia (F52)
+  if (dsf) return dsf;
+  const vnd = await require('./vender').agirVender(acao, body, c); // 3ª leva: vender o que não usa (F50, F78, F79)
+  if (vnd) return vnd;
+  const cmp = await require('./comprar').agirCompras(acao, body, c); // 3ª leva: comprar melhor (F40-F43, F46, F51, F72)
+  if (cmp) return cmp;
+  const bol = await require('./boleto').agirBoleto(acao, body, c); // 2ª leva: boleto (F20)
+  if (bol) return bol;
+  const datas = await require('./calendarios').agirCalendarios(acao, body, c); // 2ª leva: promoções, proventos, explicações
+  if (datas) return datas;
+  const ana = await require('./analise').agirAnalise(acao, body, c); // 2ª leva: análise do mês e dividir compra
+  if (ana) return ana;
+  const sim = await require('./simuladores').agirSimuladores(acao, body, c); // 2ª leva: simuladores
+  if (sim) return sim;
+  const cam = await require('./cambio').agirCambio(acao, body, c); // dono 11/12/2026: dólar e euro
+  if (cam) return cam;
+  const leil = await require('./leiloes').agirLeiloes(acao, body, c); // F61–F70 (10/12/2026): monitor de leilões
+  if (leil) return leil;
+  const hor = await require('./horas').agirHoras(acao, body, c); // dono 10/12/2026: horas de consultoria PJ
+  if (hor) return hor;
+  const dre = await require('./dre').agirDre(acao, body, c); // PDF v2.0: DRE gerencial e centro de custo
+  if (dre) return dre;
+  const age = await require('./agente').agirAgente(acao, body, c); // dono 04/12/2026: Conversa (WhatsApp interno) com agente IA
+  if (age) return age;
+  const ale = await require('./alertas').agirAlertas(acao, body, c);
+  if (ale) return ale;
+  const aju = await require('./ajuda').agirAjuda(acao, body, c);
+  if (aju) return aju;
+  const opf = await require('./openfinance').agirOpenFinance(acao, body, c);
+  if (opf) return opf;
+  const flx = await require('./fluxo').agirFluxo(acao, body, c);
+  if (flx) return flx;
+  const prv = await require('./previsto').agirPrevisto(acao, body, c);
+  if (prv) return prv;
   const { base, listar, salvar, apagar, deps, agoraIso } = c;
   const lerOrcamento = async () => { const s = await base.collection('orcamento').doc('atual').get(); return s && s.exists ? s.data() : null; };
   const holerites = async () => (await listar(base.collection('holerites'))).sort((a, b) => String(b.mes).localeCompare(String(a.mes)));
@@ -169,7 +289,17 @@ async function agirExtra(acao, body, c) {
     const h = hs.find((x) => x.mes === mes) || hs[0];
     const orc = await lerOrcamento();
     const resumo = c.resumoMes(await listar(base.collection('gastos')), mes);
-    return { mes, holerite_mes: h ? h.mes : null, ...montarOrcamento(h ? h.liquido : 0, orc, resumo), orcamento: orc || { fixas: [], guardar: [], limites: {}, renda_extra: 0 } };
+    // Renda do mês pelo Salário novo: recebido + o que falta (previsão) ou os lançados com data futura.
+    let renda = h ? h.liquido : 0; let fonte = h ? 'holerite' : null;
+    try {
+      const sp = await require('./salario').agirSalario('salario_previsao', { mes }, c);
+      const d = sp && sp[0] === 200 ? sp[1] : null;
+      if (d) {
+        const total = d.previsao ? (Number(d.previsao.liquido) || 0) + (Number(d.previsao.extras) || 0) : (Number(d.total_recebido) || 0) + (Number(d.total_a_receber) || 0);
+        if (total > 0) { renda = Math.round(total * 100) / 100; fonte = 'salario'; }
+      }
+    } catch { /* sem o Salário novo, fica o holerite antigo */ }
+    return { mes, holerite_mes: fonte === 'holerite' && h ? h.mes : null, renda_fonte: fonte, ...montarOrcamento(renda, orc, resumo), orcamento: orc || { fixas: [], guardar: [], limites: {}, renda_extra: 0 } };
   };
   switch (acao) {
     case 'holerite_ler': {
@@ -202,14 +332,14 @@ async function agirExtra(acao, body, c) {
       return [200, await resumoOrcamento(mes)];
     }
     case 'avaliar_carteira': {
-      const [itens, objetivos, orc] = await Promise.all([listar(base.collection('carteira')), listar(base.collection('objetivos')), lerOrcamento()]);
+      const [itens, objetivos, orc] = await Promise.all([c.listarCarteira(), listar(base.collection('objetivos')), lerOrcamento()]);
       const fixas = orc ? orc.fixas.reduce((s, f) => s + f.valor, 0) : 0;
       return [200, avaliarCarteira(itens, objetivos, fixas)];
     }
     case 'consultor': {
       const msg = texto(body.mensagem, 1000);
       if (!msg) return [400, { error: 'Escreva sua pergunta.' }];
-      const [itens, objetivosBrutos, hist, hs, orc] = await Promise.all([listar(base.collection('carteira')), listar(base.collection('objetivos')), listar(base.collection('historico')), holerites(), resumoOrcamento(agoraIso.slice(0, 7))]);
+      const [itens, objetivosBrutos, hist, hs, orc] = await Promise.all([c.listarCarteira(), listar(base.collection('objetivos')), listar(base.collection('historico')), holerites(), resumoOrcamento(agoraIso.slice(0, 7))]);
       const objetivos = c.progressoObjetivos(objetivosBrutos, itens);
       const ctx = contextoConsultor({ carteira: itens, objetivos, historico: c.resumoHistorico(hist), holerites: hs, orcamento: orc, avaliacao: avaliarCarteira(itens, objetivosBrutos, orc.fixas) });
       const historico = (Array.isArray(body.historico) ? body.historico.slice(-10) : [])
@@ -222,7 +352,7 @@ async function agirExtra(acao, body, c) {
     case 'pontos_salvar': return salvar('pontos', validarPontos(body));
     case 'pontos_apagar': return apagar('pontos');
     case 'pontos_listar': {
-      const itens = (await listar(base.collection('pontos'))).sort((a, b) => String(a.programa).localeCompare(String(b.programa), 'pt-BR'));
+      const itens = (await listar(base.collection('pontos'))).filter((p) => p && p.programa).sort((a, b) => String(a.programa).localeCompare(String(b.programa), 'pt-BR'));
       return [200, { itens, total_estimado: dinheiro(itens.reduce((s, p) => s + (p.saldo / 1000) * (p.valor_milheiro || 0), 0)), vencendo: pontosVencendo(itens, agoraIso) }];
     }
     default: return null;

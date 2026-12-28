@@ -1,16 +1,18 @@
 /**
  * Script: nexia-ai/cron/atualizaEstado.js
- * Descrição: Consulta o estado atual do repositório (issues abertas, PRs, etc.),
+ * Descrição: Consulta o estado atual do repositório (issues abertas, travadas, PRs, etc.),
  * gera um resumo compacto em Markdown e atualiza o arquivo docs/ESTADO-IA.md
  * de forma idempotente, registrando logs de sucesso.
- * (Atualizado conforme especificação e verificação completa)
  */
+
+// AVISO: Script para execução em ambiente Node.js.
+// Certifique-se de que as variáveis GITHUB_REPO e GITHUB_TOKEN estão definidas no ambiente.
 
 const fs = require('fs');
 const path = require('path');
 
 async function atualizaEstado() {
-  console.log('[atualizaEstado] Iniciando atualização do estado da IA (idempotente)...');
+  console.log('[atualizaEstado] Iniciando atualização do estado da IA...');
 
   try {
     const repo = process.env.GITHUB_REPO || 'gilcambe/nexia';
@@ -40,25 +42,47 @@ async function atualizaEstado() {
         console.warn('[atualizaEstado] Aviso ao consultar GitHub API:', apiErr.message);
       }
     } else {
-      console.log('[atualizaEstado] Token do GitHub não fornecido; gerando resumo com base no estado local.');
+      console.log('[atualizaEstado] Token do GitHub não fornecido; gerando resumo com base no estado padrão.');
     }
 
-const agora = new Date().toISOString();
-    const abertas = Array.isArray(openIssues) ? openIssues.filter(i => !i.pull_request) : [];
-    const travadas = abertas.filter(i => i.labels && i.labels.some(l => l.name === 'cortex-travada' || l.name === 'cortex-alerta'));
-    const resumoContent = `# Estado da IA (NEXIA)
+    const agora = new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    const issuesAbertas = Array.isArray(openIssues) ? openIssues.filter(i => !i.pull_request) : [];
+    const issuesTravadas = issuesAbertas.filter(i => i.labels && i.labels.some(l => l.name === 'cortex-travada' || l.name === 'cortex-alerta'));
+    const pullsAbertos = Array.isArray(openPulls) ? openPulls : [];
 
-*Atualizado em:* ${agora}
-*Repositório:* ${repo}
+    let closedPulls = [];
+    let ultimosMerges = [];
 
-## Fila de Vagas e Tarefas
-- **Vagas abertas / Issues:** ${abertas.length} (total na API: ${Array.isArray(openIssues) ? openIssues.length : 0})
-- **Travadas / Alerta:** ${travadas.length}
-- **Pull Requests abertos:** ${Array.isArray(openPulls) ? openPulls.length : 0}
+    if (token) {
+      try {
+        const headers = {
+          'Authorization': `Bearer ${token}`,
+          'Accept': 'application/vnd.github+json',
+          'User-Agent': 'Nexia-AI-AtualizaEstado'
+        };
 
-### Últimos Merges e Atividades
-- Script \`atualizaEstado.js\` executado com sucesso em ${agora}.
-- Verificação de idempotência e registro de logs concluídos.
+        const closedPullsRes = await fetch(`https://api.github.com/repos/${repo}/pulls?state=closed&per_page=15`, { headers });
+        if (closedPullsRes.ok) {
+          closedPulls = await closedPullsRes.json();
+          ultimosMerges = closedPulls.filter(p => p.merged_at !== null);
+        }
+      } catch (mErr) {
+        console.warn('[atualizaEstado] Aviso ao consultar pulls fechados/merged:', mErr.message);
+      }
+    }
+
+    const resumoContent = `# Estado da IA e Fila de Vagas (Cortex)
+
+Atualizado em ${agora}. Gerado automaticamente por \`nexia-ai/cron/atualizaEstado.js\`.
+
+## Visão Geral da Fila
+- **Repositório:** \`${repo}\`
+- **Total de Issues Abertas:** ${issuesAbertas.length}
+- **Issues Travadas / Alerta:** ${issuesTravadas.length}
+- **Pull Requests Abertos:** ${pullsAbertos.length}
+
+## Últimos Merges
+${ultimosMerges.length > 0 ? ultimosMerges.slice(0, 5).map(m => `- PR #${m.number}: ${m.title} (em ${new Date(m.merged_at).toLocaleDateString('pt-BR')})`).join('\n') : '- Nenhum merge recente listado ou API indisponível.'}
 `;
 
     const docsDir = path.resolve('docs');
@@ -69,11 +93,11 @@ const agora = new Date().toISOString();
     const filePath = path.join(docsDir, 'ESTADO-IA.md');
     fs.writeFileSync(filePath, resumoContent, 'utf8');
 
-    console.log(`[atualizaEstado] Sucesso! Arquivo ${filePath} atualizado.`);
+    console.log(`[atualizaEstado] Sucesso! Arquivo ${filePath} atualizado com resumo compacto.`);
     return true;
   } catch (err) {
-    console.error('[atualizaEstado] Erro fatal ao atualizar estado:', err);
-    process.exit(1);
+    console.error('[atualizaEstado] Erro fatal ao atualizar estado:', err.message);
+    return false;
   }
 }
 

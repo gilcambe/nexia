@@ -1,20 +1,38 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import RespostasProntas from './RespostasProntas';
+import CorrigirTecnica from './CorrigirTecnica';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/components/feature/AuthContext';
-import { esquecerPapel } from '@/lib/papelCoach';
-import { chatApi, type Contato, type Mensagem } from '@/lib/chat';
+import { esquecerPapel, virarCoach } from '@/lib/papelCoach';
+import { chatApi, falhaPassageira, type Contato, type Mensagem } from '@/lib/chat';
 import DesafioCard from './Desafio';
 import GravadorVideo from '@/components/feature/GravadorVideo';
+import BaixarVideo from '@/components/feature/BaixarVideo';
+import GravarAudio, { BolhaAudio } from '@/components/feature/GravarAudio';
 import EstadoVazio from '@/components/base/EstadoVazio';
+import { perguntar } from '@/lib/coachAI';
+import { registrarRota } from '@/lib/dicasApp';
+import { nomeCompleto } from '@/lib/nome';
 
-function BolhaVideo({ id }: { id: string }) {
+function BolhaVideo({ id, onCorrigir }: { id: string; onCorrigir?: (video: string) => void }) {
   const [src, setSrc] = useState('');
   const [erro, setErro] = useState('');
   const abrir = async () => {
     try { setSrc((await chatApi<{ video: string }>({ acao: 'video_ver', id })).video); } catch (e) { setErro((e as Error).message); }
   };
-  if (src) return <video src={src} controls autoPlay playsInline className="mb-1 w-56 rounded-lg bg-black" aria-label="Vídeo recebido" />;
+  if (src) return <div className="mb-1"><video src={src} controls controlsList="nodownload" autoPlay playsInline className="w-56 rounded-lg bg-black" aria-label="Vídeo recebido" /><BaixarVideo video={src} nome="video-conversa" />{onCorrigir && <button type="button" onClick={() => onCorrigir(src)} className="mt-1 flex items-center gap-1 rounded-lg bg-primary-500 px-3 py-1.5 text-xs font-semibold text-background-50" data-testid="corrigir-video"><i className="ri-pencil-ruler-2-line"></i>Corrigir técnica</button>}</div>;
   return <button onClick={() => void abrir()} className="mb-1 flex items-center gap-1 rounded-lg bg-black/20 px-3 py-2 text-xs font-semibold"><i className="ri-play-circle-line text-base"></i>{erro || 'Ver vídeo'}</button>;
+}
+
+// Foto marcada pelo coach (correção de técnica): abre no toque para não gastar dados à toa.
+function BolhaImagem({ id }: { id: string }) {
+  const [src, setSrc] = useState('');
+  const [erro, setErro] = useState('');
+  const abrir = async () => {
+    try { setSrc((await chatApi<{ imagem: string }>({ acao: 'video_ver', id })).imagem); } catch (e) { setErro((e as Error).message); }
+  };
+  if (src) return <a href={src} target="_blank" rel="noreferrer" className="mb-1 block"><img src={src} alt="Correção de técnica" className="w-56 rounded-lg" /></a>;
+  return <button onClick={() => void abrir()} className="mb-1 flex items-center gap-1 rounded-lg bg-black/20 px-3 py-2 text-xs font-semibold" data-testid="ver-correcao"><i className="ri-pencil-ruler-2-line text-base"></i>{erro || 'Ver correção de técnica'}</button>;
 }
 
 type Papel = 'coach' | 'aluno';
@@ -54,15 +72,18 @@ export default function Chat() {
   const [aberto, setAberto] = useState<Contato | null>(null);
   const [msgs, setMsgs] = useState<Mensagem[]>([]);
   const [texto, setTexto] = useState('');
+  const [clonando, setClonando] = useState(false);
   const [codigo, setCodigo] = useState('');
   const [erro, setErro] = useState('');
   const [enviando, setEnviando] = useState(false);
-  const [gravando, setGravando] = useState(false);
+  // ?video=1 (vindo do Personal pela câmera ou da dúvida no exercício): já abre o gravador.
+  const [corrigindo, setCorrigindo] = useState<string | null>(null); // vídeo do aluno aberto na correção de técnica
+  const [gravando, setGravando] = useState(() => new URLSearchParams(window.location.search).get('video') === '1');
   const fim = useRef<HTMLDivElement>(null);
   const [params] = useSearchParams();
   const comParam = params.get('com');
   const textoParam = params.get('texto'); // mensagem pronta vinda de "Quem precisa de atenção hoje"
-  const nome = profile?.nickname || profile?.full_name || user?.email?.split('@')[0] || 'Aluno';
+  const nome = profile?.nickname || nomeCompleto(profile, user, 'Aluno');
 
   const carregarContatos = useCallback(async () => {
     try {
@@ -72,7 +93,8 @@ export default function Chat() {
       const pedido = comParam ? r.contatos.find((c) => c.uid === comParam) : undefined;
       if (pedido) setAberto((a) => a ?? pedido);
       if (pedido && textoParam) setTexto((t) => t || textoParam.slice(0, 1500));
-      if (r.papel === 'aluno' && r.contatos[0]) setAberto((a) => a ?? r.contatos[0]);
+      if (r.contatos[0] && (r.papel === 'aluno' || r.contatos.length === 1)) setAberto((a) => a ?? r.contatos[0]);
+      if (r.papel === 'aluno' && r.contatos[0] && textoParam) setTexto((t) => t || textoParam.slice(0, 1500));
     } catch (e) {
       const m = (e as Error).message;
       if (/escolha se você/i.test(m)) setPapel(null); else { setPapel(null); setErro(m); }
@@ -84,6 +106,7 @@ export default function Chat() {
     (async () => {
       // Link de convite do coach: entra na equipe sozinho (cria o perfil de aluno se for a primeira vez).
       let codigoConvite = '';
+      let erroConvite = '';
       let extra: Record<string, string> = {};
       try { codigoConvite = localStorage.getItem('bc_convite') ?? ''; extra = JSON.parse(localStorage.getItem('bc_convite_extra') ?? '{}') as Record<string, string>; } catch { /* sem armazenamento */ }
       if (codigoConvite) {
@@ -91,9 +114,14 @@ export default function Chat() {
           try { await chatApi({ acao: 'contatos' }); }
           catch (e) { if (/escolha se você/i.test((e as Error).message)) await chatApi({ acao: 'perfil', papel: 'aluno', nome, foto: profile?.photo_data ?? '' }); else throw e; }
           await chatApi({ acao: 'vincular', codigo: codigoConvite, ...extra });
+          try { const parc = localStorage.getItem('bc_parceiro'); if (parc) { await chatApi({ acao: 'parceiro_registrar', codigo: parc }).catch(() => undefined); localStorage.removeItem('bc_parceiro'); } } catch { /* sem armazenamento */ }
           esquecerPapel();
-        } catch (e) { if (vivo) setErro((e as Error).message); }
-        try { localStorage.removeItem('bc_convite'); localStorage.removeItem('bc_convite_extra'); } catch { /* sem armazenamento */ }
+        } catch (e) { erroConvite = (e as Error).message; if (vivo) setErro(erroConvite); }
+        // Internet caiu na hora: o convite fica guardado e o app tenta de novo na próxima abertura (antes ele se perdia).
+        try {
+          if (falhaPassageira(erroConvite)) sessionStorage.setItem('bc_convite_depois', '1');
+          else { localStorage.removeItem('bc_convite'); localStorage.removeItem('bc_convite_extra'); }
+        } catch { /* sem armazenamento */ }
       }
       if (vivo) await carregarContatos();
     })();
@@ -123,7 +151,11 @@ export default function Chat() {
 
   const escolher = async (p: Papel) => {
     setErro('');
-    try { await chatApi({ acao: 'perfil', papel: p, nome, foto: profile?.photo_data ?? '' }); esquecerPapel(); await carregarContatos(); }
+    try {
+      if (p === 'coach') { if (!(await virarCoach(nome, profile?.photo_data ?? ''))) return; }
+      else { await chatApi({ acao: 'perfil', papel: p, nome, foto: profile?.photo_data ?? '' }); esquecerPapel(); }
+      await carregarContatos();
+    }
     catch (e) { setErro((e as Error).message); }
   };
   const entrar = async () => {
@@ -140,6 +172,20 @@ export default function Chat() {
       setMsgs((m) => [...m, r.mensagem]); setTexto('');
     } catch (e) { setErro((e as Error).message); }
     finally { setEnviando(false); }
+  };
+  // Clone do coach: a IA aprende o jeito de falar do coach pelas mensagens dele e escreve a próxima resposta.
+  // Nada é enviado sozinho: o texto cai na caixa e o coach revisa e aperta enviar.
+  const clonar = async () => {
+    if (!aberto || clonando || !msgs.length) return;
+    setClonando(true); setErro(''); registrarRota('/chat?clone');
+    try {
+      const minhas = msgs.filter((m) => m.de === user?.id && m.texto).slice(-12).map((m) => m.texto.slice(0, 200));
+      const historico = msgs.filter((m) => m.texto).slice(-10).map((m) => ({ role: (m.de === user?.id ? 'assistant' : 'user') as 'assistant' | 'user', content: m.texto }));
+      const r = await perguntar('personal', 'Escreva a minha próxima resposta para o aluno, do meu jeito.', { estilo: minhas.length ? minhas : ['(sem exemplos ainda: tom próximo, curto e motivador)'], aluno: aberto.nome }, undefined, historico, 'clone');
+      const limpo = r.trim().replace(/^["“]|["”]$/g, '').slice(0, 1500);
+      if (limpo) setTexto(limpo);
+    } catch (e) { setErro((e as Error).message); }
+    finally { setClonando(false); }
   };
 
   if (papel === undefined) return <p className="py-10 text-center text-sm text-foreground-500">Carregando conversa…</p>;
@@ -171,6 +217,11 @@ export default function Chat() {
   return (
     <div className="mx-auto flex max-w-3xl flex-1 flex-col gap-3">
       <h1 className="font-heading text-2xl font-bold text-foreground-950">{papel === 'coach' ? 'Conversa com os alunos' : (lista?.contatos.length ?? 0) > 1 ? 'Conversa com a sua equipe' : 'Conversa com o coach'}</h1>
+      {papel === 'aluno' && (
+        <Link to="/acompanhamento" className="inline-flex w-fit items-center gap-1 rounded-lg border border-primary-300 px-3 py-1.5 text-xs font-semibold text-primary-700" data-testid="meu-acompanhamento">
+          <i className="ri-route-line"></i>Meu acompanhamento: metas e linha do tempo
+        </Link>
+      )}
       {papel === 'coach' && (
         <div className="rounded-xl border border-primary-200 bg-primary-50 p-3 text-sm text-foreground-700">
           Passe este código para os seus alunos: <strong className="ml-1 text-lg tracking-widest text-primary-700">{lista?.codigo}</strong>
@@ -207,7 +258,9 @@ export default function Chat() {
             {msgs.map((m) => (
               <div key={m.id} className={`flex ${m.de === user?.id ? 'justify-end' : 'justify-start'}`}>
                 <div className={`max-w-[80%] whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-sm ${m.de === user?.id ? 'bg-primary-500 text-background-50' : 'bg-background-50 text-foreground-800 border border-background-200'}`}>
-                  {m.video && <BolhaVideo id={m.video} />}
+                  {m.video && <BolhaVideo id={m.video} onCorrigir={papel === 'coach' && m.de !== user?.id ? setCorrigindo : undefined} />}
+                  {m.imagem && <BolhaImagem id={m.imagem} />}
+                  {m.audio && <BolhaAudio id={m.audio} buscar={async (id) => (await chatApi<{ audio: string }>({ acao: 'video_ver', id })).audio} />}
                   {m.ref && (
                     <Link to={papel === 'coach' ? `/coach/evolucao/${aberto.uid}/relatorio/${m.ref.entrada}` : `/evolution/relatorio/${m.ref.entrada}`} className="mb-1 block text-xs font-semibold underline opacity-80">
                       💬 Comentário na avaliação{m.ref.data ? ` de ${m.ref.data.split('-').reverse().join('/')}` : ''}
@@ -222,10 +275,17 @@ export default function Chat() {
           </div>
           <form onSubmit={(e) => { e.preventDefault(); void enviar(); }} className="flex gap-2 border-t border-background-200 bg-background-50 p-2">
             <button type="button" onClick={() => setGravando(true)} aria-label="Gravar e enviar vídeo" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-background-200 text-foreground-600"><i className="ri-video-add-line"></i></button>
-            <input value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={1500} placeholder="Escreva uma mensagem" aria-label="Mensagem" className="min-w-0 flex-1 rounded-full border border-background-200 bg-background-50 px-4 py-2 text-sm outline-none focus:border-primary-300" />
+            <GravarAudio onEnviar={async (a) => { const r = await chatApi<{ mensagem: Mensagem }>({ acao: 'audio_enviar', com: aberto.uid, audio: a }); setMsgs((m) => [...m, r.mensagem]); }} />
+            {papel === 'coach' && <button type="button" onClick={() => void clonar()} disabled={clonando || !msgs.length} aria-label="Escrever no meu estilo com IA" title="Clone do coach: a IA escreve como você" data-testid="clone-coach" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-violet-400/50 text-violet-400 disabled:opacity-40"><i className={clonando ? 'ri-loader-4-line animate-spin' : 'ri-magic-line'}></i></button>}
+            {papel === 'coach' && <RespostasProntas nomeAluno={aberto.nome} aluno={aberto.uid} texto={texto} conversa={() => msgs.slice(-40).map((m) => `${m.de === aberto.uid ? 'Aluno' : 'Coach'}: ${m.texto}`).join('\n').slice(-8000)} onUsar={setTexto} />}
+            <input value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={1500} placeholder={clonando ? 'Escrevendo no seu estilo…' : 'Escreva uma mensagem'} aria-label="Mensagem" className="min-w-0 flex-1 rounded-full border border-background-200 bg-background-50 px-4 py-2 text-sm outline-none focus:border-primary-300" />
             <button type="submit" disabled={!texto.trim() || enviando} aria-label="Enviar mensagem" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-500 text-background-50 disabled:opacity-40"><i className="ri-send-plane-fill"></i></button>
           </form>
         </div>
+      )}
+      {corrigindo && aberto && (
+        <CorrigirTecnica video={corrigindo} onFechar={() => setCorrigindo(null)}
+          onEnviar={async (imagem, txt) => { const r = await chatApi<{ mensagem: Mensagem }>({ acao: 'imagem_enviar', com: aberto.uid, imagem, texto: txt }); setMsgs((m) => [...m, r.mensagem]); }} />
       )}
       {gravando && aberto && (
         <GravadorVideo

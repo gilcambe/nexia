@@ -16,10 +16,10 @@ test('PA1. manifest: name Prumo, start_url /prumo/, ícone próprio', () => {
   assert.ok(m.icons.some((i) => i.src.endsWith('icone.svg')));
 });
 
-test('PA2. ícone é azul com K e sem NEXIA', () => {
+test('PA2. ícone sem NEXIA', () => {
+  // 17/11/2026: o dono pediu ícone estiloso; o resto do ícone (degradê, desenho sem <text>) está no contrato
+  // tests/contrato/finance-icone.test.js.
   const svg = ler('icone.svg');
-  assert.match(svg, />K</);
-  assert.match(svg, /#2f6bff/);
   assert.doesNotMatch(svg, /nexia/i);
 });
 
@@ -37,7 +37,7 @@ test('PA4. app chama /api/prumo com Bearer, pede avisos e mostra Em breve sem a 
   assert.match(js, /Authorization: 'Bearer '/);
   assert.match(js, /api\('avisos'\)/);
   assert.match(js, /Em breve/);
-  assert.match(js, /window\.MB = \{ api/);
+  assert.match(js, /window\.MB = (?:Object\.assign\(window\.MB \|\| \{\}, )?\{ api/);
 });
 
 test('PA5. service worker não guarda respostas da API', () => {
@@ -71,13 +71,15 @@ test('PA9. modo privacidade: botão, script no service worker e estilo', () => {
   assert.match(ler('index.html'), /id="olho"/);
   assert.match(ler('index.html'), /body\.privado \.valor/);
   assert.match(ler('sw.js'), /privacidade\.js/);
-  assert.match(ler('sw.js'), /v10-kernexfinance/);
+  // Versão do cache sobe a cada arquivo novo na casca (v29 em 16/11); o teste só exige o padrão.
+  const v = /prumo-casca-v(\d+)-kernexfinance/.exec(ler('sw.js'));
+  assert.ok(v && Number(v[1]) >= 29, 'versão do cache vNN-kernexfinance (>= 29)');
 });
 
 test('PA10. abas Início e Documentos: no menu, no app e no service worker, com os arquivos existindo', () => {
   const html = ler('index.html');
-  for (const a of ['inicio', 'documentos', 'contas', 'cartoes']) { assert.match(html, new RegExp(`data-aba="${a}"`)); assert.match(ler('app.js'), new RegExp(`'${a}'`)); assert.match(ler('sw.js'), new RegExp(`/prumo/${a}\\.js`)); assert.match(ler(`${a}.js`), new RegExp(`MB\\.telas\\.${a} =`)); }
+  for (const a of ['inicio', 'documentos', 'contas', 'cartoes', 'dividas', 'investimentos', 'economizar', 'metas', 'familia', 'impostos', 'alertas', 'assistente']) { assert.match(html, new RegExp(`data-aba="${a}"`)); assert.match(ler('app.js'), new RegExp(`'${a}'`)); assert.match(ler('sw.js'), new RegExp(`/prumo/${a}\\.js`)); assert.match(ler(`${a}.js`), new RegExp(`MB\\.telas\\.${a} =`)); }
   assert.match(ler('documentos.js'), /doc_ler/);
   assert.match(ler('documentos.js'), /doc_confirmar/);
-  assert.match(ler('inicio.js'), /inicio_resumo/);
+  assert.match(ler('inicio.js'), /painel_resumo/); // redesign: Início lê a fonte única
 });

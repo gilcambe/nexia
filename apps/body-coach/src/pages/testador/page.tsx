@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '@/components/feature/AuthContext';
 import { verAcesso, dataCurta } from '@/lib/acesso';
 import { avisar } from '@/lib/dialogo';
-import { TESTADOR, marcarTestadorOk, pedirPremioTestador } from '@/lib/testador';
+import { TESTADOR, marcarPassoTestador, marcarTestadorOk, pedirPremioTestador, type PassoTestador } from '@/lib/testador';
 
 const PASSOS = [
-  { n: 1, titulo: 'Entre no grupo de testadores', texto: 'Use o mesmo Gmail da sua Play Store.', botao: 'Entrar no grupo', icone: 'ri-group-line', url: TESTADOR.grupo },
-  { n: 2, titulo: 'Ative o teste', texto: 'Toque em "Torne-se um testador".', botao: 'Ativar o teste', icone: 'ri-checkbox-circle-line', url: TESTADOR.ativarTeste },
-  { n: 3, titulo: 'Instale o app', texto: 'Baixe o Body Coach pela Play Store.', botao: 'Instalar o app', icone: 'ri-google-play-line', url: TESTADOR.instalar },
+  { n: 1, titulo: 'Entre no grupo de testadores', texto: 'Use o mesmo Gmail da sua Play Store.', botao: 'Entrar no grupo', icone: 'ri-group-line', url: TESTADOR.grupo, passo: 'grupo' as PassoTestador },
+  { n: 2, titulo: 'Ative o teste', texto: 'Toque em "Torne-se um testador".', botao: 'Ativar o teste', icone: 'ri-checkbox-circle-line', url: TESTADOR.ativarTeste, passo: 'teste' as PassoTestador },
+  { n: 3, titulo: 'Instale o app', texto: 'Baixe o Body Coach pela Play Store.', botao: 'Instalar o app', icone: 'ri-google-play-line', url: TESTADOR.instalar, passo: 'instalar' as PassoTestador },
 ];
 
 // Seja testador do app Android: 3 passos no Google Play e, no fim, 30 dias de Premium (uma vez por conta).
@@ -47,7 +47,7 @@ export default function Testador() {
       <header className="rounded-2xl bg-primary-500 p-5 text-background-50">
         <i className="ri-android-line text-3xl"></i>
         <h1 className="mt-1 font-heading text-2xl font-bold leading-tight">Seja testador do app Android e ganhe {TESTADOR.diasPremium} dias de Premium</h1>
-        <p className="mt-2 text-sm opacity-90">Leva 2 minutos. Depois, é só ficar com o app instalado por {TESTADOR.diasInstalado} dias.</p>
+        <p className="mt-2 text-sm opacity-90">Leva 2 minutos. Depois, abra o app da Play Store todo dia por {TESTADOR.diasInstalado} dias: com {TESTADOR.diasBonus} dias abertos você ganha mais {TESTADOR.diasPremium} dias de bônus.</p>
       </header>
 
       <ol className="space-y-3">
@@ -60,7 +60,7 @@ export default function Testador() {
                 <p className="text-sm text-foreground-600">{p.texto}</p>
               </div>
             </div>
-            <a href={p.url} target="_blank" rel="noopener noreferrer" className="mt-3 flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-primary-500 px-4 text-base font-semibold text-background-50 transition hover:bg-primary-600">
+            <a href={p.url} target="_blank" rel="noopener noreferrer" onClick={() => marcarPassoTestador(p.passo)} className="mt-3 flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-primary-500 px-4 text-base font-semibold text-background-50 transition hover:bg-primary-600">
               <i className={`${p.icone} text-xl`}></i>{p.botao}<i className="ri-external-link-line"></i>
             </a>
           </li>
@@ -69,7 +69,7 @@ export default function Testador() {
 
       <div className="rounded-2xl border border-primary-300 bg-primary-50 p-4">
         {user?.email && <p className="mb-2 text-sm text-foreground-700">Sua conta: <b>{user.email}</b></p>}
-        <p className="mb-3 text-sm text-foreground-700"><i className="ri-time-line mr-1"></i>Fique com o app instalado por {TESTADOR.diasInstalado} dias. Isso ajuda o app a sair na Play Store para todo mundo.</p>
+        <p className="mb-3 text-sm text-foreground-700"><i className="ri-time-line mr-1"></i>Abra pelo app da Play Store (não pelo site) uma vez por dia, por {TESTADOR.diasInstalado} dias. O Google só libera o app para todo mundo se os testadores usarem de verdade.</p>
         <button type="button" onClick={() => void pedir()} disabled={enviando} className="flex min-h-[56px] w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-base font-bold text-white transition hover:bg-emerald-700 disabled:opacity-60" data-testid="testador-premio">
           <i className={ganhou ? 'ri-check-double-line text-xl' : 'ri-gift-line text-xl'}></i>
           {enviando ? 'Enviando...' : ganhou ? 'Prêmio já recebido' : 'Já instalei, quero meu prêmio'}

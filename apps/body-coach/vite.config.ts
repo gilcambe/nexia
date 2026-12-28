@@ -12,6 +12,8 @@ export default defineConfig({
   define: {
     __BASE_PATH__: JSON.stringify(base),
     __IS_PREVIEW__: JSON.stringify(isPreview),
+    // Versão do app = dia e hora da compilação (horário de Brasília), mostrada no Perfil.
+    __VERSAO__: JSON.stringify(new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 16).replace(/^(\d{4})-(\d{2})-(\d{2})T/, '$3/$2/$1 ')),
   },
   plugins: [
     react(),

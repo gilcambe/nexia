@@ -1,10 +1,20 @@
+import CartaoPersonagem from '@/components/feature/CartaoPersonagem';
 import { useEffect, useState } from 'react';
+import BaixarApp from '@/components/feature/BaixarApp';
 import { Link } from 'react-router-dom';
 import Card from '@/components/base/Card';
 import { painelAlunos, sumiu, type LinhaAluno, type Painel } from '@/lib/coach/alunos';
+import AgenteCarteira from './components/AgenteCarteira';
+import Cuidar from './components/Cuidar';
 import { quemPrecisaDeAtencao, linkMensagem } from '@/lib/coach/atencao';
+import { riscoDesistir } from '@/lib/geniais';
+import HojeCoach from './components/HojeCoach';
+import FilaDoDia from './components/FilaDoDia';
+import PedidosDeAluno from './components/PedidosDeAluno';
+import GradeConstancia from './components/GradeConstancia';
+import { coachHoje, type HojeCoach as DadosHoje } from '@/lib/coach/hoje';
 
-type Filtro = 'todos' | 'sumiram' | 'semficha' | 'naopagou';
+type Filtro = 'todos' | 'sumiram' | 'semficha' | 'naopagou' | 'risco';
 
 function quando(a: LinhaAluno): string {
   if (a.treinouHoje) return 'Treinou hoje';
@@ -19,7 +29,9 @@ export default function MeusAlunos() {
   const [erro, setErro] = useState('');
   const [filtro, setFiltro] = useState<Filtro>('todos');
 
+  const [hoje, setHoje] = useState<DadosHoje | null>(null);
   useEffect(() => { painelAlunos().then(setP).catch((e: Error) => setErro(e.message)); }, []);
+  useEffect(() => { coachHoje().then(setHoje).catch(() => undefined); }, []);
 
   const alunos = p?.alunos ?? [];
   const conta = {
@@ -29,30 +41,53 @@ export default function MeusAlunos() {
     naopagou: alunos.filter((a) => !a.pago && a.vinculo !== 'parceiro').length,
   };
   const atencao = quemPrecisaDeAtencao(alunos);
+  // Previsão de desistência: quem tem mais chance de largar nas próximas 2 semanas.
+  const risco = new Map(alunos.map((a) => [a.uid, riscoDesistir(a, p?.cobra !== false, hoje?.sinais[a.uid])]));
+  const emRisco = alunos.filter((a) => risco.get(a.uid)?.nivel === 'alto');
   const lista = alunos
-    .filter((a) => filtro === 'todos' || (filtro === 'sumiram' ? sumiu(a) : filtro === 'semficha' ? !a.temFicha : !a.pago && a.vinculo !== 'parceiro'))
+    .filter((a) => filtro === 'todos' || (filtro === 'risco' ? risco.get(a.uid)?.nivel === 'alto' : filtro === 'sumiram' ? sumiu(a) : filtro === 'semficha' ? !a.temFicha : !a.pago && a.vinculo !== 'parceiro'))
     .sort((x, y) => Number(sumiu(y)) - Number(sumiu(x)) || (y.diasSemTreinar ?? 999) - (x.diasSemTreinar ?? 999) || x.nome.localeCompare(y.nome));
 
-  const tituloFiltro = filtro === 'sumiram' ? 'Quem precisa de atenção hoje' : filtro === 'semficha' ? 'Sem ficha do coach' : filtro === 'naopagou' ? 'Não pagaram' : '';
+  const tituloFiltro = filtro === 'risco' ? 'Podem desistir nas próximas 2 semanas' : filtro === 'sumiram' ? 'Quem precisa de atenção hoje' : filtro === 'semficha' ? 'Sem ficha do coach' : filtro === 'naopagou' ? 'Não pagaram' : '';
   const escolher = (f: Filtro) => setFiltro((atual) => (atual === f ? 'todos' : f));
 
   // Tudo numa tela: 4 números que também filtram, e uma linha curta por aluno (o detalhe abre no toque).
   return (
     <div className="space-y-3">
       <header className="flex items-center justify-between gap-2">
-        <h1 className="font-heading text-xl font-bold text-foreground-950">Meus alunos{alunos.length ? ` (${alunos.length})` : ''}</h1>
-        <Link to="/coach/convites" className="shrink-0 rounded-lg border border-background-200 px-2.5 py-1.5 text-xs font-semibold text-foreground-700"><i className="ri-user-add-line mr-1 text-primary-600"></i>Convidar</Link>
+        <div className="min-w-0">
+          <h1 className="font-heading text-xl font-bold text-foreground-950">Alunos</h1>
+          <p className="text-xs text-foreground-500">{alunos.length ? `${alunos.length} ${alunos.length === 1 ? 'aluno' : 'alunos'} · quem precisa de você aparece primeiro` : 'Convide seu primeiro aluno'}</p>
+        </div>
+        <div className="flex shrink-0 items-center gap-2"><BaixarApp icone /><Link to="/coach/convites" aria-label="Convidar aluno" className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-500 text-lg text-white"><i className="ri-user-add-line"></i></Link></div>
       </header>
 
       {p == null && !erro && <p className="text-center text-sm text-foreground-500"><i className="ri-loader-4-line mr-2 animate-spin"></i>Carregando...</p>}
       {erro && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{erro}</p>}
 
+      <PedidosDeAluno aoAceitar={() => { void painelAlunos().then(setP).catch(() => undefined); }} />
+
+      <Cuidar />
       {p && alunos.length === 0 && (
         <Card padding="p-5"><p className="text-sm text-foreground-600">Nenhum aluno ainda. Passe o seu código em <Link to="/chat" className="font-semibold text-primary-600">Conversa</Link> ou traga a sua lista em <Link to="/coach/convites" className="font-semibold text-primary-600">Convidar alunos</Link>.</p></Card>
       )}
 
       {alunos.length > 0 && (
         <>
+          {p && <FilaDoDia painel={p} hoje={hoje} aoMudar={() => { void painelAlunos().then(setP).catch(() => undefined); void coachHoje().then(setHoje).catch(() => undefined); }} />}
+          <HojeCoach dados={hoje} semFicha={alunos.filter((a) => !a.temFicha)} />
+          <AgenteCarteira alunos={alunos} />
+          <GradeConstancia />
+          {emRisco.length > 0 && (
+            <button type="button" onClick={() => escolher('risco')} data-testid="previsao-desistencia" className="flex w-full items-center gap-3 rounded-2xl border border-rose-400/40 bg-rose-500/10 p-3 text-left">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-500/20 text-xl text-rose-400"><i className="ri-radar-line"></i></span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-bold text-foreground-950">Previsão: {emRisco.length === 1 ? '1 aluno pode desistir' : `${emRisco.length} alunos podem desistir`}</span>
+                <span className="block truncate text-xs text-foreground-600">{emRisco.slice(0, 3).map((a) => a.nome.split(' ')[0]).join(', ')} · aja antes que aconteça</span>
+              </span>
+              <i className="ri-arrow-right-s-line text-foreground-500"></i>
+            </button>
+          )}
           <div className="grid grid-cols-4 gap-1.5" data-testid="resumo-alunos">
             <Resumo valor={`${conta.hoje}/${alunos.length}`} rotulo="treinaram hoje" cor="text-accent-700" ativo={filtro === 'todos'} onClick={() => setFiltro('todos')} />
             <Resumo valor={conta.sumiram} rotulo="sumiram (3+ dias)" cor={conta.sumiram ? 'text-red-600' : 'text-foreground-950'} ativo={filtro === 'sumiram'} onClick={() => escolher('sumiram')} />
@@ -82,9 +117,10 @@ export default function MeusAlunos() {
               return (
                 <li key={a.uid} className="flex items-center gap-2 px-3 py-2">
                   <Link to={`/coach/alunos/${a.uid}`} className="flex min-w-0 flex-1 items-center gap-2.5" aria-label={`Abrir ${a.nome}: ficha e dieta`}>
-                    {a.foto ? <img src={a.foto} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" /> : <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-100 text-primary-700"><i className="ri-user-3-line"></i></span>}
+                    {a.foto ? <img src={a.foto} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" /> : <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-100 font-heading text-sm font-bold text-primary-700">{(a.nome || '?').charAt(0).toUpperCase()}</span>}
                     <div className="min-w-0 flex-1 leading-tight">
                       <p className="truncate text-sm font-semibold text-foreground-950">{a.nome}</p>
+                      {risco.get(a.uid)?.nivel === 'alto' && <p className="truncate text-[11px] font-semibold text-rose-500">🔮 risco de desistir: {risco.get(a.uid)?.motivos.slice(0, 2).join(', ')}</p>}
                       <p className={`truncate text-xs ${a.treinouHoje ? 'text-accent-700' : alerta ? 'text-red-600' : 'text-foreground-500'}`}>
                         {a.treinouHoje ? '✅ ' : alerta ? '⚠️ ' : ''}{quando(a)}
                       </p>
@@ -103,6 +139,8 @@ export default function MeusAlunos() {
           {p?.cobra === false && <p className="text-center text-xs text-foreground-500">Quer ver quem pagou? Cadastre a sua chave Pix em <Link to="/ferramentas/mensalidade" className="font-semibold text-primary-600">Mensalidade</Link>.</p>}
         </>
       )}
+
+      <CartaoPersonagem texto="Mostre o exercício ao aluno em 3D" />
     </div>
   );
 }

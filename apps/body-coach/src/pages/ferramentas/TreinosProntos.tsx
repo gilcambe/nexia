@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import Card from '@/components/base/Card';
 import { useAuth } from '@/components/feature/AuthContext';
+import { useMostraSoMulher } from '@/lib/soMulher';
 import CompartilharCartao from '@/components/feature/CompartilharCartao';
 import MonitorCardiaco from '@/components/feature/MonitorCardiaco';
 import { setUserDoc } from '@/lib/userData';
@@ -9,10 +11,12 @@ import { useWakeLock } from '@/lib/useWakeLock';
 import { estadoFC, zerarSessaoFC } from '@/lib/ferramentas/frequencia';
 import { CATEGORIAS_PRONTOS, PLANOS_CORRIDA, TREINOS_PRONTOS, duracaoMin, kcalTreinoPronto, type TreinoPronto } from '@/lib/ferramentas/treinosProntos';
 import { confirmar } from '../../lib/dialogo';
+import MeusGuiados from './MeusGuiados';
 
 const ICONE: Record<string, string> = {
   HIIT: 'ri-flashlight-line', Abdômen: 'ri-focus-3-line', Alongamento: 'ri-body-scan-line', Yoga: 'ri-mental-health-line',
   Mobilidade: 'ri-refresh-line', 'Em casa': 'ri-home-heart-line', Cardio: 'ri-riding-line',
+  Hyrox: 'ri-fire-line', '60+': 'ri-walk-line', Gestante: 'ri-parent-line', Recomeço: 'ri-seedling-line', Sentado: 'ri-wheelchair-line', Luta: 'ri-boxing-line',
 };
 
 function falar(texto: string, ligado: boolean) {
@@ -156,7 +160,9 @@ export function Player({ treino, onSair }: { treino: TreinoPronto; onSair: () =>
 }
 
 export default function TreinosProntos() {
-  const [cat, setCat] = useState<string>('Todos');
+  const [params] = useSearchParams();
+  const [cat, setCat] = useState<string>(() => params.get('cat') || 'Todos');
+  const mulher = useMostraSoMulher();
   const [ativo, setAtivo] = useState<TreinoPronto | null>(null);
   const [plano, setPlano] = useState<string | null>(null);
   useEffect(() => { window.scrollTo({ top: 0 }); }, [ativo, plano]);
@@ -181,15 +187,16 @@ export default function TreinosProntos() {
     );
   }
 
-  const lista = TREINOS_PRONTOS.filter((t) => cat === 'Todos' || t.categoria === cat);
+  const lista = TREINOS_PRONTOS.filter((t) => (mulher || t.categoria !== 'Gestante') && (cat === 'Todos' || t.categoria === cat));
   return (
     <div className="space-y-3">
       <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
-        {['Todos', ...CATEGORIAS_PRONTOS, 'Corrida'].map((c) => (
+        {['Todos', 'Meus', ...CATEGORIAS_PRONTOS.filter((c) => mulher || c !== 'Gestante'), 'Corrida'].map((c) => (
           <button key={c} type="button" onClick={() => setCat(c)} className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ${cat === c ? 'bg-primary-500 text-background-50 dark:text-foreground-950' : 'border border-background-200 bg-background-50 text-foreground-600'}`}>{c}</button>
         ))}
       </div>
-      {cat !== 'Corrida' && (
+      {cat === 'Meus' && <MeusGuiados onTocar={setAtivo} />}
+      {cat !== 'Corrida' && cat !== 'Meus' && (
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {lista.map((t) => (
             <button key={t.id} type="button" onClick={() => setAtivo(t)} className="flex items-center gap-3 rounded-2xl border border-background-200 bg-background-50 p-3 text-left active:scale-[0.99]">

@@ -1,5 +1,6 @@
-import { useRef, useState, type ChangeEvent } from 'react';
-import { CAMPO_POR_KEY } from '@/lib/avaliacao/campos';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { pegarRecebidos, veioCompartilhado } from '@/lib/recebido';
+import { CAMPO_POR_KEY, CAMPOS } from '@/lib/avaliacao/campos';
 import { calcular, dataBr, type Avaliacao } from '@/lib/avaliacao/calculos';
 import { completar, salvarAvaliacao, avaliacaoDoRegistro, type PerfilAvaliacao } from '@/lib/avaliacao/dados';
 import { lerArquivos } from '@/lib/avaliacao/lerArquivo';
@@ -27,6 +28,7 @@ export default function ImportarAvaliacao({
   const [avisos, setAvisos] = useState<string[]>([]);
   const [formato, setFormato] = useState('');
   const [editando, setEditando] = useState<number | null>(null);
+  const [corrigir, setCorrigir] = useState(false);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
 
@@ -35,18 +37,24 @@ export default function ImportarAvaliacao({
   const escolher = async (e: ChangeEvent<HTMLInputElement>) => {
     const arquivos = Array.from(e.target.files ?? []);
     e.target.value = '';
-    if (!arquivos.length) return;
+    if (arquivos.length) await importar(arquivos);
+  };
+  const importar = async (arquivos: File[]) => {
     setErro(null);
     setLista([]);
     setLendo('Lendo o arquivo...');
     try {
       const r = await lerArquivos(arquivos, setLendo);
-      const avs = r.avaliacoes.map((a) => completar(a, perfil));
+      // Idade e sexo que vieram num dos laudos valem para as outras datas (a conta da gordura depende deles).
+      const comIdade = r.avaliacoes.find((a) => a.valores.idade != null)?.valores.idade;
+      const base = { ...perfil, idade: comIdade ?? perfil.idade, sexo: r.avaliacoes.find((a) => a.sexo)?.sexo ?? perfil.sexo };
+      const avs = r.avaliacoes.map((a) => completar(a, base));
       setLista(avs);
       setMarcadas(new Set(avs.map((_, i) => i)));
       setAvisos(r.avisos);
       setFormato(r.formato);
       setEditando(avs.length === 1 ? 0 : null);
+      setCorrigir(avs.length === 1 && !avs[0].sexo);
       if (!avs.length) setErro('Não encontrei medidas nesse arquivo. Tente o PDF original da balança, a página do relatório salva no celular (.mht) ou uma foto bem nítida do laudo.');
     } catch (err) {
       setErro(`Não consegui ler o arquivo: ${err instanceof Error ? err.message : 'erro'}`);
@@ -54,6 +62,12 @@ export default function ImportarAvaliacao({
       setLendo(null);
     }
   };
+
+  // Laudo que chegou por "Compartilhar" de outro app.
+  useEffect(() => {
+    if (uid && veioCompartilhado()) void pegarRecebidos().then((l) => { if (l.length) void importar(l); }).catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [uid]);
 
   const salvar = async (quais: Avaliacao[]) => {
     if (!uid) return;
@@ -94,7 +108,23 @@ export default function ImportarAvaliacao({
       {erro && <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{erro}</p>}
       {avisos.map((a) => <p key={a} className="mt-2 rounded-lg bg-secondary-50 px-3 py-2 text-xs text-secondary-800">{a}</p>)}
 
-      {lista.length > 0 && editando != null && (
+      {lista.length === 1 && editando === 0 && !corrigir && (
+        <div className="mt-4 rounded-xl border border-primary-200 p-3" data-testid="laudo-lido">
+          <p className="text-sm font-semibold text-foreground-950">Li o seu laudo de {dataBr(lista[0].data)}</p>
+          <dl className="mt-2 divide-y divide-background-200 text-sm">
+            {CAMPOS.filter((c) => lista[0].valores[c.key] != null).map((c) => (
+              <div key={c.key} className="flex justify-between gap-3 py-1.5"><dt className="text-foreground-700">{c.label}</dt><dd className="font-semibold text-foreground-950">{lista[0].valores[c.key].toLocaleString('pt-BR')} {c.unidade}</dd></div>
+            ))}
+          </dl>
+          {!!lista[0].segmental && <p className="mt-1 text-xs text-foreground-600">Músculo e gordura de cada braço, perna e tronco também foram lidos.</p>}
+          <div className="sticky bottom-24 mt-3 grid grid-cols-2 gap-2 rounded-lg bg-background-50 text-sm font-semibold">
+            <button type="button" onClick={() => setCorrigir(true)} className="rounded-lg border border-background-300 py-2.5 text-foreground-700">Corrigir números</button>
+            <button type="button" disabled={salvando} onClick={() => void salvar([lista[0]])} className="rounded-lg bg-primary-500 py-2.5 text-background-50 disabled:opacity-50 dark:text-foreground-950">{salvando ? 'Salvando...' : 'Salvar avaliação'}</button>
+          </div>
+        </div>
+      )}
+
+      {lista.length > 0 && editando != null && (lista.length > 1 || corrigir) && (
         <div className="mt-4 rounded-xl border border-primary-200 p-3">
           <p className="mb-3 text-xs text-foreground-600">
             Li <b>{formato}</b>. Confira os campos (dá para corrigir qualquer número) e salve.

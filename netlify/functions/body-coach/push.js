@@ -95,31 +95,51 @@ const PREFS_PADRAO = { mensagens: true, treino: { ativo: false, hora: '18:00' },
 const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
 const slot = (hhmm) => { const [h, m] = hhmm.split(':').map(Number); return `${String(h).padStart(2, '0')}:${String(Math.floor(m / 5) * 5).padStart(2, '0')}`; };
 
+const MAX_REFEICOES = 12; // dieta de nutricionista passa fácil de 4 horários (24/12/2026)
 function horasRefeicao(l) {
-  const ok = Array.isArray(l) ? [...new Set(l.filter((h) => typeof h === 'string' && HORA.test(h)))].sort().slice(0, 4) : [];
+  const ok = Array.isArray(l) ? [...new Set(l.filter((h) => typeof h === 'string' && HORA.test(h)))].sort().slice(0, MAX_REFEICOES) : [];
   return ok.length ? ok : ['12:00', '19:30'];
 }
 
+/** Refeições: horários, o nome de cada uma ("13:00": "Almoço") e quantos minutos antes avisar. */
+function refeicaoLimpa(r) {
+  const x = r && typeof r === 'object' ? r : {};
+  const horas = horasRefeicao(x.horas);
+  const nomes = {};
+  for (const h of horas) { const n = x.nomes && typeof x.nomes === 'object' ? x.nomes[h] : ''; if (typeof n === 'string' && n.trim()) nomes[h] = n.trim().slice(0, 80); }
+  const antes = [10, 30].includes(Number(x.antes)) ? Number(x.antes) : 0;
+  return { ativo: !!x.ativo, horas, ...(Object.keys(nomes).length ? { nomes } : {}), ...(antes ? { antes } : {}) };
+}
+const menosMin = (hhmm, min) => { const [h, m] = hhmm.split(':').map(Number); const t = (h * 60 + m - min + 1440) % 1440; return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
+/** Refeições cujo aviso cai neste bloco de 5 minutos: [{ hora, nome }]. */
+const refeicoesDoSlot = (refeicao, s) => refeicao.horas.filter((h) => slot(menosMin(h, refeicao.antes || 0)) === s).map((h) => ({ hora: h, nome: (refeicao.nomes || {})[h] || '' }));
+
+function diasLimpos(d) { const ok = Array.isArray(d) ? [...new Set(d.map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n <= 6))].sort() : []; return ok.length ? ok : [0, 1, 2, 3, 4, 5, 6]; }
+/** Horário do aviso do treino: a hora do treino menos a antecedência. */
+function horaAviso(treino) { const [h, m] = treino.hora.split(':').map(Number); const t = (h * 60 + m - (treino.antes || 0) + 1440) % 1440; return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; }
 function prefsLimpas(p) {
   const x = p && typeof p === 'object' ? p : {};
   const t = x.treino || {};
   const a = x.agua || {};
   return {
     mensagens: x.mensagens !== false,
-    treino: { ativo: !!t.ativo, hora: HORA.test(t.hora) ? t.hora : '18:00' },
+    // B37 (3ª leva): dias da semana do treino (0 = domingo), aviso X min antes e remarcar sozinho se faltar (avisa o coach).
+    treino: { ativo: !!t.ativo, hora: HORA.test(t.hora) ? t.hora : '18:00', dias: diasLimpos(t.dias), antes: [0, 30, 60].includes(Number(t.antes)) ? Number(t.antes) : 0, remarcar: t.remarcar === true },
     agua: { ativo: !!a.ativo, de: HORA.test(a.de) ? a.de : '08:00', ate: HORA.test(a.ate) ? a.ate : '20:00', cada: [1, 2, 3].includes(Number(a.cada)) ? Number(a.cada) : 2 },
     mensalidade: x.mensalidade !== false,
-    // refeição: até 4 horários; auto: o app ajusta os horários pelo uso (horários aprendidos)
-    refeicao: { ativo: !!(x.refeicao && x.refeicao.ativo), horas: horasRefeicao(x.refeicao && x.refeicao.horas) },
+    // refeição: até 12 horários; auto: o app ajusta os horários pelo uso (horários aprendidos)
+    refeicao: refeicaoLimpa(x.refeicao),
+    aulas: x.aulas !== false, // aula marcada: 1 hora antes, para o coach e para o aluno
     auto: x.auto === true,
+    visita: x.visita !== false, // lembrar de abrir o app no dia em que ainda não abriu
   };
 }
 
 // Horários (em blocos de 5 min, hora de Brasília) em que esta pessoa recebe lembrete: o robô de 5 em 5 min só lê quem é da vez.
 function horariosDe(prefs) {
   const h = new Set();
-  if (prefs.treino.ativo) h.add(slot(prefs.treino.hora));
-  if (prefs.refeicao && prefs.refeicao.ativo) prefs.refeicao.horas.forEach((x) => h.add(slot(x)));
+  if (prefs.treino.ativo) h.add(slot(horaAviso(prefs.treino)));
+  if (prefs.refeicao && prefs.refeicao.ativo) prefs.refeicao.horas.forEach((x) => h.add(slot(menosMin(x, prefs.refeicao.antes || 0))));
   if (prefs.agua.ativo) {
     const min = (s) => { const [a, b] = s.split(':').map(Number); return a * 60 + b; };
     for (let t = min(prefs.agua.de); t <= min(prefs.agua.ate); t += prefs.agua.cada * 60) h.add(slot(`${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`));
@@ -135,6 +155,8 @@ async function avisar(db, uid, conteudo, tipo = 'mensagens') {
   const prefs = prefsLimpas(d.prefs);
   if (tipo === 'mensagens' && !prefs.mensagens) return 0;
   if (tipo === 'mensalidade' && !prefs.mensalidade) return 0;
+  if (tipo === 'aulas' && !prefs.aulas) return 0;
+  if (tipo === 'visita' && !prefs.visita) return 0;
   const status = await Promise.all(d.subs.map((s) => enviarUm(db, s, conteudo).catch(() => 0)));
   const vivas = d.subs.filter((_, i) => status[i] !== 404 && status[i] !== 410);
   if (vivas.length !== d.subs.length) await ref.set({ subs: vivas }, { merge: true });
@@ -160,13 +182,13 @@ async function acoesPush(body, uid, db) {
     const d = (await ref.get()).data?.() || {};
     const prefs = prefsLimpas(body.prefs || d.prefs || PREFS_PADRAO);
     const subs = [...(Array.isArray(d.subs) ? d.subs : []).filter((x) => x.endpoint !== sub.endpoint), sub].slice(-5);
-    await ref.set({ subs, prefs, horarios: horariosDe(prefs), em: Date.now() });
+    await ref.set({ subs, prefs, horarios: horariosDe(prefs), treinoRemarcar: prefs.treino.ativo && prefs.treino.remarcar, em: Date.now() });
     return [200, { prefs, aparelhos: subs.length }];
   }
   if (acao === 'push_prefs') {
     const d = (await ref.get()).data?.() || {};
     const prefs = prefsLimpas(body.prefs);
-    await ref.set({ subs: Array.isArray(d.subs) ? d.subs : [], prefs, horarios: horariosDe(prefs), em: Date.now() });
+    await ref.set({ subs: Array.isArray(d.subs) ? d.subs : [], prefs, horarios: horariosDe(prefs), treinoRemarcar: prefs.treino.ativo && prefs.treino.remarcar, em: Date.now() });
     return [200, { prefs }];
   }
   if (acao === 'push_cancelar') {
@@ -182,4 +204,4 @@ async function acoesPush(body, uid, db) {
   return null;
 }
 
-module.exports = { enviarUm, acoesPush, avisar, avisarConversa, criptografar, chavesVapid, prefsLimpas, horariosDe, slot, PREFS_PADRAO, deB64u, b64u, hkdf };
+module.exports = { refeicoesDoSlot, horaAviso, diasLimpos, enviarUm, acoesPush, avisar, avisarConversa, criptografar, chavesVapid, prefsLimpas, horariosDe, slot, PREFS_PADRAO, deB64u, b64u, hkdf };

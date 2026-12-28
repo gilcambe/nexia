@@ -2,8 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import qrcode from 'qrcode-generator';
 import { useAuth } from '@/components/feature/AuthContext';
-import { avisarCompra, comprar, minhasCompras, verLoja, type Compra, type ProgramaPublico } from '@/lib/coach/negocio';
+import { avisarCompra, comprar, minhasCompras, verLoja, TIPOS_VENDA, type Compra, type ProgramaPublico } from '@/lib/coach/negocio';
 import Topo from './Topo';
+import Vitrine from './Vitrine';
+import CursoAberto from './CursoAberto';
 import { codigoPix, reais, type TipoChave } from '@/lib/ferramentas/pix';
 
 type Loja = Awaited<ReturnType<typeof verLoja>>;
@@ -37,6 +39,7 @@ export default function LojaPage() {
     <div className="min-h-screen bg-background-50 px-4 py-6">
       <div className="mx-auto max-w-xl space-y-4">
         {loja && <Topo coach={loja.coach} codigo={codigo.toUpperCase()} />}
+        {loja && <Vitrine coach={loja.coach} codigo={codigo.toUpperCase()} />}
         {loja && loja.programas.length > 0 && <h2 className="pt-2 font-heading text-lg font-bold text-foreground-950">Programas</h2>}
         {erro && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{erro}</p>}
         {!loja && !erro && <p className="text-center text-sm text-foreground-500"><i className="ri-loader-4-line mr-2 animate-spin"></i>Carregando...</p>}
@@ -50,20 +53,35 @@ export default function LojaPage() {
             return (
               <li key={p.id} className="rounded-2xl border border-background-200 bg-white p-4 shadow-sm dark:bg-background-100" data-testid="loja-programa">
                 <h2 className="font-heading text-lg font-bold text-foreground-950">{p.titulo}</h2>
-                <p className="text-xs text-foreground-500">{p.semanas} semanas · {p.resumo}{p.temDieta ? ' · com dieta' : ''}</p>
+                <p className="text-xs text-foreground-500">{(p.tipo || 'programa') === 'programa' ? `${p.semanas} semanas · ${p.resumo}${p.temDieta ? ' · com dieta' : ''}` : p.tipo === 'desafio' ? `🏁 ${TIPOS_VENDA.desafio}: ${p.metaTreinos} treinos em ${p.dias} dias` : p.tipo === 'consulta' || p.tipo === 'revisao' ? `${TIPOS_VENDA[p.tipo]} · combinada pelo WhatsApp depois do pagamento` : `🎬 ${TIPOS_VENDA[p.tipo || 'aula']}${p.tipo === 'aula' ? ' · sem assinatura' : ''}`}</p>
+                {p.tipo === 'curso' && p.modulos && <p className="mt-1 text-xs font-semibold text-accent-700">🎓 {p.modulos.length} módulo{p.modulos.length === 1 ? '' : 's'} · {p.modulos.reduce((n, m) => n + m.aulas, 0)} aulas · certificado ao concluir</p>}
+                {p.tipo === 'desafio' && p.premio && <p className="mt-1 text-xs font-semibold text-accent-700">🏆 Prêmio de quem completar: {p.premio}</p>}
                 {p.descricao && <p className="mt-2 whitespace-pre-line text-sm text-foreground-700">{p.descricao}</p>}
+                {p.responsavel && <p className="mt-1 text-xs text-foreground-500" data-testid="responsavel"><i className="ri-shield-user-line mr-1"></i>Responsável técnico: {p.responsavel}</p>}
                 <div className="mt-3 flex items-center justify-between gap-3">
                   <p className="font-heading text-2xl font-bold text-foreground-950">{reais(p.preco)}</p>
-                  {minha?.status === 'pago'
+                  {minha?.status === 'pago' && minha.video
+                    ? <a href={minha.video} target="_blank" rel="noopener noreferrer" data-testid="assistir" className="rounded-xl bg-accent-600 px-4 py-2.5 text-sm font-semibold text-white">▶ Assistir</a>
+                    : minha?.status === 'pago' && minha.whats
+                    ? <a href={`https://wa.me/${minha.whats.length <= 11 ? '55' : ''}${minha.whats}?text=${encodeURIComponent(`Olá! Comprei "${p.titulo}" no Body Coach e quero combinar o atendimento.`)}`} target="_blank" rel="noopener noreferrer" data-testid="combinar" className="rounded-xl bg-accent-600 px-4 py-2.5 text-sm font-semibold text-white">Combinar no WhatsApp</a>
+                    : minha?.status === 'pago' && minha.desafio
+                    ? <span data-testid="desafio-progresso" className="rounded-xl bg-accent-50 px-3 py-2 text-sm font-semibold text-accent-800">{minha.desafio.feitos >= minha.desafio.meta ? '🏆 Completou!' : `${minha.desafio.feitos}/${minha.desafio.meta} treinos`}</span>
+                    : minha?.status === 'pago' && minha.curso
+                    ? <span className="rounded-xl bg-accent-50 px-3 py-2 text-sm font-semibold text-accent-800">🎓 Seu curso</span>
+                    : minha?.status === 'pago'
                     ? <Link to="/workout" className="rounded-xl bg-accent-600 px-4 py-2.5 text-sm font-semibold text-white">Já é seu: treinar</Link>
+                    : p.link
+                    ? <a href={p.link} target="_blank" rel="noopener noreferrer" data-testid="comprar-fora" className="rounded-xl bg-primary-500 px-4 py-2.5 text-sm font-semibold text-white">Comprar na {p.plataforma}</a>
                     : <button type="button" disabled={!!ocupado || !loja.coach.recebePix} onClick={() => void iniciar(p)} className="rounded-xl bg-primary-500 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{ocupado === p.id ? 'Abrindo...' : minha ? 'Ver o Pix de novo' : 'Comprar com Pix'}</button>}
                 </div>
+                {p.link && minha?.status !== 'pago' && <p className="mt-2 text-xs text-foreground-500">Pagamento seguro pela {p.plataforma}. Depois, entre no app com o mesmo e-mail da compra e o treino aparece sozinho.</p>}
+                {minha?.status === 'pago' && minha.curso && <CursoAberto compra={minha} aluno={user?.user_metadata?.full_name || user?.email || 'Aluno'} />}
                 {minha && minha.status !== 'pago' && <p className="mt-2 text-xs text-secondary-800">{minha.status === 'avisou' ? '⏳ Você avisou que pagou; aguardando o coach confirmar.' : 'Pix gerado; falta pagar.'}</p>}
               </li>
             );
           })}
         </ul>
-        <p className="text-center text-xs text-foreground-400">O pagamento vai direto para o coach, sem taxa. Ao confirmar, o programa aparece no seu app NEXIA Body Coach.</p>
+        {!!loja?.programas.some((p) => !p.link) && <p className="text-center text-xs text-foreground-400">No Pix, o pagamento vai direto para o coach, sem taxa. Ao confirmar, o programa aparece no seu app Body Coach.</p>}
       </div>
     </div>
   );

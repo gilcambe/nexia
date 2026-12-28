@@ -16,11 +16,11 @@ export default function AvisoFotos() {
   if (dias !== null && dias < 7) return null;
   const depois = () => { try { localStorage.setItem(chave, hoje); } catch { /* sem armazenamento */ } setAdiado(true); };
   return (
-    <div className="flex items-center gap-3 rounded-2xl border border-primary-300 bg-primary-50 p-4" data-testid="aviso-fotos">
+    <div className="flex items-center gap-3 rounded-2xl border border-primary-300 bg-primary-50 px-3 py-2.5" data-testid="aviso-fotos">
       <i className="ri-camera-lens-line text-2xl text-primary-600"></i>
       <Link to="/evolution" className="min-w-0 flex-1">
         <span className="block text-sm font-semibold text-foreground-950">{dias === null ? 'Tire suas primeiras fotos' : `Faz ${dias} dias sem fotos novas`}</span>
-        <span className="block text-xs text-foreground-600">Fotos toda semana mostram a evolução que a balança esconde. Leva 1 minuto.</span>
+        <span className="block truncate text-xs text-foreground-600">Fotos toda semana mostram a evolução que a balança esconde. Leva 1 minuto.</span>
       </Link>
       <button type="button" onClick={depois} className="text-xs font-medium text-foreground-500">Depois</button>
     </div>

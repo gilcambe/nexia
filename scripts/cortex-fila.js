@@ -7,11 +7,17 @@ const REPO = process.env.REPO || 'gilcambe/nexia';
 const BASE_URL = process.env.NEXIA_URL || 'https://nexia.gcbezerra.workers.dev';
 // Repositório público: minutos do GitHub Actions são grátis e sem limite; 6 pistas dobram a vazão (CORTEX_PISTAS muda).
 const PISTAS = Math.max(1, Math.min(10, Number(process.env.CORTEX_PISTAS) || 6));
-const MAX_TENTATIVAS = 12;
+// 13/11 (PC 2, relatorios/fila-actions.md): eram 12 por dia; cada tentativa do executor antigo leva ~19 min do Actions
+// e ele entrega pouco (8%). Ex.: #3567 rodou 20 vezes em 24 h. 6 = dividir na 3a + 3 tentativas nas partes.
+const MAX_TENTATIVAS = 6;
 const TENTATIVAS_ATE_DIVIDIR = 3;
 // Rodada "verde" que não entrega o arquivo pedido (ex.: o Cortex não pode criar `.github/workflows/*`) abria um rascunho
 // novo a cada ciclo, para sempre (18 rascunhos do gitleaks em 19/10). Depois de MAX_SEM_ENTREGA rodadas assim, trava.
 const MAX_SEM_ENTREGA = 2;
+// 13/11 (PC 2): o PR do executor antigo não citava a issue; ao ser juntado, a parte continuava aberta e a fila
+// mandava fazer de novo (#3714 repetiu #3613; #3724/#3728 repetiram #3680/#3687). "Closes #N" no pedido vai para o
+// corpo do PR ("Pedido: ...") e o GitHub fecha a issue no merge.
+const comFecha = (tarefa, n) => (/\bCloses #\d+/.test(String(tarefa || '')) ? String(tarefa) : `${String(tarefa || '').trim()}\n\nCloses #${n}`);
 // Rótulo sem-entrega-N: N = quantas rodadas terminaram sem entrega. Devolve o próximo passo depois de mais uma.
 function depoisSemEntrega(labels) {
   const arr = Array.isArray(labels) ? labels : [];
@@ -58,8 +64,17 @@ function paisConcluidos({ pais, partes }) {
   return pais.filter(x => { const ps = porPai.get(x.number) || []; return ps.length > 0 && ps.every(p => p.state === 'closed' && nomes(p).includes(L.feito)); }).map(x => x.number);
 }
 // Caminhos de arquivo entre crases no pedido (ex.: `src/a/b.ts`). Servem para conferir se a entrega mexeu no que foi pedido.
+// 26/11/2026 (trava): parte de pedido grande leva no fim o "Pedido original de #pai (só consulta)", que cita arquivos das
+// OUTRAS partes (nexia-ai/skills/index.js em #4155/#4156/#4157). Eles entravam na conferência e a parte nunca passava.
+// Agora: parte com plano confere só os arquivos do plano; texto de consulta nunca entra.
+const FORMATO_CAMINHO = /^[\w./-]*\/[\w.-]+\.(?:js|ts|tsx|jsx|css|html|json|md|yml|svg|webmanifest)$/;
 function caminhosDoPedido(corpo) {
-  const achados = String(corpo || '').match(/`[\w./-]*\/[\w.-]+\.(?:js|ts|tsx|jsx|css|html|json|md|yml|svg|webmanifest)`/g) || [];
+  const meta = plano.lerPlano(corpo);
+  if (meta && Array.isArray(meta.arquivos) && meta.arquivos.length) {
+    const doPlano = meta.arquivos.filter(c => typeof c === 'string' && FORMATO_CAMINHO.test(c) && !c.startsWith('/') && !c.includes('..'));
+    if (doPlano.length) return [...new Set(doPlano)];
+  }
+  const achados = String(corpo || '').split(/\n\nPedido original de #\d+/)[0].match(/`[\w./-]*\/[\w.-]+\.(?:js|ts|tsx|jsx|css|html|json|md|yml|svg|webmanifest)`/g) || [];
   return [...new Set(achados.map(c => c.slice(1, -1)).filter(c => !c.startsWith('/') && !c.includes('..')))];
 }
 // Rede de segurança do "feito": o pedido cita arquivos, mas nenhum deles existe na develop nem em PR aberto = a rodada não entregou nada.
@@ -120,12 +135,17 @@ async function validarCortexFeito(token, issue, ghFn = gh) {
     const reRef = new RegExp(`#${n}(?!\\d)`, 'i');
     const pr = prsFechados.find(p => p && p.merged_at && (p.base || {}).ref === 'develop' && reRef.test(`${p.title || ''}\n${p.body || ''}`));
 
+    // A rodada termina ANTES do merge: o PR do Cortex ainda está aberto (esperando o CI/automerge). Isso não é falta de
+    // entrega; antes contava como "Nenhum PR mesclado" e travava a tarefa 2 rodadas depois (#4093, #4097, #4189, #4203).
+    let prAberto = null;
     if (!pr) {
-      faltas.push('Nenhum PR mesclado em develop citando esta issue');
+      const abertos = (await ghFn(token, 'GET', '/pulls?state=open&per_page=100')).json;
+      prAberto = (Array.isArray(abertos) ? abertos : []).find(p => p && (p.base || {}).ref === 'develop' && /^nexia\//.test((p.head || {}).ref || '') && reRef.test(`${p.title || ''}\n${p.body || ''}`)) || null;
+      if (!prAberto) faltas.push('Nenhum PR mesclado em develop citando esta issue');
     }
 
     // 2. Arquivos existem na branch develop
-    if (caminhos.length > 0) {
+    if (caminhos.length > 0 && !prAberto) {   // com PR aberto, os arquivos ainda estão no PR, não na develop
       const inexistentes = [];
       for (const c of caminhos) {
         const res = await ghFn(token, 'GET', `/contents/${c}?ref=develop`);
@@ -145,7 +165,14 @@ async function validarCortexFeito(token, issue, ghFn = gh) {
         const runs = (await ghFn(token, 'GET', `/actions/runs?head_sha=${sha}&per_page=10`)).json || {};
         const listaRuns = runs.workflow_runs || [];
         if (listaRuns.length > 0) {
-          const comErro = listaRuns.some(r => r.conclusion === 'failure' || r.conclusion === 'timed_out');
+          // Vale a execução MAIS RECENTE de cada fluxo: falha antiga já refeita com sucesso não é falha.
+          const ultimaPorFluxo = new Map();
+          for (const r of listaRuns) {
+            const k = r.workflow_id || r.name || '?';
+            const atual = ultimaPorFluxo.get(k);
+            if (!atual || (Date.parse(r.created_at) || 0) >= (Date.parse(atual.created_at) || 0)) ultimaPorFluxo.set(k, r);
+          }
+          const comErro = [...ultimaPorFluxo.values()].some(r => r.conclusion === 'failure' || r.conclusion === 'timed_out');
           if (comErro) {
             faltas.push(`CI do commit ${sha.slice(0, 7)} falhou`);
           }
@@ -268,22 +295,79 @@ function entregaComprovada(numero, prsMesclados) {
   const re = new RegExp(`\\b${PALAVRA_FECHA}\\b[^\\n]*?#${numero}(?!\\d)`, 'i');
   return (prsMesclados || []).find(pr => pr && pr.merged_at && re.test(`${pr.title || ''}\n${pr.body || ''}`)) || null;
 }
-async function travadasPeloCofre(token, issues, { ghFn = gh } = {}) {
+// #3419/#3418: "cortex-travado" não é estado final. Travada que nunca passou pelo executor de contrato (escada de IAs
+// grátis + PC 2 + Claude Pro, com espera de cota) vai para ele. Fica parada só quem o contrato já tentou ou está com
+// uma pessoa. Jules parado não segura a tarefa (jules-enviado de dias atrás = abandonada).
+const FORA_DO_CONTRATO = ['contrato-falhou', 'contrato-nao-testavel', 'cortex-contrato', 'so-humano', 'vez-do-claude', 'cortex-dividido', 'cortex-alerta'];
+function tentaContrato(i) {
+  return !i.pull_request && !nomes(i).some(l => FORA_DO_CONTRATO.includes(l));
+}
+const JULES_PARADO_MS = 3 * 24 * 3600 * 1000;   // Jules sem entregar em 3 dias = parado; antes disso, não abre 2ª frente
+// 12/11: as travadas mandadas ao Jules perdem cortex-fila e a fila só carregava cortex-fila: a recuperação nunca as via
+// (19 paradas). Junta as abertas com cortex-travado (sem PR, sem repetir).
+function juntarTravadas(issues, travadas) {
+  const vistos = new Set((issues || []).map(i => i.number));
+  return [...(issues || []), ...(Array.isArray(travadas) ? travadas : []).filter(i => !i.pull_request && !vistos.has(i.number) && vistos.add(i.number))];
+}
+// 26/11/2026: contrato-nao-testavel/contrato-falhou + cortex-travado era BECO SEM SAÍDA: nada na fila tirava a tarefa de lá
+// (15 issues paradas). Agora o Cortex se destrava em degraus, mudando algo a cada vez; só no fim pede uma pessoa, com motivo.
+const MAX_DESTRAVAS = 2;
+const ESPERA_DESTRAVA_MS = 2 * 3600e3;   // espera depois de travar, para a cota/IA mudar antes de tentar de novo
+const DE_CONTRATO = ['contrato-nao-testavel', 'contrato-falhou'];
+const destravasFeitas = ls => Math.max(0, ...ls.map(l => { const m = /^destrava-(\d+)$/.exec(l); return m ? Number(m[1]) : 0; }));
+// Função pura: o que fazer com uma travada que o contrato já tentou. null = ainda não é hora.
+function planoDeDestrava(i, travadoEm, agora = Date.now()) {
+  const ls = nomes(i);
+  if (!ls.includes(L.travado) || !ls.some(l => DE_CONTRATO.includes(l)) || ls.some(l => FORA_DA_RECUPERACAO.includes(l))) return null;
+  if (travadoEm && agora - Date.parse(travadoEm) < ESPERA_DESTRAVA_MS) return null;
+  const feitas = destravasFeitas(ls);
+  return feitas >= MAX_DESTRAVAS ? { tipo: 'pedir-humano', passo: feitas + 1 } : { tipo: 'destravar', passo: feitas + 1 };
+}
+// Função pura: o dono (ou colaborador) escreveu "Feito no PR #N" e esse PR foi mesclado = a tarefa já foi entregue por outro caminho.
+const FEITO_NO_PR = /\b(?:feito|conclu[ií]d[ao]|resolvid[ao]|entregue)\b[^\n]*?\bPR\s*#(\d+)/i;
+function feitoPorComentario(comentarios, prsMesclados) {
+  for (const c of [...(comentarios || [])].reverse()) {
+    if (!c || !CONFIAVEIS.includes(c.author_association)) continue;
+    const m = FEITO_NO_PR.exec(String(c.body || ''));
+    const pr = m && (prsMesclados || []).find(p => p && p.merged_at && p.number === Number(m[1]));
+    if (pr) return pr;
+  }
+  return null;
+}
+async function travadasPeloCofre(token, issues, { ghFn = gh, agora = Date.now() } = {}) {
   const voltar = [];
+  const fora = x => nomes(x).some(l => FORA_DA_RECUPERACAO.includes(l));
   // Todas as travadas elegíveis, das mais antigas para as mais novas (antes só as 15 primeiras da lista, que vem da mais
   // nova para a mais antiga: as antigas nunca entravam na janela).
-  const candidatas = issues.filter(x => !x.pull_request && nomes(x).includes(L.travado) && !nomes(x).some(l => FORA_DA_RECUPERACAO.includes(l)))
+  const candidatas = issues.filter(x => !x.pull_request && nomes(x).includes(L.travado) && (!fora(x) || tentaContrato(x)))
     .sort((a, b) => a.number - b.number).slice(0, MAX_VERIFICAR);
   let mesclados = null;
   for (const i of candidatas) {
     if (voltar.length >= MAX_RECUPERAR_POR_CICLO) break;
     try {
       const quando = await ultimoRotuloEm(token, i.number, L.travado, ghFn);
-      if (!travouAntesDoConserto(quando)) continue;   // travou depois do conserto: a causa é da tarefa, não do ambiente
+      // Travou antes do conserto do ambiente: volta do zero (cofre). Depois: a causa é da tarefa, então vai para o contrato.
+      const julesRecente = fora(i) && !(quando && agora - Date.parse(quando) >= JULES_PARADO_MS);
+      const destrava = planoDeDestrava(i, quando, agora);
+      const motivo = !fora(i) && travouAntesDoConserto(quando) ? 'cofre' : tentaContrato(i) && !julesRecente ? 'contrato' : destrava ? 'destrava' : null;
+      if (!motivo) continue;
       if (mesclados === null) { const r = (await ghFn(token, 'GET', '/pulls?state=closed&sort=updated&direction=desc&per_page=100')).json; mesclados = Array.isArray(r) ? r : []; }
-      const pr = entregaComprovada(i.number, mesclados);
-      if (pr) { console.log(`travada #${i.number}: o PR #${pr.number} já integrado diz fechar a tarefa; não volta para a fila (precisa de conferência da entrega)`); continue; }
-      voltar.push({ tipo: 'reserva-volta', numero: i.number, rotulos: nomes(i), motivo: 'cofre' });
+      // Já foi entregue por outro caminho (PR mesclado que fecha a tarefa, ou "Feito no PR #N" do dono)? Fecha em vez de refazer,
+      // desde que os arquivos dela estejam na develop. Antes ficava aberta com cortex-travado e o painel acusava trava falsa.
+      let pr = entregaComprovada(i.number, mesclados);
+      if (!pr) {
+        try { pr = feitoPorComentario((await ghFn(token, 'GET', `/issues/${i.number}/comments?per_page=100`)).json, mesclados); } catch { pr = null; }
+      }
+      if (pr) {
+        const val = await validarCortexFeito(token, { number: i.number, body: i.body }, ghFn).catch(() => ({ ok: false }));
+        const porComentario = !entregaComprovada(i.number, mesclados);
+        if (val.ok || porComentario) { voltar.push({ tipo: 'fechar-por-pr', numero: i.number, rotulos: nomes(i), pr: pr.number }); continue; }
+        console.log(`travada #${i.number}: o PR #${pr.number} já integrado diz fechar a tarefa, mas a conferência falhou (${(val.faltas || []).join('; ')}); não volta para a fila`);
+        continue;
+      }
+      voltar.push(motivo === 'destrava'
+        ? { ...destrava, numero: i.number, rotulos: nomes(i), parte: nomes(i).includes(L.parte) }
+        : { tipo: 'reserva-volta', numero: i.number, rotulos: nomes(i), motivo });
     } catch (e) { console.log(`travada #${i.number}: ${e.message}`); }
   }
   return voltar;
@@ -296,6 +380,14 @@ function devePedirReserva(acao, ls, env = process.env) {
   if (!['reenfileirar', 'travar'].includes(acao.tipo)) return false;
   if (acao.tipo === 'reenfileirar' && !['failure', 'timed_out'].includes(acao.conclusao)) return false;
   return !(ls || []).includes('reserva-tentou');
+}
+// Contrato primeiro (11/11/2026): com contrato vai direto; sem contrato, o executor tenta GERAR o teste. Marcada
+// contrato-nao-testavel/contrato-falhou (já tentou e voltou), ou CONTRATO_GERAR=0, segue o caminho antigo.
+function vaiParaContrato(acao, env = process.env) {
+  if (require('../nexia-ai/contrato/executor').lerContrato(acao.tarefa).ok) return true;
+  if (env.CONTRATO_GERAR === '0') return false;
+  const ls = acao.rotulos || [];
+  return !ls.includes('contrato-nao-testavel') && !ls.includes('contrato-falhou');
 }
 async function chamarReserva(token, n) {
   const d = await gh(token, 'POST', '/actions/workflows/cortex-reserva.yml/dispatches', { ref: 'develop', inputs: { numero: String(n) } });
@@ -336,7 +428,10 @@ function decidir({ issues, runs, agora = Date.now(), pistas = PISTAS, prs = [], 
       }
       // Parte com plano que "falhou" pode já ter entregado (ex.: 2ª rodada termina em EMPTY_DIFF porque o arquivo da 1ª
       // já entrou na develop). A fila confere os arquivos do plano antes de gastar outra tentativa (teste real de #1538).
-      const conferir = plano.lerPlano(i.body) ? { parte: true, corpo: String(i.body || ''), desde: i.created_at || null } : {};
+      // 11/11 (PRs 3461/3465 e 3467/3468): tarefa comum também. O teste desistia com a execução ainda esperando o CI do PR,
+      // a fila repetia e a mesma tarefa virava 2 PRs. Pedido que cita arquivos confere a entrega antes de repetir.
+      const conferir = plano.lerPlano(i.body) ? { parte: true, corpo: String(i.body || ''), desde: i.created_at || null }
+        : caminhosDoPedido(i.body).length ? { conferirEntrega: true, corpo: String(i.body || ''), desde: i.created_at || null } : {};
       acoes.push(t >= MAX_TENTATIVAS
         ? { tipo: 'travar', numero: i.number, tentativas: t, run: run.id, titulo: String(i.title || ''), ...conferir }
         : { tipo: 'reenfileirar', numero: i.number, tentativa: t, run: run.id, conclusao: run.conclusion, titulo: String(i.title || ''), ...conferir });
@@ -349,7 +444,11 @@ function decidir({ issues, runs, agora = Date.now(), pistas = PISTAS, prs = [], 
     if (pista) pistasEmUso.add(pista);
   }
 
-  const peso = i => (nomes(i).includes(L.urgente) ? 2 : 0) + (nomes(i).includes(L.prioridade) ? 1 : 0);
+  // 09/11 (dono): "tem tarefas paradas há 1 dia". Com 78 issues cortex-urgente (partes herdam a pressa), o pedido
+  // novo do dono pela Central esperava atrás de todas. Agora: "Destravar" na Central (dono-agora) vem primeiro,
+  // depois o pedido do dono feito pela Central (texto "_Pedido de ...", sem ser parte), depois urgente e prioridade.
+  const doDono = i => !parteDe(i) && /_Pedido de [^_\n]+_/.test(String(i.body || ''));
+  const peso = i => (nomes(i).includes('dono-agora') ? 8 : 0) + (doDono(i) ? 4 : 0) + (nomes(i).includes(L.urgente) ? 2 : 0) + (nomes(i).includes(L.prioridade) ? 1 : 0);
   const fila = validas
     .filter(i => { const ls = nomes(i); return !ls.includes(L.rodando) && !ls.includes(L.feito) && !ls.includes(L.travado) && !ls.includes(L.dividido) && !ls.includes(L.semCota); })   // #803: sem cota hoje espera o dia virar
     // cortex-urgente (o dono pediu agora) passa na frente de tudo; depois cortex-prioridade; depois, por número.
@@ -382,7 +481,7 @@ function decidir({ issues, runs, agora = Date.now(), pistas = PISTAS, prs = [], 
     if (pausada || ativas >= pistas) break;
     let pista = 1; while (pistasEmUso.has(pista)) pista++;
     pistasEmUso.add(pista); ativas++; rodando.push(i);
-    acoes.push({ tipo: 'despachar', numero: i.number, pista, tarefa: String(i.body || '').replace(/<!-- cortex-plano [\s\S]*?-->\n?/, '').trim() });
+    acoes.push({ tipo: 'despachar', numero: i.number, pista, rotulos: nomes(i), tarefa: String(i.body || '').replace(/<!-- cortex-plano [\s\S]*?-->\n?/, '').trim() });
   }
   // Reenfileirados neste ciclo voltam à fila no próximo (o rótulo "rodando" sai agora).
   return acoes;
@@ -422,12 +521,20 @@ async function sondarUm(txt, fetchImpl, tokenImpl) {
 }
 
 // Vale se QUALQUER banco do rodízio (B, C) ainda tem cota de leitura e escrita.
-async function sondarCota(env = process.env, fetchImpl = (...a) => fetch(...a), tokenImpl = null) {
-  if (env.NEXIA_D1_TOKEN && env.NEXIA_D1_ACCOUNT_ID) return { ok: true, motivo: 'banco de reserva D1 ativo' }; // o Vault cai nele sozinho quando o Firebase estoura
+// #2265: D1 configurado não basta: faz uma leitura de verdade (barata). Se o D1 responde, a fila pode seguir
+// (o Vault cai nele quando o Firebase estoura); se não responde, testa o Firebase como antes.
+async function sondarCota(env = process.env, fetchImpl = (...a) => fetch(...a), tokenImpl = null, d1Impl = null) {
+  if (env.NEXIA_D1_TOKEN && env.NEXIA_D1_ACCOUNT_ID) {
+    try {
+      const d = d1Impl || require('../lib/firebase-lite/d1-backend').createD1Driver({ token: env.NEXIA_D1_TOKEN, accountId: env.NEXIA_D1_ACCOUNT_ID, fetchImpl });
+      await d.get(['ia_cota/placar']);
+      return { ok: true, motivo: 'banco de reserva D1 respondeu' };
+    } catch (e) { console.warn('[fila] D1 não respondeu na sonda:', e && e.message); var d1Caiu = true; }
+  }
   const textos = ['B', 'C'].map(l => (env[`FIREBASE_SERVICE_ACCOUNT_${l}`] || '').trim()).filter(Boolean);
   if (!textos.length) {
     const b64 = (env.FIREBASE_SERVICE_ACCOUNT_BASE64 || '').replace(/\s/g, '');
-    if (!b64) return { ok: true, motivo: 'sem conta configurada' };
+    if (!b64) return typeof d1Caiu !== 'undefined' ? { ok: false, motivo: 'banco D1 não respondeu e não há Firebase para testar' } : { ok: true, motivo: 'sem conta configurada' };
     textos.push(Buffer.from(b64, 'base64').toString('utf8'));
   }
   let ultimo = null;
@@ -469,14 +576,25 @@ async function dividirComIA(tarefa, router, lista) {
 // Planejador: pede o PLANO (partes com arquivos, dependências e critério de pronto) aos modelos grátis, um de cada vez.
 // Nenhum válido: tenta o divisor antigo (só textos, em sequência); nada ainda: plano simples, uma parte por arquivo.
 // Só devolve null quando o pedido não cita nem 2 arquivos — aí ele segue inteiro, como antes.
+// M6 (13/11): o divisor também consulta a Biblioteca (modelo clonável, módulos e código pronto da web) antes de
+// quebrar o pedido; sem isso as partes mandavam reescrever do zero o que já existia. '' quando não é sistema novo.
+// #3564: confere os caminhos do plano contra a árvore real (a fila roda com o checkout da develop na raiz).
+function caminhosRecusados(partes, tarefa, existe = (c) => require('fs').existsSync(require('path').join(process.cwd(), c))) {
+  try { return require('../nexia-ai/orchestrator/produtos').caminhosRecusados(partes, tarefa, existe); } catch { return []; }
+}
+function bibliotecaDoPedido(tarefa) {
+  try { const b = require('../nexia-ai/fabrica/contexto').contextoBiblioteca(String(tarefa || '')); return b ? `\n\n${b.slice(0, 4000)}` : ''; } catch { return ''; }
+}
 async function planejarComIA(tarefa, router, lista, tamanhos = {}) {
-  const contexto = Object.keys(tamanhos).length ? `\n\nTamanho dos arquivos citados (bytes): ${JSON.stringify(tamanhos)}` : '';
+  const contexto = (Object.keys(tamanhos).length ? `\n\nTamanho dos arquivos citados (bytes): ${JSON.stringify(tamanhos)}` : '') + bibliotecaDoPedido(tarefa);
   for (const d of lista) {
     try {
       if (!router.capabilities(d).available) continue;
       const out = await Promise.race([router.chat(d, { system: plano.SISTEMA_PLANO, messages: [{ role: 'user', content: tarefa.slice(0, 12000) + contexto }], maxTokens: 4000, cache: true }), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 40000))]);
       const m = out && out.text && /\[[\s\S]*\]/.exec(out.text);
-      const partes = m && plano.validarPlano(JSON.parse(m[0]));
+      let partes = m && plano.validarPlano(JSON.parse(m[0]));
+      // #3564: plano que manda criar arquivo em pasta que o produto não usa é recusado (tenta o próximo modelo).
+      if (partes && caminhosRecusados(partes, tarefa).length) partes = null;
       if (partes) return { partes, origem: `plano da IA (${d.model || d.provider || 'grátis'})` };
     } catch { /* tenta o próximo modelo */ }
   }
@@ -514,7 +632,7 @@ async function executar(token, acao, dividir) {
   const comentar = t => gh(token, 'POST', `/issues/${n}/comments`, { body: `${t}\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_` });
   // Rótulos pista-N de rodadas antigas confundiam a contagem de pistas livres: fica só o da rodada atual.
   const limparPistas = async (manter = 0) => { for (let k = 1; k <= 10; k++) if (k !== manter) await delLabel(`pista-${k}`).catch(() => null); };
-  if (['reenfileirar', 'travar'].includes(acao.tipo) && acao.parte && caminhosDoPedido(acao.corpo).length && await entregouAlgo(token, acao.corpo, null, null, acao.desde)) {
+  if (['reenfileirar', 'travar'].includes(acao.tipo) && (acao.parte || acao.conferirEntrega) && caminhosDoPedido(acao.corpo).length && await entregouAlgo(token, acao.corpo, null, null, acao.desde)) {
     console.log(`#${n}: a rodada falhou, mas os arquivos do plano já foram entregues; concluo em vez de repetir.`);
     return executar(token, { tipo: 'concluir', numero: n, run: acao.run, corpo: acao.corpo, titulo: acao.titulo, desde: acao.desde }, dividir);
   }
@@ -534,7 +652,7 @@ async function executar(token, acao, dividir) {
       const p = partes[k];
       const labels = [L.fila, L.parte, ...(acao.herdar || [])];
       if (plano.vaiParaJules(p, acao.tamanhos || {})) labels.push(L.jules);
-      const r = await gh(token, 'POST', '/issues', { title: `[Parte ${k + 1}/${partes.length} de #${n}] ${String(p.titulo || acao.titulo).replace(/^NEXIA:\s*/, '').slice(0, 60)}`, body: plano.corpoDaParte(p, k + 1, partes.length, n, partes), labels });
+      const r = await gh(token, 'POST', '/issues', { title: `[Parte ${k + 1}/${partes.length} de #${n}] ${String(p.titulo || acao.titulo).replace(/^NEXIA:\s*/, '').slice(0, 60)}`, body: plano.corpoDaParte(p, k + 1, partes.length, n, partes, acao.tarefa), labels });
       if (r.status === 201) criadas.push(r.json.number);
     }
     if (criadas.length !== partes.length) { await comentar(`Só criei ${criadas.length} de ${partes.length} partes; deixei a tarefa inteira.`); await addLabel(L.semDivisao); return; }
@@ -548,10 +666,16 @@ async function executar(token, acao, dividir) {
     await gh(token, 'POST', '/actions/workflows/teste-humano.yml/dispatches', { ref: 'develop' });
     await gh(token, 'PATCH', `/issues/${n}`, { state: 'closed', state_reason: 'completed' });
   } else if (acao.tipo === 'despachar') {
+    // 11/11/2026: tarefa com contrato (Arquivos + Teste) vai para o executor de contrato (1 IA + teste decide),
+    // não para os 7 agentes (12% de sucesso medido). Sai da fila antiga; o executor rotula contrato-pr/contrato-falhou.
+    if (vaiParaContrato(acao)) {
+      const d = await gh(token, 'POST', '/actions/workflows/cortex-contrato.yml/dispatches', { ref: 'develop', inputs: { numero: String(n) } });
+      if (d.status === 204) { await delLabel(L.fila); await addLabel('cortex-contrato'); await limparPistas(); return; }
+    }
     await limparPistas(acao.pista);
     await addLabel(L.rodando); await addLabel(`pista-${acao.pista}`);
     const d = await gh(token, 'POST', '/actions/workflows/smoke-logado.yml/dispatches', {
-      ref: 'develop', inputs: { url: BASE_URL, task: acao.tarefa, autonomia: '3', pista: String(acao.pista), modo: 'economico', tarefa_id: String(n) },
+      ref: 'develop', inputs: { url: BASE_URL, task: comFecha(acao.tarefa, n), autonomia: '3', pista: String(acao.pista), modo: 'economico', tarefa_id: String(n) },
     });
     if (d.status !== 204) { await delLabel(L.rodando); await comentar(`Não consegui disparar o Cortex (${d.status}). Tento de novo no próximo ciclo.`); }
   } else if (acao.tipo === 'concluir') {
@@ -571,7 +695,16 @@ async function executar(token, acao, dividir) {
     const val = await validarCortexFeito(token, { number: n, body: acao.corpo });
     if (!val.ok) {
       await delLabel(L.rodando); await limparPistas();
-      await comentar(`A rodada terminou, mas a validação de entrega falhou:\n${val.faltas.map(f => `- ${f}`).join('\n')}\nNão marquei como feita; volta para a fila.`);
+      // 13/11/2026: antes voltava para a fila SEM contar e repetia a mesma tarefa para sempre (#3128 rodou 8x num dia;
+      // a fila parecia andar, mas nada saía). Agora conta como rodada sem entrega: na 2ª trava e sobe a escada (Jules).
+      const ls = nomes((await gh(token, 'GET', `/issues/${n}`)).json || {});
+      const { n: k, travar } = depoisSemEntrega(ls);
+      for (let j = 1; j < k; j++) await delLabel(`sem-entrega-${j}`);
+      await addLabel(travar ? L.travado : `sem-entrega-${k}`);
+      await comentar(`A rodada terminou, mas a validação de entrega falhou:\n${val.faltas.map(f => `- ${f}`).join('\n')}\n${travar
+        ? `${k} rodadas sem entrega válida: travei para subir a escada (Jules, depois reserva) em vez de repetir a mesma tarefa.`
+        : `Não marquei como feita; volta para a fila (${k}/${MAX_SEM_ENTREGA}).`}`);
+      if (travar) await avisarDono('travado', n, acao.titulo);
       return;
     }
     const revisao = await revisarParte(token, acao.corpo, acao.desde);
@@ -606,6 +739,34 @@ async function executar(token, acao, dividir) {
     await limparPistas(); await addLabel(L.feito);
     await comentar(`O PR do Jules (#${acao.pr}) entrou na develop. Parte concluída.`);
     await gh(token, 'PATCH', `/issues/${n}`, { state: 'closed', state_reason: 'completed' });
+  } else if (acao.tipo === 'fechar-por-pr') {
+    for (const l of acao.rotulos.filter(x => [L.travado, L.rodando, L.fila, L.jules, 'jules-enviado', 'cortex-contrato', ...DE_CONTRATO].includes(x) || /^(tentativa|sem-entrega|pista|destrava)-\d+$/.test(x))) await delLabel(l).catch(() => null);
+    await addLabel(L.feito);
+    await comentar(`Esta tarefa já foi entregue pelo PR #${acao.pr} (mesclado na develop). Tirei o rótulo de travada e fechei como concluída, sem refazer o trabalho.`);
+    await gh(token, 'PATCH', `/issues/${n}`, { state: 'closed', state_reason: 'completed' });
+  } else if (acao.tipo === 'destravar') {
+    // Degrau 1: mesma tarefa, outro caminho (Reserva de novo com outra IA; pode ser dividida se não for parte). Degrau 2: também
+    // refaz o teste (contrato). Nunca é a mesma tentativa repetida: a cada degrau o que bloqueava sai.
+    const tira = acao.rotulos.filter(x => [L.travado, L.rodando, L.semDivisao, 'reserva-tentou', 'cortex-contrato'].includes(x)
+      || /^(tentativa|sem-entrega|pista)-\d+$/.test(x) || (acao.passo >= 2 && DE_CONTRATO.includes(x)) || (acao.parte && x === L.semDivisao));
+    for (const l of tira) await delLabel(l).catch(() => null);
+    if (!acao.rotulos.includes(L.fila)) await addLabel(L.fila);
+    await addLabel(`destrava-${acao.passo}`);
+    await comentar(acao.passo === 1
+      ? 'Travada sem saída: o Cortex vai tentar de forma diferente (não igual à última vez). Voltou para a fila do zero: a Reserva tenta de novo com outra IA, e se o pedido for grande ele pode ser dividido. A conferência de entrega agora olha só os arquivos desta tarefa e aceita PR ainda aberto.'
+      : 'Segunda saída automática: além do passo anterior, o Cortex vai refazer o teste da tarefa (contrato) do começo, com as IAs que tiverem cota hoje.');
+  } else if (acao.tipo === 'pedir-humano') {
+    for (const l of acao.rotulos.filter(x => [L.rodando, L.fila].includes(x) || /^pista-\d+$/.test(x))) await delLabel(l).catch(() => null);
+    await addLabel('so-humano');
+    await comentar(`O Cortex já se destravou ${acao.passo - 1} vezes sozinho (outra IA, dividir, refazer o teste) e não deu. Agora é decisão do dono. Em /meu-cortex escolha UMA: (1) "Tentar de novo" se a cota das IAs voltou; (2) "Reescrever o pedido" menor, com uma linha "Teste:" e "Arquivos:"; (3) "Cancelar" se não vale mais. Se a tarefa já foi feita, comente "Feito no PR #número" e o Cortex fecha sozinho.`);
+    await avisarDono('travado', n, acao.titulo);
+  } else if (acao.tipo === 'reserva-volta' && acao.motivo === 'contrato') {
+    // #3419: travada vai direto para o executor de contrato (não repete os 7 agentes que já falharam).
+    const d = await gh(token, 'POST', '/actions/workflows/cortex-contrato.yml/dispatches', { ref: 'develop', inputs: { numero: String(n) } });
+    if (d.status !== 204) { console.log(`travada #${n}: não consegui disparar o contrato (${d.status}); tento no próximo ciclo`); return; }
+    for (const l of acao.rotulos.filter(x => [L.travado, L.rodando, L.fila, L.jules, 'jules-enviado'].includes(x) || /^(tentativa|sem-entrega|pista)-\d+$/.test(x))) await delLabel(l).catch(() => null);
+    await addLabel('cortex-contrato');
+    await comentar('Esta tarefa estava travada sem próxima ação. Mandei para o executor de contrato (escada de IAs grátis, PC 2 e Claude Pro, com espera de cota): ele escreve o teste, a IA implementa e o teste decide. Se não der para testar, ela volta marcada para uma pessoa olhar.');
   } else if (acao.tipo === 'reserva-volta') {
     // #803: novo dia, nova cota: volta para a fila do zero (tentativa-N, sem-entrega-N e travado saem).
     for (const l of acao.rotulos.filter(x => x === L.semCota || x === L.travado || x === L.rodando || /^(tentativa|sem-entrega|pista)-\d+$/.test(x) || (acao.motivo === 'cofre' && x === 'reserva-tentou'))) await delLabel(l).catch(() => null);
@@ -787,6 +948,71 @@ async function corrigirCiDosPrs(token, runs) {
   return null;
 }
 
+// Item 1 do dono (15/11/2026): PR do Cortex em conflito com a develop ficava parado para sempre (6 de 8 PRs
+// abertos em 14/11). Com conflito o CI nem roda e o merge automático só pula. Conflito de verdade não se resolve
+// pela API, então a fila fecha o PR, apaga o ramo velho e manda o Cortex refazer o MESMO pedido: o ramo tem o
+// mesmo nome (hash do pedido) e nasce da develop atual. No máximo MAX_REFAZER_CONFLITO vezes por ramo; depois
+// rotula "revisao-manual" e pede ajuda. Uma por ciclo, nunca com outra correção rodando. CORTEX_REFAZER_CONFLITO=0 desliga.
+const MAX_REFAZER_CONFLITO = 2;
+const MARCA_CONFLITO = '<!-- cortex-conflito -->';
+const MSG_CONFLITO = (n, max) => `${MARCA_CONFLITO}Este PR entrou em conflito com a develop (outra mudança mexeu nos mesmos arquivos). `
+  + `O Cortex vai refazer o mesmo pedido em cima da versão atual, num PR novo (tentativa ${n} de ${max}).`;
+
+/**
+ * @param pr       PR completo (GET /pulls/N: tem mergeable e mergeable_state)
+ * @param refeitos quantos PRs fechados SEM merge já houve com o mesmo ramo e a marca de conflito
+ * @returns {{ tipo: 'refazer', tentativa } | { tipo: 'ajuda' } | null}
+ */
+function decidirConflito({ pr, refeitos = 0, pedido = '' }) {
+  if (!pr || pr.state !== 'open' || !/^nexia\//.test((pr.head || {}).ref || '') || !pedido) return null;
+  if (pr.mergeable !== false || pr.mergeable_state !== 'dirty') return null;   // null = GitHub ainda calculando
+  if (nomes(pr).includes('revisao-manual')) return null;
+  if (refeitos >= MAX_REFAZER_CONFLITO) return { tipo: 'ajuda' };
+  return { tipo: 'refazer', tentativa: refeitos + 1 };
+}
+
+async function refazerConflitos(token, runs, ghFn = gh) {
+  if (process.env.CORTEX_REFAZER_CONFLITO === '0') return null;
+  const cc = require('../nexia-ai/orchestrator/correcao-ci');
+  if ((runs || []).some(r => /^Cortex #PR\d+/.test(r.name || '') && r.status !== 'completed')) return null;
+  let escrita = token;
+  try { escrita = (await tokenDaApp()) || token; } catch { /* sem app: usa a chave do workflow */ }
+  const dono = REPO.split('/')[0];
+  const abertos = ((await ghFn(token, 'GET', '/pulls?state=open&sort=created&direction=asc&per_page=50')).json || [])
+    .filter(pr => /^nexia\//.test((pr.head || {}).ref || '') && cc.pedidoDoPr(pr.body));
+  for (const resumo of abertos.slice(0, 30)) {
+    const pr = (await ghFn(token, 'GET', `/pulls/${resumo.number}`)).json;
+    const pedido = cc.pedidoDoPr((pr || {}).body);
+    if (!pr || pr.mergeable !== false) continue;
+    const ramo = pr.head.ref;
+    const fechados = (await ghFn(token, 'GET', `/pulls?state=closed&head=${encodeURIComponent(`${dono}:${ramo}`)}&per_page=30`)).json || [];
+    let refeitos = 0;
+    for (const f of fechados.filter(f => !f.merged_at)) {
+      const cs = (await ghFn(token, 'GET', `/issues/${f.number}/comments?per_page=50`)).json || [];
+      if (cs.some(c => String(c.body || '').includes(MARCA_CONFLITO))) refeitos++;
+    }
+    const d = decidirConflito({ pr, refeitos, pedido });
+    if (!d) continue;
+    if (d.tipo === 'ajuda') {
+      await ghFn(escrita, 'POST', `/issues/${pr.number}/labels`, { labels: ['revisao-manual'] });
+      await ghFn(escrita, 'POST', `/issues/${pr.number}/comments`, { body: `${MARCA_CONFLITO}Conflito com a develop de novo, depois de ${MAX_REFAZER_CONFLITO} refeitas. Precisa de olhar humano.` });
+      console.log(`conflito do PR #${pr.number}: pediu ajuda.`);
+      continue;
+    }
+    // Sem apagar o ramo velho o Cortex reaproveitaria a base antiga e o conflito voltaria: sem permissão, não mexe em nada.
+    const del = await ghFn(escrita, 'DELETE', `/git/refs/heads/${ramo.split('/').map(encodeURIComponent).join('/')}`);
+    if (del.status !== 204) { console.log(`conflito do PR #${pr.number}: não consegui apagar o ramo (${del.status}); fica para a próxima.`); return null; }
+    await ghFn(escrita, 'POST', `/issues/${pr.number}/comments`, { body: MSG_CONFLITO(d.tentativa, MAX_REFAZER_CONFLITO) });
+    await ghFn(escrita, 'PATCH', `/pulls/${pr.number}`, { state: 'closed' });
+    const r = await ghFn(token, 'POST', '/actions/workflows/smoke-logado.yml/dispatches', {
+      ref: 'develop', inputs: { url: BASE_URL, task: pedido, autonomia: '3', pista: '', modo: 'economico', tarefa_id: `PR${pr.number}` },
+    });
+    console.log(`conflito do PR #${pr.number}: fechado e refeito do zero (${d.tentativa}/${MAX_REFAZER_CONFLITO}, ${r.status}).`);
+    return pr.number;   // um por ciclo
+  }
+  return null;
+}
+
 // Dados extras que o planejador precisa, buscados só quando há partes com plano ou pedidos novos:
 // tamanho dos arquivos citados (pela listagem da pasta, sem baixar o arquivo), arquivos dos PRs nexia/* abertos
 // e partes enviadas ao Jules cujo PR já entrou na develop.
@@ -880,7 +1106,10 @@ async function main() {
   }
   acoes.push(...(extra.julesFeitos || []));
   try { acoes.push(...(await reservasQueVoltam(token, issues) || [])); } catch (e) { console.log(`reserva sem cota: ${e.message}`); }
-  try { acoes.push(...((await travadasPeloCofre(token, issues) || [])).filter(a => !acoes.some(x => x.numero === a.numero))); } catch (e) { console.log(`travadas pelo cofre: ${e.message}`); }
+  try {
+    const soTravadas = (await gh(token, 'GET', `/issues?state=open&labels=${L.travado}&per_page=100`)).json;
+    acoes.push(...((await travadasPeloCofre(token, juntarTravadas(issues, soTravadas)) || [])).filter(a => !acoes.some(x => x.numero === a.numero)));
+  } catch (e) { console.log(`travadas pelo cofre: ${e.message}`); }
   // Sem escrita disponível no banco, despachar só queima mais cota: segura as tarefas novas (o resto segue).
   if (acoes.some(a => a.tipo === 'despachar')) {
     const sonda = await sondarCota();
@@ -913,6 +1142,7 @@ async function main() {
   placar(issues, acoes);
   try { await fecharRascunhosParados(token); } catch (e) { console.log(`rascunhos parados: ${e.message}`); }
   try { await corrigirCiDosPrs(token, runs); } catch (e) { console.log(`correção de CI: ${e.message}`); }
+  try { await refazerConflitos(token, runs); } catch (e) { console.log(`conflito: ${e.message}`); }
   await resumoDiario(token, issues);
   const ignoradas = issues.filter(i => !i.pull_request && !confiavel(i));
   if (ignoradas.length) console.log(`ignoradas (autor sem acesso): ${ignoradas.map(i => `#${i.number}`).join(', ')}`);
@@ -926,5 +1156,5 @@ async function main() {
   }
 }
 
-module.exports = { ultimoRotuloEm, travadasPeloCofre, entregaComprovada, MAX_RECUPERAR_POR_CICLO, FORA_DA_RECUPERACAO, soPipelineModelo, assinaturaDoSmoke, errosDeAmbiente, mexeEmWorkflow, planejarComIA, revisarParte, dadosDoPlanejador, corrigirCiDosPrs, reservaVolta, reservasQueVoltam, travouAntesDoConserto, devePedirReserva, entregouAlgo, depoisSemEntrega, MAX_SEM_ENTREGA, rascunhosParados, candidatosRascunho, MSG_RASCUNHO_PARADO, tokenDaApp, TENTATIVAS_ATE_DIVIDIR, caminhosDoPedido, sondarCota, decidir, precisaTesteFinal, precisaDividir, paisConcluidos, dividirComIA, MAX_TENTATIVAS, validarCortexFeito, reabrirFeitosInvalidos };
+module.exports = { planoDeDestrava, feitoPorComentario, MAX_DESTRAVAS, caminhosDoPedido, decidirConflito, refazerConflitos, MAX_REFAZER_CONFLITO, MARCA_CONFLITO, caminhosRecusados, bibliotecaDoPedido, comFecha, juntarTravadas, tentaContrato, FORA_DO_CONTRATO, vaiParaContrato, ultimoRotuloEm, travadasPeloCofre, entregaComprovada, MAX_RECUPERAR_POR_CICLO, FORA_DA_RECUPERACAO, soPipelineModelo, assinaturaDoSmoke, errosDeAmbiente, mexeEmWorkflow, planejarComIA, revisarParte, dadosDoPlanejador, corrigirCiDosPrs, reservaVolta, reservasQueVoltam, travouAntesDoConserto, devePedirReserva, entregouAlgo, depoisSemEntrega, MAX_SEM_ENTREGA, rascunhosParados, candidatosRascunho, MSG_RASCUNHO_PARADO, tokenDaApp, TENTATIVAS_ATE_DIVIDIR, caminhosDoPedido, sondarCota, decidir, precisaTesteFinal, precisaDividir, paisConcluidos, dividirComIA, MAX_TENTATIVAS, validarCortexFeito, reabrirFeitosInvalidos };
 if (require.main === module) main().catch(e => { console.error(e.message); process.exit(1); });

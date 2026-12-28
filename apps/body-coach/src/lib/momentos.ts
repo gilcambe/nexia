@@ -24,6 +24,7 @@ async function comLoja<T>(modo: 'readonly' | 'readwrite', fazer: (s: IDBObjectSt
     const req = fazer(t.objectStore(LOJA));
     t.oncomplete = () => { db.close(); ok(req.result); };
     t.onerror = () => { db.close(); erro(t.error); };
+    t.onabort = () => { db.close(); erro(t.error); }; // sem espaço: o navegador aborta em vez de dar erro
   });
 }
 
@@ -46,8 +47,12 @@ export async function guardarMomento(arquivo: Blob): Promise<Momento | null> {
     const atuais = await listarMomentos();
     // Guarda só os últimos: tira o mais antigo quando passa do limite.
     for (const velho of atuais.slice(0, Math.max(0, atuais.length - MAX_MOMENTOS + 1))) await apagarMomento(velho.id);
-    await comLoja('readwrite', (s) => s.put(m));
-    return m;
+    // Celular sem espaço: a foto mais antiga do treino (que some em 2 dias) dá lugar à nova, uma por vez.
+    const antigas = await listarMomentos();
+    for (;;) {
+      try { await comLoja('readwrite', (s) => s.put(m)); return m; }
+      catch (e) { const velha = antigas.shift(); if (!velha) throw e; await apagarMomento(velha.id); }
+    }
   } catch { return null; }
 }
 

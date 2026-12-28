@@ -57,3 +57,66 @@ test('testador: só o admin vê a lista de testadores', async () => {
   assert.equal(out.testadores[0].email, 'bob@gmail.com');
   assert.equal(out.testadores[0].nome, 'Bob');
 });
+
+test('testador: dias abertos pelo app da Play contam 1x por dia e dão bônus com 10 dias (uma vez)', async () => {
+  const { diaTestador, DIAS_BONUS } = require('../../netlify/functions/body-coach/acesso.js');
+  const db = fakeDb();
+  const t0 = Date.UTC(2026, 11, 1, 15);
+  // abriu pelo app antes de pedir o prêmio: registro sem prêmio
+  let [, r] = await diaTestador(db, 'cai', { email: 'Cai@gmail.com' }, { nome: 'Cai' }, t0);
+  assert.equal(r.dias, 1);
+  assert.equal(db.dados['bc_testadores'].cai.semPremio, true);
+  [, r] = await diaTestador(db, 'cai', {}, null, t0 + 3600000); // mesmo dia
+  assert.equal(r.dias, 1);
+  // ainda pode pedir o prêmio de 30 dias e mantém os dias
+  const [, p] = await executar({ acao: 'acesso_testador' }, 'cai', db, { email: 'cai@gmail.com' });
+  assert.equal(p.jaGanhou, false);
+  assert.deepEqual(db.dados['bc_testadores'].cai.dias.length, 1);
+  const depoisPremio = db.dados['bc_acesso'].cai.pagoAte;
+  for (let i = 1; i < DIAS_BONUS; i++) [, r] = await diaTestador(db, 'cai', {}, null, t0 + i * DIA);
+  assert.equal(r.dias, DIAS_BONUS);
+  assert.equal(r.bonus, true);
+  assert.ok(db.dados['bc_acesso'].cai.pagoAte >= depoisPremio + 29 * DIA);
+  const comBonus = db.dados['bc_acesso'].cai.pagoAte;
+  [, r] = await diaTestador(db, 'cai', {}, null, t0 + 11 * DIA);
+  assert.equal(r.bonus, false);
+  assert.equal(r.jaTemBonus, true);
+  assert.equal(db.dados['bc_acesso'].cai.pagoAte, comBonus);
+  const [, lista] = await acoesAcesso({ acao: 'acesso_testadores' }, 'adm', db, { master: true });
+  assert.equal(lista.testadores[0].dias, 11);
+});
+
+test('#4649: tocar em "Entrar no grupo"/"Aceitar o teste" guarda o e-mail e o passo, sem dar Premium', async () => {
+  const db = fakeDb();
+  db.dados['bc_acesso'] = { cal: { inicio: 0, gratisAte: 1, pagoAte: 0, email: 'cal@gmail.com' } };
+  const [st, out] = await executar({ acao: 'acesso_testador_passo', passo: 'grupo' }, 'cal', db, { email: 'Cal@Gmail.com' });
+  assert.equal(st, 200); assert.equal(out.ja, false);
+  await executar({ acao: 'acesso_testador_passo', passo: 'teste' }, 'cal', db, { email: 'cal@gmail.com' });
+  const [, de_novo] = await executar({ acao: 'acesso_testador_passo', passo: 'teste' }, 'cal', db, { email: 'cal@gmail.com' });
+  assert.equal(de_novo.ja, true);
+  const reg = db.dados['bc_testadores'].cal;
+  assert.equal(reg.email, 'cal@gmail.com');
+  assert.equal(reg.semPremio, true);
+  assert.ok(reg.passos.grupo && reg.passos.teste);
+  assert.equal(db.dados['bc_acesso'].cal.pagoAte, 0, 'só o passo final dá Premium');
+  const [bad] = await executar({ acao: 'acesso_testador_passo', passo: 'xx' }, 'cal', db, { email: 'cal@gmail.com' });
+  assert.equal(bad, 400);
+  // depois de terminar os 3 passos, ainda ganha o Premium normalmente
+  const [, fim] = await executar({ acao: 'acesso_testador' }, 'cal', db, { email: 'cal@gmail.com' });
+  assert.equal(fim.jaGanhou, false);
+  const [, lista] = await acoesAcesso({ acao: 'acesso_testadores' }, 'adm', db, { master: true });
+  assert.ok(lista.testadores[0].passos.grupo);
+  assert.equal(lista.testadores[0].premio, true);
+});
+
+test('conta nova do Android entra na lista de e-mails com o aceite nos termos, sem dar Premium', async () => {
+  const db = fakeDb();
+  db.dados['bc_acesso'] = { nova: { inicio: 0, gratisAte: 1, pagoAte: 0, email: 'nova@example.com' } };
+  const [st] = await executar({ acao: 'acesso_testador_passo', passo: 'cadastro' }, 'nova', db, { email: 'nova@example.com' });
+  assert.equal(st, 200);
+  assert.equal(db.dados['bc_testadores'].nova.semPremio, true);
+  assert.ok(db.dados['bc_testadores'].nova.passos.cadastro);
+  const ler = (p) => require('node:fs').readFileSync(require('node:path').join(__dirname, '../../apps/body-coach/src', p), 'utf8');
+  assert.match(ler('pages/privacy/Termos.tsx'), /lista de testadores do app na Google Play/);
+  assert.match(ler('pages/auth/page.tsx'), /participar do teste do app na Google Play/);
+});

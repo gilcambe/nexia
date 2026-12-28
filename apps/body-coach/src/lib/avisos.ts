@@ -6,10 +6,12 @@ import { aplicarAprendido, aprenderHorarios, type Aprendido } from './horariosAp
 
 export interface PrefsAvisos {
   mensagens: boolean;
-  treino: { ativo: boolean; hora: string };
+  treino: { ativo: boolean; hora: string; dias?: number[]; antes?: number; remarcar?: boolean };
   agua: { ativo: boolean; de: string; ate: string; cada: number };
   mensalidade: boolean;
-  refeicao?: { ativo: boolean; horas: string[] };
+  refeicao?: { ativo: boolean; horas: string[]; nomes?: Record<string, string>; antes?: number };
+  aulas?: boolean; // aula marcada: 1 hora antes
+  visita?: boolean; // lembrar de abrir o app no dia em que ainda não abriu
   auto?: boolean; // ajustar os horários sozinho pelo uso
 }
 

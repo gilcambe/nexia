@@ -91,7 +91,12 @@ export default function AbaAvaliacoes({
             <AvaliacaoForm inicial={novaBase} titulo="Avaliação manual" salvando={salvando} onCancelar={() => setNova(false)} onSalvar={(av) => void salvar(av)} />
           </div>
         )}
-        {msg && <p className="mt-3 rounded-lg bg-primary-100 px-3 py-2 text-sm text-primary-700">{msg}</p>}
+        {msg && (
+          <div className="mt-3 rounded-lg bg-primary-100 px-3 py-2 text-sm text-primary-700" role="status">
+            {msg}
+            {!msg.includes('apagada') && <button type="button" data-testid="ver-graficos" onClick={() => navigate('/evolution?aba=graficos')} className="mt-2 block w-full rounded-lg bg-primary-500 py-2.5 font-semibold text-white">Ver meus gráficos</button>}
+          </div>
+        )}
         {erro && <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{erro}</p>}
       </Card>
 

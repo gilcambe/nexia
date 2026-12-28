@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { prescricaoDo, salvarDieta, salvarFicha, type Prescricao } from '@/lib/coach/alunos';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { prescricaoDo, salvarDieta, salvarFicha, tirarAluno, type Prescricao } from '@/lib/coach/alunos';
 import FichaEditor from './components/FichaEditor';
 import DietaEditor, { type Plano } from './components/DietaEditor';
-import { SalvarComoModelo, UsarModelo } from './components/ModeloUtil';
+import { CopiarParaAluno, SalvarComoModelo, UsarModelo } from './components/ModeloUtil';
 import ExportarPlano from '@/components/feature/ExportarPlano';
+import ImportarFicha from '@/components/feature/ImportarFicha';
+import HabitosAluno from './components/HabitosAluno';
+import AjusteIA from './components/AjusteIA';
 import type { FichaCoach } from '@/lib/coach/fichaCoach';
 import type { AnamneseDoAluno } from '@/lib/coach/equipe';
 
@@ -24,6 +27,17 @@ export default function AlunoPlano() {
   const usarModelo = (tipo: 'ficha' | 'dieta', dados: FichaCoach | Plano) => { setDoModelo(tipo === 'ficha' ? { ficha: dados as FichaCoach } : { dieta: dados as Plano }); setVersao((v) => v + 1); setOk(''); };
 
   useEffect(() => { prescricaoDo(uid).then(setP).catch((e: Error) => setErro(e.message)); }, [uid]);
+
+  // Veio de "Copiar para outro aluno": abre o editor com a cópia (ainda não enviada) e limpa o aviso da navegação.
+  const local = useLocation();
+  const navegar = useNavigate();
+  useEffect(() => {
+    const copia = (local.state as { copia?: { tipo: 'ficha' | 'dieta'; dados: FichaCoach | Plano } } | null)?.copia;
+    if (!copia) return;
+    usarModelo(copia.tipo, copia.dados);
+    setOk('Cópia aberta. Adapte para este aluno e toque em enviar. O plano do outro aluno não muda.');
+    navegar(`${local.pathname}${local.search}`, { replace: true, state: null });
+  }, [local.key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const enviar = async (fazer: () => Promise<unknown>, msg: string, depois: (x: Prescricao) => Prescricao) => {
     setSalvando(true); setErro(''); setOk('');
@@ -54,6 +68,7 @@ export default function AlunoPlano() {
         </div>
         {/* Atalhos do aluno num toque, sem ocupar uma linha inteira. */}
         <Link to={`/chat?com=${uid}`} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-background-200 text-foreground-700" aria-label={`Conversar com ${nome}`}><i className="ri-chat-3-line"></i></Link>
+        <Link to={`/coach/acompanha/${uid}?nome=${encodeURIComponent(nome)}`} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-background-200 text-foreground-700" aria-label={`Acompanhamento de ${nome}: notas, trocas, metas e versões`} data-testid="abrir-acompanha"><i className="ri-sticky-note-line"></i></Link>
         <Link to={`/coach/evolucao/${uid}`} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-background-200 text-foreground-700" aria-label={`Evolução de ${nome}`}><i className="ri-line-chart-line"></i></Link>
         <Link to={`/coach/presenca/${uid}`} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-background-200 text-foreground-700" aria-label={`Presença de ${nome}`}><i className="ri-calendar-check-line"></i></Link>
       </header>
@@ -70,6 +85,7 @@ export default function AlunoPlano() {
         </p>
       )}
       {p?.anamnese && <RespostasAnamnese a={p.anamnese} nome={nome} />}
+      {p && uid && !p.equipe && <HabitosAluno uid={uid} nome={nome} />}
 
       <div className="grid grid-cols-2 gap-1 rounded-xl bg-background-100 p-1" role="tablist">
         {([['treino', 'Ficha de treino'], ['dieta', 'Dieta']] as const).map(([id, l]) => (
@@ -83,6 +99,9 @@ export default function AlunoPlano() {
 
       {p && aba === 'treino' && !pode.ficha && <FichaLeitura ficha={p.ficha} quem={p.equipe?.nome ?? 'o outro profissional'} />}
       {p && aba === 'dieta' && !pode.dieta && <DietaLeitura plano={p.plano} quem={p.equipe?.nome ?? 'o outro profissional'} />}
+      {/* Sem ficha ainda: primeiro montar (modelos abaixo); o ajuste da IA só faz sentido com ficha (22/12/2026). */}
+      {p && p.ficha && aba === 'treino' && pode.ficha && uid && <AjusteIA uid={uid} nome={nome} ficha={p.ficha} onAprovar={(f) => salvarFicha(uid, f).then(() => { setP((x) => (x ? { ...x, ficha: f } : x)); setVersao((v) => v + 1); })} />}
+      {p && aba === 'treino' && pode.ficha && <ImportarFicha onFicha={(f) => { usarModelo('ficha', f); setOk('Ficha lida do arquivo. Confira e toque em enviar.'); }} />}
       {p && aba === 'treino' && pode.ficha && (
         <FichaEditor
           key={`f${versao}`}
@@ -91,7 +110,7 @@ export default function AlunoPlano() {
           inicial={doModelo?.ficha ?? p.ficha}
           podeRemover={!!p.ficha}
           extraVazio={<UsarModelo tipo="ficha" onUsar={(d) => usarModelo('ficha', d)} />}
-          extraRodape={(f) => <div className="space-y-2 border-t border-background-200 pt-3"><ExportarPlano ficha={f} aluno={nome} /><SalvarComoModelo tipo="ficha" dados={f} nomePadrao={f.nome} /></div>}
+          extraRodape={(f) => <div className="space-y-2 border-t border-background-200 pt-3"><ExportarPlano ficha={f} aluno={nome} /><SalvarComoModelo tipo="ficha" dados={f} nomePadrao={f.nome} /><CopiarParaAluno tipo="ficha" dados={f} uidAtual={uid} /></div>}
           salvando={salvando}
           onSalvar={(f) => void enviar(() => salvarFicha(uid, f), `Ficha enviada! ${nome} já vê no app e recebeu um aviso na conversa.`, (x) => ({ ...x, ficha: f, fichaDia: 0 }))}
           onRemover={() => void enviar(() => salvarFicha(uid, null), 'Ficha tirada. O app volta a montar o treino sozinho.', (x) => ({ ...x, ficha: null }))}
@@ -104,12 +123,36 @@ export default function AlunoPlano() {
           inicial={doModelo?.dieta ?? p.plano}
           podeRemover={!!p.plano}
           extraVazio={<UsarModelo tipo="dieta" onUsar={(d) => usarModelo('dieta', d)} />}
-          extraRodape={(d) => <div className="space-y-2 border-t border-background-200 pt-3"><ExportarPlano plano={d} aluno={nome} /><SalvarComoModelo tipo="dieta" dados={d} nomePadrao={`Dieta ${d.totais?.kcal ? `${Math.round(d.totais.kcal)} kcal` : nome}`} /></div>}
+          extraRodape={(d) => <div className="space-y-2 border-t border-background-200 pt-3"><ExportarPlano plano={d} aluno={nome} /><SalvarComoModelo tipo="dieta" dados={d} nomePadrao={`Dieta ${d.totais?.kcal ? `${Math.round(d.totais.kcal)} kcal` : nome}`} /><CopiarParaAluno tipo="dieta" dados={d} uidAtual={uid} /></div>}
           salvando={salvando}
           onSalvar={(d) => void enviar(() => salvarDieta(uid, d), `Dieta enviada! ${nome} já vê na aba Nutrição.`, (x) => ({ ...x, plano: { arquivo: 'Plano do coach', importado_em: new Date().toISOString(), do_coach: true, ...d } }))}
           onRemover={() => void enviar(() => salvarDieta(uid, null), 'Dieta tirada do aluno.', (x) => ({ ...x, plano: null }))}
         />
       )}
+      {p && !(p.equipe && p.equipe.principal) && <TirarAluno uid={uid} nome={nome} />}
+    </div>
+  );
+}
+
+// Tirar da equipe, com confirmação na própria tela.
+function TirarAluno({ uid, nome }: { uid: string; nome: string }) {
+  const navegar = useNavigate();
+  const [certeza, setCerteza] = useState(false);
+  const [tirando, setTirando] = useState(false);
+  const [erro, setErro] = useState('');
+  const tirar = async () => {
+    setTirando(true); setErro('');
+    try { await tirarAluno(uid); navegar('/coach/alunos', { replace: true }); } catch (e) { setErro((e as Error).message); setTirando(false); }
+  };
+  if (!certeza) return <button type="button" onClick={() => setCerteza(true)} className="w-full py-2 text-center text-xs font-medium text-foreground-500 underline">Tirar {nome} da minha equipe</button>;
+  return (
+    <div className="space-y-2 rounded-xl border border-red-300 p-3" data-testid="tirar-aluno">
+      <p className="text-sm text-foreground-900">Tirar {nome} da sua equipe? A conta e os treinos continuam, mas o Premium que o seu plano cobria acaba em até 3 dias. Para voltar, basta usar o seu código de novo.</p>
+      {erro && <p role="alert" className="text-sm text-red-600">{erro}</p>}
+      <div className="grid grid-cols-2 gap-2">
+        <button type="button" onClick={() => setCerteza(false)} disabled={tirando} className="rounded-lg border border-background-200 py-2 text-sm font-semibold text-foreground-900">Não</button>
+        <button type="button" onClick={() => void tirar()} disabled={tirando} className="rounded-lg bg-red-600 py-2 text-sm font-semibold text-white">{tirando ? 'Tirando...' : 'Sim, tirar'}</button>
+      </div>
     </div>
   );
 }

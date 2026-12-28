@@ -2,6 +2,7 @@
 // Livro de lições do Cortex (melhoria 7 da análise de 2026-10-07): erros reais que as tarefas já cometeram e
 // foram corrigidos pela Claude. Todo agente que escreve código lê isto no começo de cada tarefa.
 // Para acrescentar uma lição: uma linha curta no fim da lista, dizendo o erro e o jeito certo.
+// A última linha da lista é conferida por tests/unit/cortex-licoes.test.js (CL3: a lição do #3567 fica no fim, uma vez só).
 // (Arquivo JS e não .md porque o Worker não lê arquivos em tempo de execução.)
 const LICOES = Object.freeze([
   'Não invente funções nem importações: antes de usar um módulo ou função, abra o arquivo que a define (github.get_file) e confira o nome e os parâmetros. Exemplo real: "router.complete" não existe; o roteador de modelos usa router.chat e listFor.',
@@ -20,8 +21,24 @@ const LICOES = Object.freeze([
   'Se a mesma parte falhou 3 vezes, não tente a 4ª igual: divida em pedaços menores, copie uma página parecida que já funciona (ex.: vp-cotacoes.html para páginas de painel do Viajante Pro) ou peça ajuda. Exemplo real: #2623 ficou 11 tentativas presa.',
   'Mensagens de chat precisam de ordem estável: grave um número crescente (ordem) além da data, porque duas mensagens podem ter o mesmo milissegundo; e para "só as novas" filtre pelo id da última, não use startAfter com id em orderBy de data.',
   'Entregue só o que a tarefa pede, nos arquivos que ela cita. Exemplo real: para #2717 (motivos da fila na Central) o PR #2835 criou um workflow nexia-pipeline.yml que ninguém pediu; isso conta como falha.',
+  'Homologação (#3264): nenhuma versão é publicada sem o check "Homologação" verde; todo bug do dono vira caso em homologacao/catalogo com teste que falha no código antigo e passa no novo, no mesmo PR (ex.: #3267 ativos duplicados, tests/unit/prumo-homologacao.test.js).',
+  'Tarefa que pode rodar de novo (fila, robô, cron) é idempotente: antes de refazer, e também ao retomar tarefa antiga, confira se já há PR JUNTADO da mesma branch, não só aberto. Exemplo real: atualizaEstado.js virou 10 PRs (#4116–#4141); corrigido no #4137/#4142.',
+  'Laço que processa uma lista dentro de um job com limite de tempo (GitHub Actions 30 min, Worker, cron) precisa de prazo: pare de pegar item novo antes do limite, deixe o resto para a próxima rodada e escreva no log cada item feito. Exemplo real: a varredura do NEXIA Jobs retomava até 20 execuções sem prazo e 38 de 40 rodadas morreram canceladas, sem log (corrigido no #4138).',
+  'Nunca planejar arquivo em pasta que o produto não usa; ler a árvore antes (ex.: workers/healthCheck.js do #3584, pasta que não existe no projeto).'
 ]);
 
 const TEXTO = `LIÇÕES APRENDIDAS (erros reais de tarefas anteriores; não repita):\n${LICOES.map(l => `- ${l}`).join('\n')}`;
 
-module.exports = { LICOES, TEXTO };
+const REGISTRO_PASSAGENS = [];
+
+function registrarPassagem({ data, quem, motivo, para }) {
+  const linha = `${data || new Date().toISOString()}: ${quem || 'IA'} parou (${motivo || 'sem sinal'}); passado para ${para || 'Cortex'}.`;
+  REGISTRO_PASSAGENS.push(linha);
+  return linha;
+}
+
+function listarPassagens() {
+  return [...REGISTRO_PASSAGENS];
+}
+
+module.exports = { LICOES, TEXTO, registrarPassagem, listarPassagens };

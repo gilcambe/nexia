@@ -138,7 +138,20 @@ function soCriaArquivos(message) {
 }
 
 // ── Planos por intenção ──────────────────────────────────────────────────────
-function planFor(intent, message) {
+// Plano gravado (pelo Worker) e plano do executor podem ser de VERSÕES diferentes (11/11/2026: o executor direto
+// mudou o nº de etapas e o Worker antigo seguia gravando 7 -> ORCHESTRATOR_ERROR 'action' de undefined).
+// Regra: se nada começou ainda, vale o plano novo inteiro; se já começou, vale o plano gravado (não muda no meio).
+function alinharPlano(exe, plan, steps, planoComArchitect) {
+  const semAcao = p => ({ agent: p.agent, goal: p.goal });
+  if (exe.status === 'planned') {
+    if (steps.length === plan.length) return { plan, steps: steps.map((s, k) => ({ ...s, ...semAcao(plan[k]) })) };
+    return { plan, steps: plan.map((p, k) => ({ step: k + 1, ...semAcao(p), status: 'pending' })) }; // 'step' é obrigatório no cofre
+  }
+  if (steps.length !== plan.length && planoComArchitect && planoComArchitect.length === steps.length) return { plan: planoComArchitect, steps };
+  return { plan, steps };
+}
+
+function planFor(intent, message, opcoes = {}) {
   const sp = specialistFor(message);
   const P = (agent, goal, action) => ({ agent, goal, action });
   switch (intent) {
@@ -148,9 +161,15 @@ function planFor(intent, message) {
         ? [P('coder', 'Criar a branch de trabalho "nexia/..."', 'create_branch'),
           P('designer', 'Escrever textos, fontes, cores e seções e buscar fotos reais (spec do Site Kit)', 'design_spec'),
           P(sp, 'Gerar o código com o NEXIA Site Kit e salvar na branch', 'agent:implement')]
-        : [P('architect', 'Analisar o pedido, localizar arquivos e propor a mudança mínima', 'agent:analyze'),
-          P('coder', 'Criar a branch de trabalho "nexia/..."', 'create_branch'),
-          P(sp, 'Implementar a mudança na branch de trabalho', 'agent:implement')]),
+        : pedeArquivoConcreto(message) && !opcoes.comArchitect
+          // EXECUTOR DIRETO (11/11/2026, Cortex v2): o pedido já diz QUAIS arquivos mudar (a fila divide e nomeia
+          // até 4 arquivos). Sem Architect, que estourava MAX_STEPS procurando arquivos. Revisão e segurança continuam
+          // (qualidade: o ciclo revisor -> correção segue valendo).
+          ? [P('coder', 'Criar a branch de trabalho "nexia/..."', 'create_branch'),
+            P(sp, 'Implementar a mudança nos arquivos citados no pedido', 'agent:implement')]
+          : [P('architect', 'Analisar o pedido, localizar arquivos e propor a mudança mínima', 'agent:analyze'),
+            P('coder', 'Criar a branch de trabalho "nexia/..."', 'create_branch'),
+            P(sp, 'Implementar a mudança na branch de trabalho', 'agent:implement')]),
       P('reviewer', 'Revisar o diff contra o pedido', 'agent:review'),
       P('security', 'Revisar o diff quanto a segurança', 'agent:security'),
       P('devops', 'Abrir o PR (rascunho) para a branch padrão', 'create_pr'),
@@ -223,10 +242,10 @@ function createOrchestrator(deps) {
   };
 
   /** Executa os passos a partir do primeiro não concluído. */
-  async function advance(ctx, exe, req) {
+  async function advance(ctx, exe, req, { deadline = null } = {}) {
     const message = exe.request_text || exe.request_summary;
-    const plan = planFor(exe.intent, message);
-    const meter = createMeter({ ...DEFAULT_BUDGET, ...(exe.budget || {}) });
+    let plan = planFor(exe.intent, message);
+    const meter = createMeter({ ...DEFAULT_BUDGET, ...(exe.budget || {}) }, undefined, { deadline });
     const project = await vault.Project.get(ctx, exe.project_id);
     const repo = project.primary_repository_id ? await vault.Repository.get(ctx, project.primary_repository_id)
       : (await vault.Repository.list(ctx, { where: { project_id: project.id }, limit: 1 }))[0];
@@ -244,7 +263,7 @@ function createOrchestrator(deps) {
     let steps = exe.plan.map(s => ({ ...s }));
     // O plano gravado pelo site (Worker) pode ser de uma versão anterior à do executor: antes do primeiro
     // passo, os nomes de agente e objetivo seguem o plano que vai rodar de fato.
-    if (exe.status === 'planned' && steps.length === plan.length) steps = steps.map((s, k) => ({ ...s, agent: plan[k].agent, goal: plan[k].goal }));
+    ({ plan, steps } = alinharPlano(exe, plan, steps, planFor(exe.intent, message, { comArchitect: true })));
     let stop = null;          // { status, error_code?, result_summary?, question? }
     let checks = null;
 
@@ -515,13 +534,32 @@ function createOrchestrator(deps) {
     };
 
     try {
+      let juntadoVisto;   // undefined = ainda não conferido nesta rodada
+      const jaJuntado = async (i) => {
+        if (juntadoVisto !== undefined) return juntadoVisto;
+        const branch = state.work_branch || workBranchFor(message);
+        const lp = await tool(ctx, state, plan[i].agent, 'github.list_pulls', { state: 'closed', limit: 100 });
+        const pr = lp.status === 'succeeded' && (lp.result.pulls || []).find(p => p.head === branch && p.merged_at);
+        juntadoVisto = pr ? { pr, ids: ids(lp) } : null;
+        return juntadoVisto;
+      };
       for (let i = 0; i < plan.length && !stop; i++) {
         if (steps[i].status === 'done' || steps[i].status === 'skipped') continue;
+        if (deadline && now().getTime() >= deadline) { const e = new Error('prazo'); e.code = 'PAUSED_DEADLINE'; throw e; }
         const { action } = plan[i];
         const analysis = (steps.find((s, k) => ['agent:analyze', 'design_spec'].includes(plan[k].action)) || {}).summary || '';
         const diffRef = `${repo ? repo.default_branch : 'main'}...${state.work_branch}`;
 
-        if (action === 'agent:analyze' || action === 'agent:answer') {
+        // 22/11: a mesma tarefa voltava depois do merge (o squash apaga a branch) e virava PR de novo — atualizaEstado
+        // juntado 9x, e de novo no #4141 por uma execução ANTIGA retomada pela varredura. Uma vez por rodada, antes de
+        // criar branch, codar ou abrir PR: se a branch desta tarefa já tem PR JUNTADO, a execução termina "Já entregue".
+        const juntado = ['create_branch', 'agent:implement', 'create_pr'].includes(action) ? await jaJuntado(i) : null;
+        if (juntado) {
+          const msg = `Já entregue: o PR #${juntado.pr.number} desta mesma tarefa já foi juntado (${juntado.pr.html_url}); nada a refazer.`;
+          stepDone(i, { tool_call_ids: addIds(i, juntado.ids), summary: msg });
+          await commit({ work_branch: juntado.pr.head, pull_request: juntado.pr.number });
+          stop = { status: 'succeeded', result_summary: msg };
+        } else if (action === 'agent:analyze' || action === 'agent:answer') {
           await runA(i, plan[i].agent, action === 'agent:answer'
             ? `Pedido do usuário: "${message}"\nResponda com base nas ferramentas de leitura. Cite as evidências (ids, arquivos, SHAs).`
             : plan[i].agent === 'designer'
@@ -715,6 +753,13 @@ function createOrchestrator(deps) {
         await commit({ status: stop && !FINAL.includes(stop.status) ? stop.status : 'running', ...(stop && stop.question ? { question: stop.question } : {}) });
       }
     } catch (e) {
+      if (e && e.code === 'PAUSED_DEADLINE') {
+        // Passo interrompido volta a "pending": a próxima rodada continua dele (commits já feitos ficam na branch).
+        const at = steps.findIndex(s => s.status === 'running');
+        if (at >= 0) steps[at] = { ...steps[at], status: 'pending' };
+        console.log(`[orchestrator] ${state.id} pausada no prazo da rodada (passo ${at >= 0 ? at + 1 : '-'}); continua na próxima`);
+        return finish(ctx, state, steps, meter, { status: 'planned', error_code: 'PAUSED_DEADLINE', result_summary: 'Pausada no prazo da rodada (limite de tempo do job); continua sozinha do mesmo passo na próxima rodada.' }, checks, baseUsage);
+      }
       const code = e && e.code === 'BUDGET_EXCEEDED' ? 'BUDGET_EXCEEDED' : (e && /^[A-Z_]+$/.test(e.code || '') ? e.code : 'ORCHESTRATOR_ERROR');
       // Issue #234: a causa (mensagem e onde) fica gravada na execução para diagnóstico.
       const cause = `${(e && e.message) || String(e)}${e && e.stack ? ` @ ${String(e.stack).split('\n').slice(1, 2).join('').trim()}` : ''}`.slice(0, 600);
@@ -839,10 +884,10 @@ function createOrchestrator(deps) {
   }
 
   /** Executa (ou continua) uma execução até concluir, esperar aprovação/CI ou falhar. */
-  async function run(ctx, executionId) {
+  async function run(ctx, executionId, opcoes = {}) {
     const exe = await vault.Execution.get(ctx, executionId);
     if (FINAL.includes(exe.status) || exe.status === 'needs_input') return exe;
-    return advance(ctx, exe);
+    return advance(ctx, exe, undefined, opcoes);
   }
 
   /**
@@ -888,16 +933,21 @@ function createOrchestrator(deps) {
    */
   // ADR-F12-03: `statuses` e `ctxFor` permitem a retomada agendada (sem pessoa) continuar só
   // execuções em andamento, cada uma em nome de quem pediu.
-  async function sweep(ctx, { staleMs = 10 * 60 * 1000, max = 20, statuses = ['planned', 'running', 'waiting_approval'], ctxFor = () => ctx } = {}) {
+  // 22/11: 38 de 40 rodadas do NEXIA Jobs morriam no limite de 30 min do Actions (20 execuções em fila, sem prazo).
+  // `deadline` (ms): depois dele nenhuma execução nova começa; a que está rodando termina e o resto fica para a próxima hora.
+  async function sweep(ctx, { staleMs = 10 * 60 * 1000, max = 20, statuses = ['planned', 'running', 'waiting_approval'], ctxFor = () => ctx, deadline = null, log = () => {} } = {}) {
     const cutoff = new Date(now().getTime() - staleMs).toISOString();
     const out = [];
     for (const status of statuses) {
       const list = (await vault.Execution.list(ctx, { where: { status }, limit: 200 })).filter(x => (x.updated_at || x.started_at) <= cutoff);
       for (const x of list) {
         if (out.length >= max) return out;
+        if (deadline && now().getTime() >= deadline) return out;
         const action = status === 'waiting_approval' ? 'resume' : x.plan.every(s => s.status === 'done' || s.status === 'skipped') ? 'refresh' : 'run';
         try {
-          const r = await { resume, refresh, run }[action](ctxFor(x), x.id);
+          log(`[sweep] começa ${x.id} (${action}, ${status})`);
+          // Prazo duro: 10 min depois do prazo de começar, a execução pausa entre passos/chamadas (o job morre em 30).
+          const r = action === 'run' ? await run(ctxFor(x), x.id, { deadline: deadline ? deadline + 10 * 60 * 1000 : null }) : await { resume, refresh }[action](ctxFor(x), x.id);
           out.push({ id: x.id, action, from: status, to: r.status });
         } catch (e) {
           out.push({ id: x.id, action, from: status, error: e && /^[A-Z_]+$/.test(e.code || '') ? e.code : 'ERROR' });
@@ -924,4 +974,4 @@ function usageOf(meter, prev = {}) {
 function clip(t, n) { const s = String(t); return s.length <= n ? s : `${s.slice(0, n - 1)}…`; }
 function clean(o) { return Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== null && v !== '')); }
 
-module.exports = { buildKind, createOrchestrator, classifyIntent, filesIn, noCommitNudge, soCriaArquivos, planFor, specialistFor, workBranchFor, DEFAULT_BUDGET };
+module.exports = { alinharPlano, buildKind, createOrchestrator, classifyIntent, filesIn, noCommitNudge, soCriaArquivos, planFor, specialistFor, workBranchFor, DEFAULT_BUDGET };

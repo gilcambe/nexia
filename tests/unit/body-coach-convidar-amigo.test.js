@@ -6,15 +6,17 @@ const path = require('path');
 const SRC = path.join(__dirname, '..', '..', 'apps', 'body-coach', 'src');
 const ler = p => fs.readFileSync(path.join(SRC, p), 'utf8');
 
-test('convite com desconto: botão Convidar na Home, link curto com cupom e recado do WhatsApp', () => {
-  const home = ler('pages/home/page.tsx');
-  assert.match(home, /Convidar\s*<\/button>/);
-  assert.match(home, /<ConvidarAmigo/);
+test('convite com desconto: botão Convidar (em Ferramentas desde o redesign), link curto com cupom e recado do WhatsApp', () => {
+  // 25/12/2026: o botão solto (virava um oval gigante) saiu; "Convidar pessoas" é o 1º item de Redes sociais e abre a tela do convite.
+  const home = ler('pages/ferramentas/page.tsx');
+  assert.match(home, /id: 'convidar'[^\n]*el: Convidar /);
+  assert.match(ler('pages/ferramentas/Convidar.tsx'), /<ConvidarAmigo/);
   const c = ler('pages/home/components/ConvidarAmigo.tsx');
   assert.match(c, /c\/\$\{codigoCoach\}/);
   assert.match(c, /ref=\$\{indicacao\}/);
   assert.match(ler('lib/ferramentas/cartao.ts'), /bc_cupom/);
-  assert.match(c, /wa\.me\/\?text=/);
+  assert.match(c, /wa\.me\/\$\{telefone\}\?text=/);
+  assert.match(ler('pages/home/components/Explorar.tsx'), /to: '\/ferramentas\/convidar'/); // cai direto no convite, não na lista de ferramentas
   assert.match(c, /verCupom/);
   const conv = ler('pages/chat/Convite.tsx');
   assert.match(conv, /bc_cupom/);
@@ -22,9 +24,9 @@ test('convite com desconto: botão Convidar na Home, link curto com cupom e reca
   assert.match(ler('components/feature/PagarPix.tsx'), /localStorage\.getItem\('bc_cupom'\)/);
 });
 
-test('Home mais limpa: itens secundários ficam em "Mais" e nenhum foi removido', () => {
+test('Home mais limpa: itens secundários mudaram para Ferramentas e nenhum foi removido', () => {
   const home = ler('pages/home/page.tsx');
-  const mais = home.slice(home.indexOf('<details'));
-  for (const n of ['PedirAvaliacao', 'LigarAvisos', 'ConviteTestador']) assert.ok(mais.includes(`<${n} />`), n);
-  for (const n of ['AvisoAnamnese', 'AvisoFotos', 'NuncaFalhe', 'TodayCard', 'NutritionCard', 'DailyCheckIn']) assert.ok(home.includes(`<${n} />`), n);
+  const ferr = ler('pages/ferramentas/page.tsx');
+  for (const n of ['PedirAvaliacao', 'LigarAvisos', 'ConviteTestador', 'NuncaFalhe', 'RecuperacaoCard']) assert.ok(ferr.includes(`<${n} />`), n);
+  for (const n of ['AvisoAnamnese', 'AvisoFotos', 'ProximoPasso', 'DailyCheckIn']) assert.ok(new RegExp(`<${n}[ /]`).test(home), n);
 });

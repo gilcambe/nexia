@@ -1,4 +1,6 @@
 'use strict';
+// G2: o e-mail do dono vem do segredo MASTER_EMAIL (aqui um falso).
+process.env.MASTER_EMAIL = 'dono@exemplo.com';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { acessoDe, liberarAcesso, registrarAparelho, acoesAcesso } = require('../../netlify/functions/body-coach/acesso.js');
@@ -35,7 +37,7 @@ test('acesso: grátis, aviso nos últimos 5 dias e bloqueio quando acaba', async
 test('acesso: admin e e-mails isentos nunca bloqueiam; aluno de coach pago fica liberado', async () => {
   const db = fakeDb();
   const longe = Date.now() + 400 * DIA;
-  assert.equal((await acessoDe(db, 'adm', { email: 'gcbezerra@gmail.com' }, longe)).situacao, 'isento');
+  assert.equal((await acessoDe(db, 'adm', { email: 'dono@exemplo.com' }, longe)).situacao, 'isento');
   assert.equal((await acessoDe(db, 'm', { master: true }, longe)).situacao, 'isento');
   await acoesAcesso({ acao: 'acesso_config', isentos: ['teste@x.com'], diasGratis: 10 }, 'adm', db, { master: true });
   assert.equal((await acessoDe(db, 't', { email: 'teste@x.com' }, longe)).situacao, 'isento');
@@ -93,13 +95,24 @@ test('coach: nunca bloqueia; sem pagar cobre 3 alunos; Parceiro não cobre; alun
   assert.equal(plano.plano, 'completo');
 });
 
-test('acesso: dono_presente libera plano e marca presente: true se existe, ou 404 se não existe', async () => {
+test('acesso: dono_presente libera plano se existe, ou guarda pendente se ainda não entrou', async () => {
   const db = fakeDb();
-  // Sem conta
-  const [st404] = await acoesAcesso({ acao: 'dono_presente', email: 'inexistente@x.com', dias: 30 }, 'adm', db, { master: true });
-  assert.equal(st404, 404);
+  // Permissão: não admin não pode presentear
+  assert.equal((await acoesAcesso({ acao: 'dono_presente', email: 'inexistente@x.com', dias: 30 }, 'bob', db, {}))[0], 403);
 
-  // Com conta
+  // Sem conta ainda: em vez de 404, guarda pendente e aplica no primeiro login
+  const [stPendente, resPendente] = await acoesAcesso({ acao: 'dono_presente', email: 'inexistente@x.com', dias: 30 }, 'adm', db, { master: true });
+  assert.equal(stPendente, 200);
+  assert.equal(resPendente.ok, true);
+  assert.equal(resPendente.pendente, true);
+
+  // Quando o usuário finalmente entra pela primeira vez, recebe o presente guardado
+  const agora = Date.now();
+  const acNovo = await acessoDe(db, 'user_novo', { email: 'inexistente@x.com' }, agora);
+  assert.equal(acNovo.situacao, 'pago');
+  assert.ok(acNovo.pagoAte >= agora + 29 * DIA);
+
+  // Com conta já existente
   db.dados['bc_acesso'] = { user123: { email: 'contapresente@x.com', inicio: Date.now() } };
   const [st200, res] = await acoesAcesso({ acao: 'dono_presente', email: 'contapresente@x.com', dias: 45 }, 'adm', db, { master: true });
   assert.equal(st200, 200);
@@ -107,6 +120,34 @@ test('acesso: dono_presente libera plano e marca presente: true se existe, ou 40
   assert.equal(res.uid, 'user123');
   assert.equal(db.dados['bc_acesso']['user123'].presente, true);
   assert.ok(db.dados['bc_acesso']['user123'].pagoAte > Date.now());
+
+  // Presente vitalício direto para conta existente
+  const [stVit, resVit] = await acoesAcesso({ acao: 'dono_presente', email: 'contapresente@x.com', vitalicio: true }, 'adm', db, { master: true });
+  assert.equal(stVit, 200);
+  assert.equal(resVit.vitalicio, true);
+  assert.equal((await acessoDe(db, 'user123', { email: 'contapresente@x.com' }, agora)).situacao, 'isento');
+});
+
+test('acesso: isenção por e-mail para conta existente ou pendente para futuro login', async () => {
+  const db = fakeDb();
+  // Permissão: não admin não pode isentar
+  assert.equal((await acoesAcesso({ acao: 'dono_isentar_email', email: 'futuro@x.com', isento: true }, 'bob', db, {}))[0], 403);
+  assert.equal((await acoesAcesso({ acao: 'acesso_isento', email: 'aluno@x.com', isento: true }, 'bob', db, {}))[0], 403);
+
+  // Isenção para conta existente via e-mail
+  db.dados['bc_acesso'] = { userExistente: { email: 'aluno@x.com', inicio: Date.now() } };
+  const [st1] = await acoesAcesso({ acao: 'acesso_isento', email: 'aluno@x.com', isento: true }, 'adm', db, { master: true });
+  assert.equal(st1, 200);
+  assert.equal(db.dados['bc_acesso']['userExistente'].isento, true);
+
+  // Isenção pendente por e-mail para quem ainda não entrou
+  const [st2, r2] = await acoesAcesso({ acao: 'dono_isentar_email', email: 'futuro@x.com', isento: true }, 'adm', db, { master: true });
+  assert.equal(st2, 200);
+  assert.equal(r2.pendente, true);
+
+  // Quando entrar, já nasce isento
+  const acFuturo = await acessoDe(db, 'user_futuro', { email: 'futuro@x.com' }, Date.now());
+  assert.equal(acFuturo.situacao, 'isento');
 });
 
 test('painel do dono: resumo, uso diário, cupom e promoção', async () => {
@@ -158,4 +199,49 @@ test('acesso: regras salvam chave Pix e nome de quem recebe; quem paga vê os do
   assert.equal(a.pixNome, 'GILDIVAN CAMILO BEZERRA');
   await acoesAcesso({ acao: 'acesso_config', diasGratis: 20 }, 'adm', db, { master: true });
   assert.equal((await acessoDe(db, 'ana', {}, Date.now())).pixNome, 'GILDIVAN CAMILO BEZERRA');
+});
+
+test('G2. o e-mail do dono não está no código público: vem do MASTER_EMAIL', async () => {
+  const fs = require('node:fs'); const path = require('node:path');
+  for (const f of ['netlify/functions/body-coach/acesso.js', 'apps/body-coach/src/lib/verComo.ts', 'apps/body-coach/src/components/feature/AppShell.tsx']) {
+    assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '..', '..', f), 'utf8'), /@gmail\.com/, f);
+  }
+});
+
+test('acesso: dono_papel torna coach um aluno de outra equipe (#4449); só o admin', async () => {
+  const db = fakeDb();
+  const [, g] = await executar({ acao: 'perfil', papel: 'coach', nome: 'Gil' }, 'gil', db);
+  await executar({ acao: 'perfil', papel: 'aluno', nome: 'Lu' }, 'lu', db);
+  await executar({ acao: 'vincular', codigo: g.perfil.codigo }, 'lu', db);
+  assert.equal((await acoesAcesso({ acao: 'dono_papel', uid: 'lu', papel: 'coach' }, 'lu', db, {}))[0], 403);
+  const [st, r] = await acoesAcesso({ acao: 'dono_papel', uid: 'lu', papel: 'coach' }, 'adm', db, { master: true });
+  assert.equal(st, 200); assert.match(r.codigo, /^[A-Z2-9]{6}$/);
+  const [, contatos] = await executar({ acao: 'contatos' }, 'lu', db);
+  assert.equal(contatos.papel, 'coach');
+  assert.equal((await executar({ acao: 'contatos' }, 'gil', db))[1].contatos.length, 0);
+});
+
+test('acesso: dono_papel põe uma conta na equipe de um coach pelo e-mail (#4449)', async () => {
+  const db = fakeDb();
+  const [, c] = await executar({ acao: 'perfil', papel: 'coach', nome: 'Lu' }, 'lu', db);
+  await db.collection('bc_acesso').doc('lu').set({ email: 'lu@exemplo.com' });
+  await executar({ acao: 'perfil', papel: 'aluno', nome: 'Gil2' }, 'gil2', db);
+  assert.equal((await acoesAcesso({ acao: 'dono_papel', uid: 'gil2', papel: 'aluno', coachEmail: 'x@exemplo.com' }, 'adm', db, { master: true }))[0], 404);
+  const [st] = await acoesAcesso({ acao: 'dono_papel', uid: 'gil2', papel: 'aluno', coachEmail: 'LU@exemplo.com' }, 'adm', db, { master: true });
+  assert.equal(st, 200);
+  assert.deepEqual((await executar({ acao: 'contatos' }, 'gil2', db))[1].contatos.map((x) => x.uid), ['lu']);
+  assert.equal((await executar({ acao: 'contatos' }, 'lu', db))[1].contatos.length, 1);
+  assert.ok(c.perfil.codigo);
+});
+
+test('acesso: dono_papel "sozinho" tira da equipe; coach com alunos não muda', async () => {
+  const db = fakeDb();
+  const [, c] = await executar({ acao: 'perfil', papel: 'coach', nome: 'Lu' }, 'lu', db);
+  await executar({ acao: 'perfil', papel: 'aluno', nome: 'Gil2' }, 'gil2', db);
+  await executar({ acao: 'vincular', codigo: c.perfil.codigo }, 'gil2', db);
+  assert.equal((await acoesAcesso({ acao: 'dono_papel', uid: 'lu', papel: 'sozinho' }, 'adm', db, { master: true }))[0], 409);
+  assert.equal((await acoesAcesso({ acao: 'dono_papel', uid: 'gil2', papel: 'sozinho' }, 'adm', db, { master: true }))[0], 200);
+  assert.equal((await executar({ acao: 'contatos' }, 'lu', db))[1].contatos.length, 0);
+  assert.equal((await executar({ acao: 'contatos' }, 'gil2', db))[1].contatos.length, 0);
+  assert.equal((await acoesAcesso({ acao: 'dono_papel', uid: 'gil2', papel: 'x' }, 'adm', db, { master: true }))[0], 400);
 });

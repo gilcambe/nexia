@@ -3,9 +3,11 @@ import { useAuth } from '@/components/feature/AuthContext';
 import { getUserDoc, setUserDoc } from '@/lib/userData';
 import { refeicoesPadrao } from '@/lib/dietPlan';
 import { gerarIcsRefeicoes, linkGoogleAgenda } from '@/lib/lembretes';
+import { ativarAvisos, verAvisos } from '@/lib/avisos';
+import { cicloVale } from '@/lib/cicloDieta';
 
-// Horários das refeições (o aluno ajusta à rotina dele) e lembretes no celular, sem servidor e sem custo:
-// Google Agenda (um toque por refeição) ou arquivo de calendário com todas de uma vez.
+// Horários das refeições (o aluno ajusta à rotina dele) e lembretes grátis: aviso do próprio app, com o nome
+// da refeição, ou, para quem prefere, Google Agenda / arquivo de calendário.
 export default function LembretesRefeicoes() {
   const { user, profile, refreshProfile } = useAuth();
   const [onboarding, setOnboarding] = useState<Record<string, unknown> | null>(null);
@@ -22,9 +24,14 @@ export default function LembretesRefeicoes() {
   }, [user]);
 
   const refeicoes = useMemo(() => {
-    const plano = profile?.plano_nutri?.refeicoes.filter((r) => r.horario).map((r) => ({ nome: r.nome, horario: r.horario as string }));
-    return plano?.length ? plano : refeicoesPadrao(onboarding ?? {});
-  }, [profile?.plano_nutri, onboarding]);
+    // No rodízio, junta as refeições de todas as dietas: o lembrete continua certo quando a dieta muda.
+    const ciclo = profile?.ciclo_dieta;
+    const planos = cicloVale(profile?.plano_nutri, ciclo) ? ciclo.dietas.map((d) => d.plano) : profile?.plano_nutri ? [profile.plano_nutri] : [];
+    const vistas = new Map<string, string>();
+    for (const p of planos) for (const r of p.refeicoes) if (r.horario && !vistas.has(r.nome)) vistas.set(r.nome, r.horario);
+    const plano = [...vistas].map(([nome, horario]) => ({ nome, horario }));
+    return plano.length ? plano : refeicoesPadrao(onboarding ?? {});
+  }, [profile?.plano_nutri, profile?.ciclo_dieta, onboarding]);
 
   useEffect(() => {
     const salvos = profile?.horarios_refeicoes ?? {};
@@ -39,6 +46,20 @@ export default function LembretesRefeicoes() {
     await setUserDoc(user.id, 'profile', 'main', { horarios_refeicoes: horas }, true);
     refreshProfile();
     setMsg('Horários salvos. O cardápio já mostra os novos horários.');
+  };
+
+  const [ligando, setLigando] = useState(false);
+  // Aviso do próprio app: funciona com ele fechado e diz qual é a refeição. Duas no mesmo horário viram um aviso só.
+  const avisarNoCelular = async () => {
+    setLigando(true); setMsg(null);
+    try {
+      const nomes: Record<string, string> = {};
+      for (const r of escolhidas) nomes[r.hora] = nomes[r.hora] ? `${nomes[r.hora]} + ${r.nome}` : r.nome;
+      const { prefs } = await verAvisos();
+      await ativarAvisos({ ...prefs, refeicao: { ativo: true, horas: Object.keys(nomes), nomes, antes }, agua: agua ? { ...prefs.agua, ativo: true } : prefs.agua });
+      await salvarHoras();
+      setMsg(`Pronto! ${escolhidas.length} lembretes ligados neste celular.`);
+    } catch (e) { setMsg((e as Error).message); } finally { setLigando(false); }
   };
 
   const baixar = () => {
@@ -82,11 +103,12 @@ export default function LembretesRefeicoes() {
               <option value={0}>na hora</option><option value={10}>10 min antes</option><option value={30}>30 min antes</option>
             </select>
           </label>
+          <button type="button" onClick={() => void avisarNoCelular()} disabled={!escolhidas.length || ligando} data-testid="ligar-lembretes" className="w-full rounded-xl bg-primary-500 px-4 py-3 text-sm font-semibold text-background-50 disabled:opacity-40"><i className="ri-notification-3-line mr-1"></i>{ligando ? 'Ligando...' : 'Avisar neste celular'}</button>
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={baixar} disabled={!escolhidas.length} className="rounded-xl bg-primary-500 px-4 py-2.5 text-sm font-semibold text-background-50 disabled:opacity-40"><i className="ri-calendar-event-line mr-1"></i>Criar todos os lembretes</button>
+            <button type="button" onClick={baixar} disabled={!escolhidas.length} className="rounded-xl bg-background-100 px-4 py-2.5 text-sm font-semibold text-foreground-700 disabled:opacity-40"><i className="ri-calendar-event-line mr-1"></i>Criar todos os lembretes</button>
             <button type="button" onClick={() => void salvarHoras()} className="rounded-xl bg-background-100 px-4 py-2.5 text-sm font-semibold text-foreground-700">Só salvar horários</button>
           </div>
-          <p className="text-xs text-foreground-500">No Android, o botão "Agenda" de cada refeição abre o Google Agenda já preenchido (repete todo dia). "Criar todos" baixa um arquivo para o calendário do celular (iPhone e Samsung).</p>
+          <p className="text-xs text-foreground-500">Prefere o calendário? No Android, o botão "Agenda" de cada refeição abre o Google Agenda já preenchido (repete todo dia). "Criar todos" baixa um arquivo para o calendário do celular (iPhone e Samsung).</p>
           {msg && <p role="status" className="text-sm text-primary-700">{msg}</p>}
         </div>
       )}

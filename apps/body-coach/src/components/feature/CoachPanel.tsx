@@ -5,6 +5,7 @@ import { useAuth } from './AuthContext';
 import { useReadiness } from './ReadinessContext';
 import { useNutrition } from './NutritionContext';
 import { useProgressData } from '@/hooks/useProgressData';
+import { primeiroNome } from '@/lib/nome';
 
 function getRecognition(): any | null {
   const w = window as any;
@@ -30,7 +31,7 @@ export default function CoachPanel() {
 
   const snapshot: CoachContextSnapshot = useMemo(
     () => ({
-      name: profile?.nickname?.trim() || profile?.full_name?.split(' ')[0] || user?.email?.split('@')[0] || 'atleta',
+      name: primeiroNome(profile, user, 'atleta'),
       readinessScore: result?.score ?? null,
       readinessStatus: result?.status ?? null,
       latestWeight: latest?.weight_kg ?? null,
@@ -138,7 +139,7 @@ export default function CoachPanel() {
               )}
             </div>
             <div>
-              <h3 className="font-heading text-base font-semibold text-foreground-950">Coach NEXIA</h3>
+              <h3 className="font-heading text-base font-semibold text-foreground-950">Coach com IA</h3>
               <p className="flex items-center gap-1.5 text-xs text-accent-700">
                 <span className="h-1.5 w-1.5 rounded-full bg-accent-500"></span>
                 {listening ? 'Ouvindo você...' : 'Ciente do seu contexto'}

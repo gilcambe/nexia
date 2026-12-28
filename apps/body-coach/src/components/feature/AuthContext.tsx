@@ -20,10 +20,14 @@ import {
 } from 'firebase/auth';
 import { getFirebase } from '@/lib/firebaseClient';
 import { getUserDoc, setUserDoc } from '@/lib/userData';
+import { dietaDeHoje, type CicloDieta } from '@/lib/cicloDieta';
+import { diaEm, hojeDaDieta, viradaDoPerfil } from '@/lib/diaDieta';
 import { definirPerfilIA } from '@/lib/coachAI';
+import type { Pausa } from '@/lib/pausa';
 import type { PlanoAlimentar } from '@/lib/planoAlimentar';
 import { aplicarMarca } from '@/lib/coach/profissionais';
 import { esquecerPapel } from '@/lib/papelCoach';
+import { guardarEhDono } from '@/lib/verComo';
 
 
 export interface AthleteProfile {
@@ -37,11 +41,18 @@ export interface AthleteProfile {
   goal_body_fat_pct: number | null;
   coach_notes: string | null;
   nickname?: string | null;
+  created_at?: string;
+  evento?: { nome: string; data: string } | null; // data importante, com contagem na tela Hoje
+  pausa?: Pausa | null;
+  voltou_em?: string | null; // "já voltei" da pausa: 7 dias de volta leve
+  duvidas?: { id: string; texto: string }[];
+  estoque_sup?: Record<string, string>; // nome do suplemento -> dia em que acaba
   photo_data?: string | null;
   mobility?: string[];
   ajuste_kcal?: number;
   onboarding?: Record<string, string | string[] | undefined>;
-  plano_nutri?: PlanoAlimentar | null;
+  plano_nutri?: PlanoAlimentar | null; // a dieta que vale hoje
+  ciclo_dieta?: CicloDieta | null; // rodízio de duas ou mais dietas (lib/cicloDieta)
   alimentos_evitar?: string[]; // ids da tabela que o aluno tirou do cardápio automático
   trocas_plano?: TrocaFixa[]; // trocas do plano do nutricionista que valem todo dia
   horarios_refeicoes?: Record<string, string>; // nome da refeição -> "HH:MM"
@@ -140,6 +151,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const fetchProfile = useCallback((uid: string) => {
     getUserDoc<Omit<AthleteProfile, 'id'>>(uid, 'profile', 'main')
       .then((data) => {
+        // Rodízio de dietas: a de hoje entra no lugar e fica gravada, para o coach e as outras telas verem a mesma.
+        const dieta = dietaDeHoje(data?.plano_nutri, data?.ciclo_dieta, hojeDaDieta(data));
+        if (data && dieta && dieta.importado_em !== data.plano_nutri?.importado_em) {
+          data.plano_nutri = dieta;
+          void setUserDoc(uid, 'profile', 'main', { plano_nutri: dieta }, true).catch(() => undefined);
+        }
         setProfile(data ? { id: uid, ...data } : null);
         const ob = data?.onboarding ?? {};
         definirPerfilIA({
@@ -157,6 +174,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       })
       .catch(() => setProfile(null));
   }, []);
+
+  // App aberto de um dia para o outro: ao voltar para ele, confere se a dieta do rodízio mudou.
+  const uidAtual = user?.id;
+  const temCiclo = !!profile?.ciclo_dieta;
+  const virada = viradaDoPerfil(profile);
+  useEffect(() => {
+    if (!uidAtual || !temCiclo) return undefined;
+    const hoje = () => diaEm(Date.now(), virada);
+    let dia = hoje();
+    const ver = () => { if (document.visibilityState === 'visible' && hoje() !== dia) { dia = hoje(); fetchProfile(uidAtual); } };
+    document.addEventListener('visibilitychange', ver);
+    return () => document.removeEventListener('visibilitychange', ver);
+  }, [uidAtual, temCiclo, virada, fetchProfile]);
 
   useEffect(() => {
     let mounted = true;
@@ -181,6 +211,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         unsubscribe = onAuthStateChanged(fb.auth, (fbUser) => {
           if (!mounted) return;
           const appUser = fbUser ? toAppUser(fbUser) : null;
+          // Outra conta entrou neste aparelho: esquece o papel guardado da anterior. Antes a conta nova herdava
+          // "coach" no aparelho, pulava a escolha do papel e o servidor respondia "escolha aluno ou coach".
+          if (appUser) {
+            try {
+              if (localStorage.getItem('bc_papel_uid') !== appUser.id) {
+                localStorage.removeItem('bc_papel');
+                localStorage.setItem('bc_papel_uid', appUser.id);
+              }
+            } catch { /* sem armazenamento */ }
+          }
           setUser(appUser);
           setLoading(false);
           if (appUser) fetchProfile(appUser.id);
@@ -282,7 +322,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     const fb = await getFirebase();
     if (fb) await firebaseSignOut(fb.auth).catch(() => {});
-    aplicarMarca(null); esquecerPapel(); // a próxima conta não herda a cor do coach desta
+    // a próxima conta não herda a cor do coach desta, nem o papel nem o "ver como" do dono
+    aplicarMarca(null); guardarEhDono(false); esquecerPapel();
     setUser(null);
     setProfile(null);
   }, []);

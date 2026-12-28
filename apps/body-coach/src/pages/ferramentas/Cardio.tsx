@@ -32,13 +32,15 @@ export default function Cardio() {
     setLendo(true); setMsg('');
     try {
       const foto = await compressImageToDataUrl(f, 1280, 220_000);
-      const r = await perguntar('coach', 'Leia o painel desta foto.', {}, foto, undefined, 'cardio');
+      const ler = () => perguntar('coach', 'Leia o painel desta foto.', {}, foto, undefined, 'cardio');
+      // A leitura é grátis e às vezes não responde: tenta mais uma vez sozinho antes de pedir os números.
+      const r = await ler().catch(() => ler());
       const p = lerPainel(r);
       if (p) setRascunho(p);
       else { setRascunho({ aparelho: 'esteira', tempoSeg: 0, km: 0, kcal: 0, kmh: 0, passos: 0 }); setMsg('Não consegui ler a foto. Digite os números abaixo.'); }
-    } catch (e) {
+    } catch {
       setRascunho({ aparelho: 'esteira', tempoSeg: 0, km: 0, kcal: 0, kmh: 0, passos: 0 });
-      setMsg(`${(e as Error).message} Digite os números abaixo.`);
+      setMsg('A leitura automática não respondeu agora. Digite só o tempo e as calorias e toque em Salvar: o cardio conta igual.');
     } finally { setLendo(false); }
   };
 
@@ -70,6 +72,8 @@ export default function Cardio() {
         <p className="mt-3 text-sm text-foreground-700">{avaliarSemana(semana.kcal, objetivo)}</p>
       </Card>
 
+      {msg && <p role="status" className="rounded-lg bg-secondary-50 px-3 py-2 text-sm text-secondary-900">{msg}</p>}
+
       {!rascunho ? (
         <Card padding="p-5">
           <input ref={arq} type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void lerFoto(f); }} />
@@ -85,7 +89,10 @@ export default function Cardio() {
             {Object.entries(NOMES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
           <div className="grid grid-cols-2 gap-3">
-            {campo('Tempo (segundos)', 'tempoSeg')}{campo('Distância (km)', 'km', 0.01)}{campo('Calorias (kcal)', 'kcal', 0.1)}{campo('Velocidade (km/h)', 'kmh', 0.1)}{campo('Passos', 'passos')}
+            <label className="block text-xs text-foreground-600">Tempo (minutos)
+              <input type="number" inputMode="decimal" min={0} data-testid="cardio-minutos" value={rascunho.tempoSeg ? Math.round(rascunho.tempoSeg / 6) / 10 : ''} onChange={(e) => setRascunho({ ...rascunho, tempoSeg: Math.round((Number(e.target.value) || 0) * 60) })}
+                className="mt-1 w-full rounded-lg border border-background-200 bg-background-50 px-3 py-2 text-sm text-foreground-950" />
+            </label>{campo('Distância (km)', 'km', 0.01)}{campo('Calorias (kcal)', 'kcal', 0.1)}{campo('Velocidade (km/h)', 'kmh', 0.1)}{campo('Passos', 'passos')}
           </div>
           {rascunho.tempoSeg > 0 && <p className="mt-2 text-xs text-foreground-500">Tempo: {hhmmss(rascunho.tempoSeg)}</p>}
           <div className="mt-4 flex gap-2">
@@ -94,7 +101,6 @@ export default function Cardio() {
           </div>
         </Card>
       )}
-      {msg && <p className="text-sm text-foreground-600">{msg}</p>}
 
       {lista.length > 0 && (
         <Card padding="p-5">

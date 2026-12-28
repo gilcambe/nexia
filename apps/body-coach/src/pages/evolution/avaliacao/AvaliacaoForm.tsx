@@ -34,7 +34,9 @@ export default function AvaliacaoForm({
   );
   const [abertos, setAbertos] = useState<Record<string, boolean>>(() => {
     const comValor = new Set(Object.keys(inicial.valores ?? {}).map((k) => CAMPOS.find((c) => c.key === k)?.grupo));
-    return { basico: true, dobras: comValor.has('dobras'), circ: true, diametros: comValor.has('diametros'), bio: comValor.has('bio') };
+    // Veio de um laudo: abre só o que tem número. À mão: abre o básico e as circunferências.
+    const vazio = comValor.size === 0;
+    return { basico: true, dobras: comValor.has('dobras'), circ: vazio || comValor.has('circ'), diametros: comValor.has('diametros'), bio: comValor.has('bio') };
   });
 
   const valores = useMemo(() => {
@@ -61,6 +63,9 @@ export default function AvaliacaoForm({
   const precisaSexo = !sexo;
   const semNada = Object.keys(valores).filter((k) => !['altura', 'idade'].includes(k)).length === 0;
 
+  // O que veio preenchido aparece primeiro.
+  const [comNumero] = useState(() => new Set(Object.keys(inicial.valores ?? {}).map((k) => CAMPOS.find((c) => c.key === k)?.grupo)));
+  const grupos = [...GRUPOS].sort((a, b) => Number(comNumero.has(b.id)) - Number(comNumero.has(a.id)));
   const grupoCampos = (g: Grupo) => CAMPOS.filter((c) => c.grupo === g);
   const preenchidos = (g: Grupo) => grupoCampos(g).filter((c) => txt[c.key]?.trim()).length;
 
@@ -97,7 +102,7 @@ export default function AvaliacaoForm({
         </div>
       </div>
 
-      {GRUPOS.map((g) => (
+      {grupos.map((g) => (
         <div key={g.id} className="rounded-xl border border-background-200">
           <button
             type="button"

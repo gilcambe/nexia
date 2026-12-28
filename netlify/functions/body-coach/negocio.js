@@ -5,8 +5,13 @@
 // lembretes automáticos da mensalidade (3 dias antes, no dia, 3 dias depois — pelo cron),
 // programas à venda numa loja com link (programa_*, loja_ver público, compra_*): o coach confirma o Pix
 // e o programa (ficha + dieta de um modelo) cai no app do comprador, que entra na equipe.
+// 3ª leva do compilado (11/12/2026): além do programa, o coach vende aula avulsa em vídeo (B43), vídeo/conteúdo pago (B47)
+// e desafio pago (B41: inscrição, meta de treinos no prazo e prêmio que o coach define e entrega). Aula e vídeo não
+// colocam o comprador na equipe; o link do vídeo só aparece depois que o coach confirma o Pix.
 
 const { avisar, avisarConversa } = require('./push');
+const { acharCoach } = require('./personal');
+const { avisarDono, liberado, precoDeVenda, siteLimpo } = require('./kernexVenda');
 
 const limpa = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const par = (a, b) => [a, b].sort().join('__');
@@ -58,32 +63,64 @@ async function rodarCobrancas(db, t = Date.now()) {
   return { coaches: coaches.docs.length, lembrados };
 }
 
+const TIPOS_VENDA = ['programa', 'aula', 'video', 'desafio', 'curso', 'consulta', 'revisao'];
+const COM_CONVERSA = ['consulta', 'revisao']; // o profissional atende pelo WhatsApp depois de pago
+const urlVideo = (v) => { const u = limpa(v, 400); return /^https:\/\/[^\s"'<>]+$/i.test(u) ? u : ''; };
 function programaLimpo(b) {
   const preco = dinheiro(b.preco);
+  const tipo = TIPOS_VENDA.includes(b.tipo) ? b.tipo : 'programa';
   return {
+    tipo, video: urlVideo(b.video) || null,
+    dias: tipo === 'desafio' ? Math.min(90, Math.max(7, Math.round(Number(b.dias) || 30))) : null,
+    metaTreinos: tipo === 'desafio' ? Math.min(90, Math.max(1, Math.round(Number(b.metaTreinos) || 20))) : null,
+    premio: tipo === 'desafio' ? limpa(b.premio, 140) : '',
     titulo: limpa(b.titulo, 60), descricao: limpa(b.descricao, 600), preco: preco == null ? 0 : preco,
     semanas: Math.min(52, Math.max(1, Math.round(Number(b.semanas) || 4))), ativo: b.ativo !== false,
     ficha: limpa(b.ficha, 60).replace(/[^a-zA-Z0-9_-]/g, ''), dieta: limpa(b.dieta, 60).replace(/[^a-zA-Z0-9_-]/g, '') || null,
+    // Curso (12/12/2026): módulos com aulas em vídeo; quem compra marca o que assistiu e ganha o certificado.
+    modulos: tipo === 'curso' ? modulosLimpos(b.modulos) : null,
+    // Venda também pela Hotmart/Kiwify (21/12/2026): o código do produto lá liga a venda a este programa.
+    hotmart: idExterno(b.hotmart), kiwify: idExterno(b.kiwify),
+    // Responsável técnico (21/12/2026): nome e CREF de quem assina o treino vendido (aparece na loja).
+    responsavel: limpa(b.responsavel, 80),
   };
 }
-const publico = (id, p, modelos) => ({ id, titulo: p.titulo, descricao: p.descricao, preco: p.preco, semanas: p.semanas, resumo: (modelos[p.ficha] && modelos[p.ficha].resumo) || '', temDieta: !!p.dieta, vendas: p.vendas || 0 });
+const idExterno = (v) => limpa(v == null ? '' : String(v), 60).replace(/[^a-zA-Z0-9_-]/g, '');
+function modulosLimpos(lista) {
+  return (Array.isArray(lista) ? lista : []).slice(0, 12).map((m) => ({
+    titulo: limpa(m && m.titulo, 60),
+    aulas: (Array.isArray(m && m.aulas) ? m.aulas : []).slice(0, 20).map((a) => ({ titulo: limpa(a && a.titulo, 80), video: urlVideo(a && a.video) })).filter((a) => a.titulo && a.video),
+  })).filter((m) => m.titulo && m.aulas.length);
+}
+const totalAulas = (p) => ((p && p.modulos) || []).reduce((n, m) => n + m.aulas.length, 0);
+const chavesAulas = (p) => ((p && p.modulos) || []).flatMap((m, i) => m.aulas.map((_, j) => `${i}-${j}`));
+const publico = (id, p, modelos) => ({ id, tipo: p.tipo || 'programa', dias: p.dias || null, metaTreinos: p.metaTreinos || null, premio: p.premio || '', temVideo: !!p.video, titulo: p.titulo, descricao: p.descricao, responsavel: p.responsavel || '', preco: precoDeVenda(p), ...(p.kernex ? { link: p.linkVenda, plataforma: p.plataforma === 'kiwify' ? 'Kiwify' : 'Hotmart' } : {}), semanas: p.semanas, resumo: (modelos[p.ficha] && modelos[p.ficha].resumo) || '', temDieta: !!p.dieta, vendas: p.vendas || 0, ...(p.tipo === 'curso' ? { modulos: (p.modulos || []).map((m) => ({ titulo: m.titulo, aulas: m.aulas.length })) } : {}) });
+
+/** Treinos feitos (dias diferentes) entre dois instantes, para o desafio pago. */
+async function treinosEntre(db, uid, inicio, fim) {
+  const snap = await db.collection('bodycoach_users').doc(uid).collection('workouts').orderBy('done_at', 'desc').limit(200).get().catch(() => ({ docs: [] }));
+  const dias = new Set();
+  for (const d of snap.docs) { const t = Date.parse(d.data().done_at); if (t >= inicio && t <= fim) dias.add(hojeBR(t)); }
+  return dias.size;
+}
 
 async function lojaVer(body, db) {
-  const codigo = limpa(body.codigo, 10).toUpperCase();
-  if (codigo.length < 4) return [404, { error: 'Loja não encontrada.' }];
-  const achados = await db.collection('bc_diretorio').where('codigo', '==', codigo).limit(1).get();
-  const c = achados.docs[0];
-  if (!c || c.data().papel !== 'coach') return [404, { error: 'Loja não encontrada.' }];
+  const c = await acharCoach(db, limpa(body.codigo, 21));
+  if (!c) return [404, { error: 'Loja não encontrada.' }];
+  const codigo = c.data().codigo || '';
   const snap = await db.collection('bc_programas').where('coachUid', '==', c.id).limit(30).get();
-  const progs = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((p) => p.ativo);
+  const progs = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((p) => p.ativo && (!p.kernex || liberado(p)));
   const modelos = {};
-  await Promise.all(progs.map(async (p) => { const m = (await db.collection('bc_modelos').doc(p.ficha).get()).data?.(); if (m) modelos[p.ficha] = m; }));
+  // Aula, vídeo e desafio não têm ficha: o Firestore recusa doc('') e a loja inteira caía (503).
+  await Promise.all(progs.filter((p) => p.ficha).map(async (p) => { const m = (await db.collection('bc_modelos').doc(p.ficha).get()).data?.(); if (m) modelos[p.ficha] = m; }));
   const d = c.data();
   // Página pública do coach: só dados que ele mesmo escolheu mostrar (nada de e-mail nem de alunos, só quantos são).
   const alunos = (await db.collection('bc_diretorio').where('coachUid', '==', c.id).limit(500).get().catch(() => ({ docs: [] }))).docs.length;
   const m = d.marca && typeof d.marca === 'object' ? { nome: d.marca.nome || '', cor: d.marca.cor || 'laranja', logo: d.marca.logo || '' } : null;
   const whats = String(d.whats || '').replace(/\D/g, '');
-  const coach = { nome: d.nome || 'Coach', foto: d.foto || '', recebePix: !!d.pix, marca: m, bio: limpa(d.bio, 300), whats, alunos, codigo };
+  const coach = { nome: d.nome || 'Coach', foto: d.foto || '', recebePix: !!d.pix, marca: m, bio: limpa(d.bio, 300), whats, site: siteLimpo(d.site), alunos, codigo, usuario: d.usuario || '',
+    especialidades: Array.isArray(d.especialidades) ? d.especialidades.slice(0, 6) : [], cidade: limpa(d.cidade, 60),
+    depoimentos: Array.isArray(d.depoimentos) ? d.depoimentos.slice(0, 6) : [], mensalidade: Number(d.mensalidade) > 0 ? Number(d.mensalidade) : null };
   return [200, { coach, programas: progs.sort((a, b) => a.preco - b.preco).map((p) => publico(p.id, p, modelos)) }];
 }
 
@@ -100,12 +137,12 @@ async function negocio(body, uid, db, eu, util) {
     const historico = meses.map((m) => ({
       mes: m,
       mensalidades: Math.round(alunos.reduce((s, a) => s + (((a.pagamentos || {})[m] || {}).pago ? valorDo(a, eu.pix) : 0), 0) * 100) / 100,
-      vendas: Math.round(compras.filter((c) => c.status === 'pago' && hojeBR(c.confirmadoEm || c.em).slice(0, 7) === m).reduce((s, c) => s + (c.preco || 0), 0) * 100) / 100,
+      vendas: Math.round(compras.filter((c) => c.status === 'pago' && hojeBR(c.confirmadoEm || c.em).slice(0, 7) === m).reduce((s, c) => s + (c.liquido ?? c.preco ?? 0), 0) * 100) / 100,
     }));
     const lista = alunos.map((a) => { const s = situacaoMes(a, eu.pix); return { uid: a.uid, nome: a.nome || 'Aluno', valor: s.valor, pago: s.pago, avisou: s.avisou, dias: s.dias, lembradoHoje: a.lembreteMensalidade === hoje }; })
       .sort((x, y) => Number(x.pago) - Number(y.pago) || x.dias - y.dias || x.nome.localeCompare(y.nome));
     const vendas = compras.filter((c) => c.status !== 'recusado').sort((a, b) => (a.status === 'pago') - (b.status === 'pago') || b.em - a.em).slice(0, 50)
-      .map((c) => ({ id: c.id, programa: c.titulo, comprador: c.nome, preco: c.preco, status: c.status, em: c.em }));
+      .map((c) => ({ id: c.id, programa: c.titulo, comprador: c.nome, preco: c.liquido ?? c.preco, status: c.status, em: c.em }));
     return [200, { hoje, pix: eu.pix || null, historico, alunos: lista, vendas, previsto: Math.round(lista.reduce((s, a) => s + a.valor, 0) * 100) / 100 }];
   }
 
@@ -151,14 +188,32 @@ async function negocio(body, uid, db, eu, util) {
     const p = programaLimpo(body);
     if (p.titulo.length < 3) return [400, { error: 'Dê um nome ao programa.' }];
     if (!(p.preco > 0)) return [400, { error: 'Coloque o preço.' }];
-    const mf = (await db.collection('bc_modelos').doc(p.ficha).get()).data?.();
-    if (!mf || mf.coachUid !== uid || mf.tipo !== 'ficha') return [400, { error: 'Escolha a ficha (um modelo seu).' }];
+    // Programa pronto KERNEX: assinado pelo próprio coach; código, link e comissão só o dono muda (kernex_config).
+    const kernex = atual ? !!atual.kernex : body.kernex === true;
+    if (kernex) {
+      if (p.tipo !== 'programa') return [400, { error: 'O programa pronto KERNEX continua sendo um programa de treino.' }];
+      if (p.responsavel.length < 5 || !/\d{4,}/.test(p.responsavel)) return [400, { error: 'Coloque o nome e o CREF de quem assina o treino.' }];
+      p.hotmart = (atual && atual.hotmart) || ''; p.kiwify = (atual && atual.kiwify) || '';
+    }
+    if ((p.tipo === 'aula' || p.tipo === 'video') && !p.video) return [400, { error: 'Cole o link do vídeo (YouTube não listado, Vimeo ou Drive).' }];
+    if (COM_CONVERSA.includes(p.tipo) && !eu.whats) return [400, { error: 'Coloque o seu WhatsApp em Minha marca: é por ele que o cliente fala com você depois de pagar.' }];
+    if (p.tipo === 'curso' && !totalAulas(p)) return [400, { error: 'Monte pelo menos um módulo com uma aula (título e link do vídeo).' }];
+    if (p.tipo === 'desafio' && p.premio.length < 3) return [400, { error: 'Diga o prêmio de quem completar o desafio.' }];
+    if (p.tipo === 'desafio' && p.metaTreinos > p.dias) return [400, { error: 'A meta de treinos não pode passar os dias do desafio.' }];
+    const mf = p.ficha ? (await db.collection('bc_modelos').doc(p.ficha).get()).data?.() : null;
+    if (p.tipo === 'programa' && (!mf || mf.coachUid !== uid || mf.tipo !== 'ficha')) return [400, { error: 'Escolha a ficha (um modelo seu).' }];
+    if (p.ficha && (!mf || mf.coachUid !== uid || mf.tipo !== 'ficha')) return [400, { error: 'Ficha inválida.' }];
     if (p.dieta) { const md = (await db.collection('bc_modelos').doc(p.dieta).get()).data?.(); if (!md || md.coachUid !== uid || md.tipo !== 'dieta') return [400, { error: 'Dieta inválida.' }]; }
-    const doc = { ...p, coachUid: uid, em: atual ? atual.em : Date.now(), atualizado: Date.now(), vendas: atual ? atual.vendas || 0 : 0 };
-    if (atual) { await programas.doc(id).set(doc, { merge: true }); return [200, { id }]; }
+    const doc = { ...p, kernex, coachUid: uid, em: atual ? atual.em : Date.now(), atualizado: Date.now(), vendas: atual ? atual.vendas || 0 : 0 };
+    if (atual) {
+      await programas.doc(id).set(doc, { merge: true });
+      if (kernex && atual.preco !== p.preco) await avisarDono(db, 'Mudou o preço de um programa', `${eu.nome || 'Coach'} mudou “${p.titulo}” para ${reais(p.preco)}. Atualize na Hotmart/Kiwify e no painel.`).catch(() => 0);
+      return [200, { id }];
+    }
     const ativos = (await programas.where('coachUid', '==', uid).limit(31).get()).docs.filter((d) => !d.data().apagado);
     if (ativos.length >= 30) return [409, { error: 'Máximo de 30 programas.' }];
     const r = await programas.add(doc);
+    if (kernex) await avisarDono(db, 'Programa pronto para vender', `${eu.nome || 'Coach'} assinou “${p.titulo}” por ${reais(p.preco)}. Crie o produto e cole o link no painel.`).catch(() => 0);
     return [200, { id: r.id }];
   }
 
@@ -167,16 +222,17 @@ async function negocio(body, uid, db, eu, util) {
     const pid = limpa(body.programa, 60).replace(/[^a-zA-Z0-9_-]/g, '');
     const p = pid ? (await programas.doc(pid).get()).data?.() : null;
     if (!p || !p.ativo) return [404, { error: 'Este programa não está mais à venda.' }];
+    if (p.kernex) return [409, { error: 'Este programa é vendido pela Hotmart ou Kiwify: use o botão Comprar da loja.' }];
     if (p.coachUid === uid) return [400, { error: 'Este programa é seu.' }];
     if (eu.papel === 'coach') return [403, { error: 'Contas de coach não compram programas. Use uma conta de aluno.' }];
-    if (eu.coachUid && eu.coachUid !== p.coachUid) return [409, { error: 'Você já é aluno de outro coach. Fale com ele antes de comprar.' }];
+    if ((p.tipo || 'programa') === 'programa' && eu.coachUid && eu.coachUid !== p.coachUid) return [409, { error: 'Você já é aluno de outro coach. Fale com ele antes de comprar.' }];
     const c = (await dir.doc(p.coachUid).get()).data?.() || {};
     if (!c.pix) return [409, { error: 'Este coach ainda não recebe por Pix no app.' }];
     const minhas = (await compras.where('comprador', '==', uid).limit(50).get()).docs.map((d) => ({ id: d.id, ...d.data() }));
     const aberta = minhas.find((x) => x.programa === pid && (x.status === 'pendente' || x.status === 'avisou'));
     const perfil = eu.nome ? null : (await db.collection('bodycoach_users').doc(uid).collection('profile').doc('main').get().catch(() => null))?.data?.();
     const nome = eu.nome || limpa(perfil && (perfil.full_name || (perfil.onboarding && perfil.onboarding.name)), 60) || 'Aluno';
-    const compra = aberta || { programa: pid, titulo: p.titulo, preco: p.preco, coachUid: p.coachUid, comprador: uid, nome, status: 'pendente', em: Date.now() };
+    const compra = aberta || { programa: pid, tipo: p.tipo || 'programa', titulo: p.titulo, preco: p.preco, coachUid: p.coachUid, comprador: uid, nome, status: 'pendente', em: Date.now() };
     const id = aberta ? aberta.id : (await compras.add(compra)).id;
     if (!aberta) await avisar(db, p.coachUid, { titulo: '💰 Nova compra', corpo: `${compra.nome} quer o programa “${p.titulo}” (${reais(p.preco)}). Confira o Pix e confirme no Financeiro.`, url: 'coach/financeiro', tag: 'venda' }).catch(() => 0);
     const pix = { tipo: c.pix.tipo, chave: c.pix.chave, nome: c.pix.nome, cidade: c.pix.cidade };
@@ -194,7 +250,52 @@ async function negocio(body, uid, db, eu, util) {
   }
   if (acao === 'compras_minhas') {
     const snap = await compras.where('comprador', '==', uid).limit(50).get();
-    return [200, { compras: snap.docs.map((d) => ({ id: d.id, programa: d.data().programa, titulo: d.data().titulo, preco: d.data().preco, status: d.data().status, em: d.data().em })) }];
+    const lista = await Promise.all(snap.docs.map(async (d) => {
+      const x = d.data(); const tipo = x.tipo || 'programa';
+      const item = { id: d.id, programa: x.programa, tipo, titulo: x.titulo, preco: x.preco, status: x.status, em: x.em };
+      if (x.status === 'pago' && (tipo === 'aula' || tipo === 'video')) item.video = ((await programas.doc(x.programa).get()).data?.() || {}).video || null;
+      if (x.status === 'pago' && COM_CONVERSA.includes(tipo)) item.whats = ((await db.collection('bc_diretorio').doc(x.coachUid).get()).data?.() || {}).whats || '';
+      if (x.status === 'pago' && tipo === 'curso') {
+        const pr = (await programas.doc(x.programa).get()).data?.() || {};
+        const validas = new Set(chavesAulas(pr));
+        item.curso = { modulos: pr.modulos || [], feitas: (x.feitas || []).filter((k) => validas.has(k)), total: validas.size, coach: ((await db.collection('bc_diretorio').doc(pr.coachUid || x.coachUid).get()).data?.() || {}).nome || '', concluido: x.concluido || null };
+      }
+      if (x.status === 'pago' && tipo === 'desafio' && x.desafio) item.desafio = { ...x.desafio, feitos: await treinosEntre(db, uid, x.desafio.inicio, x.desafio.fim) };
+      return item;
+    }));
+    return [200, { compras: lista }];
+  }
+  // Curso: quem comprou marca (ou desmarca) uma aula como assistida.
+  if (acao === 'curso_marcar') {
+    const id = limpa(body.compra, 60).replace(/[^a-zA-Z0-9_-]/g, '');
+    const x = id ? (await compras.doc(id).get()).data?.() : null;
+    if (!x || x.comprador !== uid || x.status !== 'pago' || x.tipo !== 'curso') return [404, { error: 'Curso não encontrado.' }];
+    const pr = (await programas.doc(x.programa).get()).data?.() || {};
+    const validas = chavesAulas(pr);
+    const aula = limpa(body.aula, 8);
+    if (!validas.includes(aula)) return [400, { error: 'Aula inválida.' }];
+    const feitas = new Set((x.feitas || []).filter((k) => validas.includes(k)));
+    if (body.feita === false) feitas.delete(aula); else feitas.add(aula);
+    await compras.doc(id).set({ feitas: [...feitas], ...(feitas.size === validas.length && !x.concluido ? { concluido: Date.now() } : {}) }, { merge: true });
+    return [200, { feitas: [...feitas], total: validas.length, concluido: feitas.size === validas.length ? (x.concluido || Date.now()) : null }];
+  }
+  // B41: quem está no desafio pago e quem já completou (o coach entrega o prêmio).
+  if (acao === 'desafio_participantes') {
+    if (eu.papel !== 'coach') return [403, { error: 'Só o coach vê os participantes.' }];
+    const pid = limpa(body.programa, 60).replace(/[^a-zA-Z0-9_-]/g, '');
+    const p = pid ? (await programas.doc(pid).get()).data?.() : null;
+    if (!p || p.coachUid !== uid || p.tipo !== 'desafio') return [404, { error: 'Desafio não encontrado.' }];
+    const pagos = (await compras.where('programa', '==', pid).limit(300).get()).docs.map((d) => ({ id: d.id, ...d.data() })).filter((x) => x.status === 'pago' && x.desafio);
+    const participantes = await Promise.all(pagos.map(async (x) => { const feitos = await treinosEntre(db, x.comprador, x.desafio.inicio, x.desafio.fim); return { compra: x.id, nome: x.nome, feitos, meta: x.desafio.meta, completou: feitos >= x.desafio.meta, acabou: Date.now() > x.desafio.fim, premioEntregue: !!x.premioEntregue }; }));
+    return [200, { titulo: p.titulo, premio: p.premio, participantes: participantes.sort((a, b) => b.feitos - a.feitos) }];
+  }
+  if (acao === 'desafio_premio_entregue') {
+    if (eu.papel !== 'coach') return [403, { error: 'Só o coach marca.' }];
+    const id = limpa(body.compra, 60).replace(/[^a-zA-Z0-9_-]/g, '');
+    const x = id ? (await compras.doc(id).get()).data?.() : null;
+    if (!x || x.coachUid !== uid || !x.desafio) return [404, { error: 'Inscrição não encontrada.' }];
+    await compras.doc(id).set({ premioEntregue: body.ok !== false }, { merge: true });
+    return [200, { ok: true }];
   }
   if (acao === 'compra_confirmar') {
     if (eu.papel !== 'coach') return [403, { error: 'Só o coach confirma.' }];
@@ -207,24 +308,43 @@ async function negocio(body, uid, db, eu, util) {
       await avisar(db, x.comprador, { titulo: 'Compra não confirmada', corpo: `${eu.nome || 'O coach'} não encontrou o Pix de “${x.titulo}”. Fale com ele.`, url: '', tag: 'venda' }).catch(() => 0);
       return [200, { status: 'recusado' }];
     }
-    const comprador = (await dir.doc(x.comprador).get()).data?.() || null;
-    if (comprador && comprador.coachUid && comprador.coachUid !== uid) return [409, { error: 'O comprador entrou na equipe de outro coach. Devolva o Pix.' }];
-    if (comprador && comprador.papel === 'coach') return [409, { error: 'O comprador é uma conta de coach.' }];
-    // entra na equipe (a conversa passa a funcionar) e recebe a ficha e a dieta do programa
-    await dir.doc(x.comprador).set({ papel: 'aluno', nome: (comprador && comprador.nome) || x.nome, coachUid: uid, programa: { id: x.programa, titulo: x.titulo, em: Date.now() } }, { merge: true });
-    const p = (await programas.doc(x.programa).get()).data?.() || {};
-    const mf = (await db.collection('bc_modelos').doc(p.ficha || '').get()).data?.();
-    if (mf && mf.coachUid === uid) await util.gravarPrescricao(x.comprador, 'ficha', { ...mf.dados, nome: x.titulo });
-    const md = p.dieta ? (await db.collection('bc_modelos').doc(p.dieta).get()).data?.() : null;
-    if (md && md.coachUid === uid) await util.gravarPrescricao(x.comprador, 'dieta', { ...md.dados, arquivo: `Plano de ${eu.nome || 'seu coach'}`, importado_em: new Date().toISOString(), do_coach: true });
-    await compras.doc(id).set({ status: 'pago', confirmadoEm: Date.now() }, { merge: true });
-    await programas.doc(x.programa).set({ vendas: (p.vendas || 0) + 1 }, { merge: true });
-    const texto = `🎉 Pagamento confirmado! O programa “${x.titulo}” já está no seu app. Qualquer dúvida, é só falar aqui.`;
-    await db.collection('bc_conversas').doc(par(uid, x.comprador)).collection('mensagens').add({ de: uid, texto, em: Date.now() });
-    await avisarConversa(db, x.comprador, eu.nome, texto);
-    return [200, { status: 'pago' }];
+    return entregarCompra(db, util, uid, eu, id, x);
   }
   return null;
 }
 
-module.exports = { negocio, lojaVer, rodarCobrancas, situacaoMes };
+// Entrega uma compra paga (Pix confirmado pelo coach ou venda aprovada na Hotmart/Kiwify):
+// libera o conteúdo; no tipo "programa" o comprador entra na equipe e recebe ficha e dieta.
+async function entregarCompra(db, util, uid, eu, id, x) {
+  const dir = db.collection('bc_diretorio');
+  const programas = db.collection('bc_programas');
+  const compras = db.collection('bc_compras');
+  const tipoX = x.tipo || 'programa';
+  if (tipoX !== 'programa') {
+    const p = (await programas.doc(x.programa).get()).data?.() || {};
+    const extra = tipoX === 'desafio' ? { desafio: { inicio: Date.now(), fim: Date.now() + (p.dias || 30) * 86400000, meta: p.metaTreinos || 20, premio: p.premio || '' } } : {};
+    await compras.doc(id).set({ status: 'pago', confirmadoEm: Date.now(), ...extra }, { merge: true });
+    await programas.doc(x.programa).set({ vendas: (p.vendas || 0) + 1 }, { merge: true });
+    const corpo = tipoX === 'desafio' ? `Inscrição confirmada no desafio “${x.titulo}”: ${extra.desafio.meta} treinos em ${p.dias || 30} dias. Bora!` : `Pagamento confirmado: “${x.titulo}” já está em Minhas compras.`;
+    await avisar(db, x.comprador, { titulo: '🎉 Pagamento confirmado', corpo, url: 'loja', tag: 'venda' }).catch(() => 0);
+    return [200, { status: 'pago' }];
+  }
+  const comprador = (await dir.doc(x.comprador).get()).data?.() || null;
+  if (comprador && comprador.coachUid && comprador.coachUid !== uid) return [409, { error: 'O comprador entrou na equipe de outro coach. Devolva o pagamento.' }];
+  if (comprador && comprador.papel === 'coach') return [409, { error: 'O comprador é uma conta de coach.' }];
+  // entra na equipe (a conversa passa a funcionar) e recebe a ficha e a dieta do programa
+  await dir.doc(x.comprador).set({ papel: 'aluno', nome: (comprador && comprador.nome) || x.nome, coachUid: uid, programa: { id: x.programa, titulo: x.titulo, em: Date.now() } }, { merge: true });
+  const p = (await programas.doc(x.programa).get()).data?.() || {};
+  const mf = p.ficha ? (await db.collection('bc_modelos').doc(p.ficha).get()).data?.() : null;
+  if (mf && mf.coachUid === uid) await util.gravarPrescricao(x.comprador, 'ficha', { ...mf.dados, nome: x.titulo });
+  const md = p.dieta ? (await db.collection('bc_modelos').doc(p.dieta).get()).data?.() : null;
+  if (md && md.coachUid === uid) await util.gravarPrescricao(x.comprador, 'dieta', { ...md.dados, arquivo: `Plano de ${eu.nome || 'seu coach'}`, importado_em: new Date().toISOString(), do_coach: true });
+  await compras.doc(id).set({ status: 'pago', confirmadoEm: Date.now() }, { merge: true });
+  await programas.doc(x.programa).set({ vendas: (p.vendas || 0) + 1 }, { merge: true });
+  const texto = `🎉 Pagamento confirmado! O programa “${x.titulo}” já está no seu app. Qualquer dúvida, é só falar aqui.`;
+  await db.collection('bc_conversas').doc(par(uid, x.comprador)).collection('mensagens').add({ de: uid, texto, em: Date.now() });
+  await avisarConversa(db, x.comprador, eu.nome, texto);
+  return [200, { status: 'pago' }];
+}
+
+module.exports = { entregarCompra, negocio, lojaVer, rodarCobrancas, situacaoMes };

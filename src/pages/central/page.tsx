@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
+import { mostrarAbertura } from "@/lib/abertura-nexia";
 import { useCentral, PARTES, haQuanto } from "./api";
 import type { Dados, Parte, Tarefa, TarefaGratis } from "./api"; // Importar TarefaGratis
 import { calcularAvisos } from "./avisos";
@@ -18,6 +19,7 @@ import { Icone } from "./icones";
 import InstalarApp from "./InstalarApp";
 import { BotaoAvisar } from "./Painel";
 import { Compacto, Grupo, useCelular } from "./celular";
+import CascaKernex from "./kernex/Casca";
 
 // Central Kernex: painel de controle de toda a Kernex. No computador, menu lateral + cabeçalho; no celular, app com barra de abas embaixo e uma tela por assunto.
 const ABAS: { id: Aba; nome: string; frase: string; icone: string }[] = [
@@ -49,6 +51,7 @@ const ACESSO_RAPIDO = [
 ];
 
 export default function CentralPage() {
+  useEffect(() => { mostrarAbertura("CENTRAL"); }, []); // abertura KERNEX (regra do dono: em todos os apps)
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
   const { buscar } = useCentral();
@@ -62,6 +65,11 @@ export default function CentralPage() {
   // Alerta aberto: undefined = fechado; null = lista de todos; número = um alerta.
   const [alerta, setAlerta] = useState<number | null | undefined>(undefined);
   const [versaoNova, setVersaoNova] = useState(false);
+  // Decidido 1 vez ao abrir. Só ?antiga=1 (ou o link de Conectar IAs, #sistema) abre a antiga.
+  // 09/11: o dono abria /central#inicio (o # que a antiga grava no endereço) e caía sempre na antiga.
+  const [antiga] = useState(() => new URLSearchParams(location.search).get("antiga") === "1" || location.hash === "#sistema");
+  // Na nova, tira o # velho do endereço para o favorito do navegador ficar /central.
+  useEffect(() => { if (!antiga && location.hash) history.replaceState(null, "", location.pathname + location.search); }, [antiga]);
   const [claro, setClaro] = useState<boolean>(() => {
     try {
       const v = localStorage.getItem("central-tema");
@@ -103,16 +111,33 @@ export default function CentralPage() {
     } catch { /* sem rede: confere na próxima */ }
   }, [buscar]);
 
-  useEffect(() => { if (!authLoading && user) conferir(); }, [authLoading, user, conferir]);
-  const ir = (a: Aba) => { setAba(a); history.replaceState(null, "", `#${a}`); window.scrollTo(0, 0); };
+  // 12/11: a Central nova (Casca) busca os próprios dados; os da antiga só carregam na antiga (antes quebravam a nova).
+  useEffect(() => { if (!authLoading && user && antiga) conferir(); }, [authLoading, user, conferir, antiga]);
+  
+  // Suporte a voltar no celular
+  useEffect(() => {
+    const aoVoltar = () => {
+      const abaAtual = location.hash.slice(1) as Aba || "inicio";
+      setAba(abaAtual);
+      setAlerta(undefined);
+    };
+    window.addEventListener("popstate", aoVoltar);
+    return () => window.removeEventListener("popstate", aoVoltar);
+  }, []);
+
+  const ir = (a: Aba) => { 
+    setAba(a); 
+    history.pushState(null, "", `#${a}`); 
+    window.scrollTo(0, 0); 
+  };
   const avisos = useMemo(() => calcularAvisos(d), [d]);
 
   // Com a Central aberta, confere de novo a cada 5 minutos e avisa no aparelho quando algo novo fica vermelho.
   useEffect(() => {
-    if (!user) return;
+    if (!user || !antiga) return;
     const t = setInterval(conferir, 5 * 60000);
     return () => clearInterval(t);
-  }, [user, conferir]);
+  }, [user, conferir, antiga]);
   const vermelhosVistos = useRef<Set<string> | null>(null);
   useEffect(() => {
     if (!d.saude) return;
@@ -168,20 +193,41 @@ export default function CentralPage() {
     </nav>
   );
 
+  // #3219: a Central nova é o padrão em /central (o dono pediu, 09/11: "no PC não abre a nova").
+  // A antiga continua em /central?antiga=1 (e /central#sistema, Conectar IAs). Qualquer outro # abre a nova.
+  if (!antiga) {
+    if (user) return <CascaKernex />;
+    return (
+      <div data-testid="kx-entrar" style={{ position: "fixed", inset: 0, display: "grid", placeItems: "center", background: "#060c22", color: "#eef3ff", fontFamily: "system-ui,sans-serif", padding: 16 }}>
+        <div style={{ textAlign: "center", maxWidth: 420, background: "#0f1a3d", border: "1px solid #1f2e5e", borderRadius: 18, padding: "28px 24px" }}>
+          <p style={{ fontSize: 24, fontWeight: 800, letterSpacing: ".06em", margin: 0 }}>KERNEX</p>
+          <p style={{ color: "#9aa8cf", margin: "4px 0 18px" }}>Central de Controle</p>
+          {authLoading ? <p>Carregando…</p> : (
+            <>
+              <p style={{ margin: "0 0 16px" }}>Entre como administrador para abrir a Central.</p>
+              <button type="button" onClick={() => navigate("/login?next=" + encodeURIComponent("/central"))} style={{ minHeight: 48, padding: "0 28px", borderRadius: 12, border: 0, background: "linear-gradient(135deg,#3b82f6,#2563eb)", color: "#fff", fontSize: 16, fontWeight: 700, cursor: "pointer" }}>Entrar</button>
+            </>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className={`${claro ? "central-claro bg-slate-50 text-slate-900" : "bg-[#0a0a0f] text-slate-100"} min-h-screen font-display antialiased pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-0`}>
       <aside className="hidden lg:block fixed inset-y-0 left-0 w-64 bg-white border-r border-slate-200 overflow-y-auto z-20">{MenuLateral}</aside>
       <div className="lg:pl-64">
         <header className="sticky top-0 z-10 bg-white/90 backdrop-blur border-b border-slate-200">
           <div className="flex items-center gap-3 px-4 lg:px-8 h-16">
-            {DO_MAIS.includes(aba) && (
-              <button className="lg:hidden p-2 -ml-2 text-indigo-600 cursor-pointer" onClick={() => ir("mais")} aria-label="Voltar para Mais" data-testid="central-voltar"><Icone nome="seta" className="w-5 h-5 rotate-180" /></button>
+            {(DO_MAIS.includes(aba) || (aba !== "inicio" && aba !== "mais")) && (
+              <button className="lg:hidden p-2 -ml-2 text-indigo-600 cursor-pointer" onClick={() => history.back()} aria-label="Voltar" data-testid="central-voltar"><Icone nome="seta" className="w-5 h-5 rotate-180" /></button>
             )}
             <div className="lg:hidden flex items-center gap-2 flex-1 min-w-0" data-testid="central-title">
               {aba === "inicio"
                 ? <><img src="/central-icon.svg" alt="" className="w-7 h-7" /><span className="font-bold">Kernex</span></>
                 : <span className="font-semibold text-lg truncate">{aba === "mais" ? "Mais" : ABAS.find((a) => a.id === aba)?.nome}</span>}
             </div>
+            <a href="/central" className="shrink-0 rounded-xl bg-indigo-600 text-[#fff] px-3 h-10 inline-flex items-center text-sm font-semibold" data-testid="central-ir-nova">Abrir a Central nova</a>
             <label className="hidden md:flex flex-1 max-w-xl items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 h-10 text-slate-400">
               <Icone nome="busca" className="w-5 h-5" />
               <input value={busca} onChange={(e) => setBusca(e.target.value)} onKeyDown={(e) => e.key === "Enter" && buscar2(busca)}

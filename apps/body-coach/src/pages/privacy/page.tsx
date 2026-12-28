@@ -9,7 +9,7 @@ const sections: { icon: string; title: string; text: string }[] = [
   {
     icon: 'ri-database-2-line',
     title: 'Dados que coletamos',
-    text: 'Nome, e-mail, respostas do questionário, refeições, check-ins, peso, fotos e exames que você mesmo envia.',
+    text: 'Nome, e-mail, respostas do questionário, refeições, check-ins, peso, fotos e exames que você mesmo envia. Também contamos quantas vezes cada tela é aberta, só em números somados, sem ligar a você.',
   },
   {
     icon: 'ri-focus-3-line',

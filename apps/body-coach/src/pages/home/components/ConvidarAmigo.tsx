@@ -3,6 +3,7 @@ import { useAuth } from '@/components/feature/AuthContext';
 import { chatApi } from '@/lib/chat';
 import { criarConvite, OPCOES_CONVITE, verAcesso, verCupom, type TipoConvite } from '@/lib/acesso';
 import { codigoIndicacao } from '@/lib/ferramentas/cartao';
+import { primeiroNome } from '@/lib/nome';
 
 // Monta o link curto de convite (com cupom, se houver) e a mensagem pronta para o WhatsApp.
 // Coach: link curto da equipe. Aluno comum: link de indicação (quem indicou ganha 1 mês quando o amigo assina).
@@ -22,8 +23,14 @@ export async function mandarConvite(texto: string): Promise<void> {
   if (typeof navigator.share === 'function') {
     try { await navigator.share({ text: texto }); return; } catch (e) { if ((e as Error).name === 'AbortError') return; }
   }
-  const url = `https://wa.me/?text=${encodeURIComponent(texto)}`;
-  if (!window.open(url, '_blank', 'noopener')) window.location.href = url;
+  abrirZap(texto);
+}
+
+// No app instalado o celular às vezes bloqueia a janela nova: aí o WhatsApp abre no lugar da tela (25/12/2026).
+export function abrirZap(texto: string, telefone = ''): void {
+  const url = `https://wa.me/${telefone}?text=${encodeURIComponent(texto)}`;
+  const w = window.open(url, '_blank');
+  if (w) { try { w.opener = null; } catch { /* outra origem */ } } else window.location.href = url;
 }
 
 export default function ConvidarAmigo({ onFechar }: { onFechar: () => void }) {
@@ -33,7 +40,8 @@ export default function ConvidarAmigo({ onFechar }: { onFechar: () => void }) {
   const [msg, setMsg] = useState('');
   const [dono, setDono] = useState(false);
   const [criando, setCriando] = useState<TipoConvite | ''>('');
-  const nome = (profile?.nickname || profile?.full_name || user?.email?.split('@')[0] || '').split(' ')[0];
+  const codigoEquipe = dono ? '' : codigoCoach;
+  const nome = primeiroNome(profile, user, '');
 
   useEffect(() => {
     chatApi<{ papel: string; codigo?: string }>({ acao: 'contatos' }).then((r) => { if (r.papel === 'coach' && r.codigo) setCodigoCoach(r.codigo); }).catch(() => { /* sem coach: link comum */ });
@@ -45,7 +53,9 @@ export default function ConvidarAmigo({ onFechar }: { onFechar: () => void }) {
     setMsg(''); setCriando(tipo);
     try {
       const { cupom: novo } = await criarConvite(tipo, valor);
-      const link = linkConvite(window.location.origin, import.meta.env.BASE_URL, codigoCoach, novo.codigo, '');
+      // Dono: o convite do app não leva o código de personal dele (quem entrava virava aluno dele sem querer).
+      // Para chamar aluno de verdade, o coach usa Convidar alunos.
+      const link = linkConvite(window.location.origin, import.meta.env.BASE_URL, codigoEquipe, novo.codigo, '');
       await mandarConvite(recadoConvite(nome, link, novo.pct, novo.diasGratis ?? 0));
       setMsg(`Convite ${novo.codigo} criado (1 uso, vale 30 dias).`);
     } catch (e) { setMsg((e as Error).message); } finally { setCriando(''); }
@@ -58,10 +68,11 @@ export default function ConvidarAmigo({ onFechar }: { onFechar: () => void }) {
     if (c) {
       try { pct = (await verCupom(c)).pct; } catch (e) { setMsg((e as Error).message); return null; }
     }
-    const link = linkConvite(window.location.origin, import.meta.env.BASE_URL, codigoCoach, c, user ? codigoIndicacao(user.id) : '');
+    const link = linkConvite(window.location.origin, import.meta.env.BASE_URL, codigoEquipe, c, user ? codigoIndicacao(user.id) : '');
     return { link, texto: recadoConvite(nome, link, pct) };
   };
-  const zap = async () => { const r = await preparar(); if (r) window.open(`https://wa.me/?text=${encodeURIComponent(r.texto)}`, '_blank', 'noopener'); };
+  const zap = async () => { const r = await preparar(); if (r) abrirZap(r.texto); };
+  const comoAluno = () => mandarConvite(`Oi! Aqui é ${nome || 'o seu coach'}. Entre na minha equipe de treino no Body Coach, é só tocar no link: ${linkConvite(window.location.origin, import.meta.env.BASE_URL, codigoCoach, '')}`);
   const copiar = async () => {
     const r = await preparar();
     if (!r) return;
@@ -74,7 +85,7 @@ export default function ConvidarAmigo({ onFechar }: { onFechar: () => void }) {
         <h2 className="font-heading text-base font-semibold text-foreground-950"><i className="ri-user-add-line mr-1"></i>Convidar um amigo</h2>
         <button type="button" onClick={onFechar} aria-label="Fechar" className="text-foreground-500"><i className="ri-close-line text-xl"></i></button>
       </div>
-      <p className="mt-1 text-sm text-foreground-700">{codigoCoach ? 'Quem entrar pelo seu link entra na sua equipe.' : 'Mande o seu link por WhatsApp.'} Tem cupom de desconto? Coloque abaixo e ele vai junto no link.</p>
+      <p className="mt-1 text-sm text-foreground-700">{codigoEquipe ? 'Quem entrar pelo seu link entra na sua equipe.' : 'Mande o seu link por WhatsApp.'} Tem cupom de desconto? Coloque abaixo e ele vai junto no link.</p>
       {dono && (
         <div className="mt-2 grid grid-cols-2 gap-2" aria-label="Convite com desconto">
           {OPCOES_CONVITE.map((o) => (
@@ -89,6 +100,8 @@ export default function ConvidarAmigo({ onFechar }: { onFechar: () => void }) {
         <button type="button" onClick={() => void zap()} className="rounded-xl bg-[#128C7E] px-4 py-2 text-sm font-semibold text-white"><i className="ri-whatsapp-line mr-1"></i>Enviar no WhatsApp</button>
         <button type="button" onClick={() => void copiar()} className="rounded-xl border border-primary-300 px-4 py-2 text-sm font-semibold text-primary-700"><i className="ri-file-copy-line mr-1"></i>Copiar mensagem</button>
       </div>
+      {dono && codigoCoach && <button type="button" onClick={() => void comoAluno()} data-testid="convidar-aluno" className="mt-2 w-full rounded-xl border border-primary-300 px-4 py-2.5 text-sm font-semibold text-primary-700"><i className="ri-group-line mr-1"></i>Convidar para ser meu aluno</button>}
+      {user && <p className="mt-3 break-all rounded-lg border border-background-200 bg-background-50 px-3 py-2 text-xs text-foreground-800" aria-label="Seu link de convite">{linkConvite(window.location.origin, import.meta.env.BASE_URL, codigoEquipe, cupom.trim().toUpperCase(), codigoIndicacao(user.id))}</p>}
       {msg && <p role="status" className="mt-2 text-sm text-primary-700">{msg}</p>}
     </section>
   );

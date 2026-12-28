@@ -77,7 +77,8 @@ test('PR6. ler print usa só IA grátis com visão e descarta item inválido', a
     }),
   };
   const r = await p.lerPrint([{ mime: 'image/png', data: 'AAAA' }], deps);
-  assert.deepEqual(usados, ['nvidia']); // lista própria de visão vem primeiro; nunca anthropic nem modelo sem visão
+  assert.ok(usados.length >= 1 && usados.length <= 3, 'corrida escalonada: até 3 IAs'); // 17/11: corrida (tests/contrato/finance-print-rapido)
+  assert.ok(!usados.includes('anthropic'), 'nunca anthropic nem modelo sem visão');
   assert.equal(r.itens.length, 1);
   assert.equal(r.descartados.length, 1);
 });
@@ -150,7 +151,7 @@ test('PR9. print de corretora: ativo com ticker vira FII/ação, total do print 
   assert.equal(r.itens[0].ticker, 'MXRF11');
   assert.equal(r.itens[0].valor, 6000);
   assert.equal(r.itens[1].tipo, 'acoes');
-  assert.deepEqual(r.conferencia, [{ total_print: 10000, soma_itens: 9000, confere: false }]);
+  assert.deepEqual(r.conferencia, [{ total_print: 10000, soma_itens: 9000, confere: false, itens: 2 }]);
   assert.equal(p.conferir(1000, 1005).confere, true);
 });
 

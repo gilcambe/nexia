@@ -33,11 +33,12 @@ export function aprenderHorarios(refeicoes: { time?: string; created_at?: string
 }
 
 // Junta o que foi aprendido às preferências atuais (só troca o que tem dado suficiente).
-export function aplicarAprendido<P extends { treino: { ativo: boolean; hora: string }; agua: { ativo: boolean; de: string; ate: string; cada: number }; refeicao?: { ativo: boolean; horas: string[] } }>(prefs: P, a: Aprendido): P {
+export function aplicarAprendido<P extends { treino: { ativo: boolean; hora: string }; agua: { ativo: boolean; de: string; ate: string; cada: number }; refeicao?: { ativo: boolean; horas: string[]; nomes?: Record<string, string>; antes?: number } }>(prefs: P, a: Aprendido): P {
   return {
     ...prefs,
     treino: a.treino ? { ...prefs.treino, hora: a.treino } : prefs.treino,
     agua: a.agua ? { ...prefs.agua, ...a.agua } : prefs.agua,
-    refeicao: a.refeicoes.length ? { ativo: prefs.refeicao?.ativo ?? false, horas: a.refeicoes } : prefs.refeicao,
+    // Com a dieta importada, os horários são os dela: o app não troca pelos do uso.
+    refeicao: a.refeicoes.length && !Object.keys(prefs.refeicao?.nomes ?? {}).length ? { ativo: prefs.refeicao?.ativo ?? false, horas: a.refeicoes } : prefs.refeicao,
   };
 }

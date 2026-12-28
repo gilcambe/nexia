@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { handler } = require('../../netlify/functions/body-coach-ai.js');
+const { handler, modelosConversa, TEMPO_TOTAL_MS } = require('../../netlify/functions/body-coach-ai.js');
 
 test('BCAI1. OPTIONS responde 204 e GET é recusado', async () => {
   assert.equal((await handler({ httpMethod: 'OPTIONS', headers: {} })).statusCode, 204);
@@ -49,11 +49,26 @@ test('BCAI-loja. a Loja tem mais de 80 produtos, ids únicos e o código de afil
   const fs = require('node:fs'); const os = require('node:os'); const path = require('node:path'); const ts = require('typescript');
   const src = fs.readFileSync(path.join(__dirname, '../../apps/body-coach/src/lib/ferramentas/loja.ts'), 'utf8');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bc-loja-'));
-  fs.writeFileSync(path.join(dir, 'loja.mjs'), ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText);
+  const tr = (t) => ts.transpileModule(t, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText.split("from './lojaCatalogo'").join("from './lojaCatalogo.mjs'").split("from './lojaCatalogo2'").join("from './lojaCatalogo2.mjs'");
+  fs.writeFileSync(path.join(dir, 'loja.mjs'), tr(src));
+  fs.writeFileSync(path.join(dir, 'lojaCatalogo.mjs'), tr(fs.readFileSync(path.join(__dirname, '../../apps/body-coach/src/lib/ferramentas/lojaCatalogo.ts'), 'utf8')));
+  fs.writeFileSync(path.join(dir, 'lojaCatalogo2.mjs'), tr(fs.readFileSync(path.join(__dirname, '../../apps/body-coach/src/lib/ferramentas/lojaCatalogo2.ts'), 'utf8')));
   const m = await import(require('node:url').pathToFileURL(path.join(dir, 'loja.mjs')).href);
-  assert.ok(m.PRODUTOS.length >= 80);
+  assert.ok(m.PRODUTOS.length >= 800);
   assert.equal(new Set(m.PRODUTOS.map((x) => x.id)).size, m.PRODUTOS.length);
+  assert.equal(new Set(m.PRODUTOS.map((x) => x.nome.toLowerCase())).size, m.PRODUTOS.length, 'nome repetido');
   assert.match(m.linkAmazon('whey'), /[?&]tag=gilcambe-20/);
+  // Dono 14/12/2026: no mínimo 50 produtos em cada categoria.
+  const porCat = {};
+  for (const p of m.PRODUTOS) porCat[p.categoria] = (porCat[p.categoria] || 0) + 1;
+  for (const [c, n] of Object.entries(porCat)) assert.ok(n >= 50, `${c} tem só ${n}`);
+  // Mais lojas: Shopee sempre (afiliado quando houver) e lojas com busca conferida.
+  assert.equal(m.linkShopee('whey protein'), 'https://shopee.com.br/search?keyword=whey+protein');
+  assert.equal(m.linkShopee('whey', 'https://s.shopee.com.br/abc'), 'https://s.shopee.com.br/abc');
+  const lojas = Object.fromEntries(m.OUTRAS_LOJAS.map((l) => [l.nome, l.link('corda de pular')]));
+  assert.equal(lojas.Americanas, 'https://www.americanas.com.br/busca/corda-de-pular');
+  assert.equal(lojas.AliExpress, 'https://pt.aliexpress.com/w/wholesale-corda-de-pular.html');
+  assert.match(lojas.Decathlon, /^https:\/\/www\.decathlon\.com\.br\/busca\?query=corda/);
 });
 
 test('BCAI-avaliacoes. análise sincera e produto por foto existem, com limite de fotos', () => {
@@ -62,4 +77,32 @@ test('BCAI-avaliacoes. análise sincera e produto por foto existem, com limite d
   assert.match(src, /PRODUTO/);
   assert.match(src, /slice\(0, 4\)/);
   assert.match(src, /Mande a foto do produto/);
+});
+
+test('BCAI-tempo. TEMPO_TOTAL_MS é exportado como 22000 ms', () => {
+  assert.equal(TEMPO_TOTAL_MS, 22000);
+});
+
+test('BCAI-modelos-conversa. filtra anthropic, codestral e coder preservando a ordem', () => {
+  const lista = [
+    { provider: 'anthropic', model: 'claude-3-5-sonnet' },
+    { provider: 'codestral', model: 'codestral-latest' },
+    { provider: 'mistral', model: 'codestral-2501' },
+    { provider: 'openrouter', model: 'deepseek-coder-v2' },
+    { provider: 'google', model: 'gemini-2.0-flash' },
+    { provider: 'groq', model: 'llama-3.3-70b-versatile' },
+  ];
+  assert.deepEqual(modelosConversa(lista), [
+    { provider: 'google', model: 'gemini-2.0-flash' },
+    { provider: 'groq', model: 'llama-3.3-70b-versatile' },
+  ]);
+  assert.deepEqual(modelosConversa(null), []);
+  assert.deepEqual(modelosConversa([]), []);
+});
+
+test('foto: além das IAs de sempre, há duas grátis a mais que enxergam (23/12/2026)', () => {
+  const { VISAO_EXTRA } = require('../../netlify/functions/body-coach-ai.js');
+  const { createOpenAICompatibleProvider } = require('../../nexia-ai/model-router/providers/openai-compatible');
+  assert.equal(VISAO_EXTRA.length, 2);
+  for (const d of VISAO_EXTRA) assert.equal(createOpenAICompatibleProvider(d.provider, { env: {} }).capabilities(d.model).vision, true, d.model);
 });

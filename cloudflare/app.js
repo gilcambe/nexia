@@ -147,13 +147,17 @@ async function webConfigFromServiceAccount(env, fetchImpl) {
 // usa o próprio host como authDomain (o /__/auth desse host já é repassado ao Firebase em proxyAuth).
 // Sem a variável, nada muda. Ligar só depois de cadastrar os endereços no Firebase e no Google
 // (passo a passo no PR do #1013). Para desfazer, apague a variável.
-const KERNEX_HOSTS = ['kernex.com.br', 'bodycoach.kernex.com.br', 'cortex.kernex.com.br'];
+const KERNEX_HOSTS = ['kernex.com.br', 'bodycoach.kernex.com.br', 'cortex.kernex.com.br', 'finance.kernex.com.br'];
 function authDomainProprio(env, request) {
   if (!request) return '';
-  if (String(env.KERNEX_AUTH_PROPRIO || '').trim() === '1') {
+  // '1' liga em todos os hosts da lista; ou uma lista separada por vírgula liga só nesses
+  // (ex.: "bodycoach.kernex.com.br"), para ligar um domínio por vez, conforme ele é cadastrado no Google.
+  const liga = String(env.KERNEX_AUTH_PROPRIO || '').trim().toLowerCase();
+  if (liga) {
     let host = '';
     try { host = new URL(request.url).hostname.toLowerCase(); } catch { host = ''; }
-    if (KERNEX_HOSTS.includes(host)) return host;
+    const escolhidos = liga === '1' ? KERNEX_HOSTS : liga.split(',').map((h) => h.trim()).filter(Boolean);
+    if (KERNEX_HOSTS.includes(host) && escolhidos.includes(host)) return host;
   }
   const dom = String(env.FIREBASE_AUTH_PROXY_DOMAIN || '').trim();
   if (!dom || !request.headers.get('X-Nexia-Proxy')) return '';
@@ -203,15 +207,26 @@ const BODY_COACH_PREFIX = '/body-coach';
 const HOME_POR_HOST = {
   'bodycoach.kernex.com.br': BODY_COACH_PREFIX + '/',
   'cortex.kernex.com.br': '/cortex',
+  'ces.kernex.com.br': '/ces/landing', // CES no padrão de domínio KERNEX (11/11/2026)
+  'finance.kernex.com.br': '/prumo/', // Kernex Finance no domínio KERNEX (#3556, 12/11/2026)
 };
 
 const extOf = p => { const m = /\.[^./]+$/.exec(p); return m ? m[0].toLowerCase() : ''; };
+
+// 27/12/2026: nos endereços *.kernex.com.br, sempre https, sem vazar o endereço completo e sem abrir dentro de site de estranhos.
+function protegerHost(headers, host) {
+  if (!HOME_POR_HOST[host]) return;
+  headers.set('Strict-Transport-Security', 'max-age=31536000');
+  headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  headers.set('Content-Security-Policy', "frame-ancestors 'self' https://kernex.com.br https://*.kernex.com.br; base-uri 'self'; object-src 'none'");
+}
 
 async function fromAssets(assets, url, path, method) {
   const r = await assets.fetch(new Request(new URL(path, url.origin), { method: method === 'HEAD' ? 'HEAD' : 'GET' }));
   if (r.status !== 200) return null;
   const headers = new Headers(r.headers);
   headers.set('X-Content-Type-Options', 'nosniff');
+  protegerHost(headers, url.hostname);
   const cacheable = ['.css', '.woff2', '.svg', '.png', '.jpg', '.ico', '.woff', '.ttf', '.webp', '.js'].includes(extOf(path));
   headers.set('Cache-Control', cacheable && /\/assets\//.test(path) ? 'public, max-age=31536000, immutable' : 'no-cache');
   return new Response(r.body, { status: 200, headers });
@@ -288,6 +303,17 @@ async function atender(request, env, { getFunction }, reqId) {
   populateProcessEnv(env);
   const url = new URL(request.url);
   const pathname = url.pathname.replace(/\/\/+/g, '/').replace(/(.+)\/$/, '$1') || '/';
+
+  // Kernex Finance: "Compartilhar → Kernex Finance" é recebido pelo service worker do app. Se ele ainda não estiver
+  // ativo, o pedido chega aqui: volta para o app (que avisa para compartilhar de novo) em vez de mostrar erro 405.
+  if (request.method === 'POST' && pathname === '/prumo/compartilhar') {
+    return new Response(null, { status: 303, headers: { Location: '/prumo/?compartilhado=0' } });
+  }
+
+  // #4430: conector MCP da KERNEX (Muse, Claude, ChatGPT) e o login OAuth dele. Responde também o OPTIONS (CORS próprio).
+  if (pathname === '/mcp' || pathname.startsWith('/mcp/') || pathname.startsWith('/.well-known/oauth-') || pathname === '/.well-known/openid-configuration') {
+    return runFunction('kernex-mcp', request, url, env, getFunction, reqId);
+  }
 
   if (request.method === 'OPTIONS') {
     // APIs dos sites de clientes (…pages.dev): quem chama é uma página em OUTRO endereço e a autenticação vai no

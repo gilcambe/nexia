@@ -44,12 +44,12 @@ export default function RecuperacaoCard() {
           const status = statusRecuperacao(pct);
           return (
             <div key={g.id} className="flex flex-col items-center justify-center text-center">
-              <span className="text-[10px] font-medium text-foreground-600 truncate w-full px-0.5">
+              <span className="text-[11px] font-medium text-foreground-600 truncate w-full px-0.5">
                 {g.rotulo}
               </span>
               <div className="mt-0.5 flex items-center gap-1">
                 <span className={`h-2 w-2 rounded-full ${status.corBg} shrink-0`} title={`${g.rotulo}: ${pct}%`} />
-                <span className="text-[10px] font-semibold text-foreground-800">{pct}%</span>
+                <span className="text-[11px] font-semibold text-foreground-800">{pct}%</span>
               </div>
             </div>
           );

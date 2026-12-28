@@ -1,17 +1,12 @@
 'use strict';
 // NEXIA Viagens: lista de contas/clientes de viagens por dia (usada por netlify/functions/viagens.js).
 // Para criar uma conta de viagem nova: acrescente uma entrada aqui com o código do primeiro acesso
-// guardado SÓ como hash (PBKDF2). Gere com: node scripts/viagem-codigo.js
+// guardado SÓ como hash (PBKDF2). Gere com: node scripts/viagem-codigo.js (criado em 11/11/2026)
 // Se a conta não tem hash de senha/código, o painel exibe aviso informando que a conta ainda não foi ativada.
 
 const VIAGENS = {
   viajantepro: {
     nome: 'Viajante Pro',
-    // Senhas iniciais (só hash): ADMIN01 (dono do sistema) e VIAJANTE01 (o dono). Valem até alguém trocar a senha no painel ("Sua Conta").
-    senhas_iniciais: [
-      { salt: 'd3451e7f34a8549290d4cda5b069c80b', hash: '0752321472aaccfe5e23961d97417d85e6b25587c15a30b6f71e8a2ac650a35c' },
-      { salt: '35fce0ac05eb77d81226cb448b58fc8c', hash: '3fce054c8c8429bbe1597656e9d715bbdfa0acb7fb2cb5f4291d2218e5cc3090' },
-    ],
     versao: 1,
     codigo_salt: 'f880ae6ea10238de715a549b8abb05f2',
     codigo_hash: 'e2d165583a27c742b72aff5b13db118428b7fb093222087a37692a24dfe75a38',
@@ -38,12 +33,10 @@ const VIAGENS = {
       mensagem_pedido: 'Pedido de viagem recebido com sucesso! Aguarde o contato para confirmação do sinal.',
     },
   },
-  // Conta de TESTE do dono (dados fictícios, separada da conta real do Viajante Pro). Código de primeiro acesso: ADMIN01.
   'viagem-teste': {
     nome: 'Viagem TESTE',
     versao: 1,
-    codigo_salt: '741f44f11bf2f1e6e9718acc2773a4b8',
-    codigo_hash: 'd8f233466c67103e1dbc729a74542adf852c7cbef2a5c5a3fa19f9c02f6f2225',
+    // Código de primeiro acesso DESATIVADO em 11/11/2026 (o valor tinha vazado em comentário público). Para reativar: node scripts/locacao-codigo.js (locação) ou node scripts/viagem-codigo.js (viagens).
     config: {
       nome: 'Viagem TESTE (não é o site real)',
       whatsapp: '5511941247074',
@@ -62,6 +55,34 @@ const VIAGENS = {
       dias_a_frente: 540,
       aviso: 'AMBIENTE DE TESTE',
       mensagem_pedido: 'Pedido de teste recebido com sucesso!',
+    },
+  },
+  // KERNEX Viagens — conta de DEMONSTRAÇÃO do modelo (dados fictícios; vendas). Código de primeiro acesso: só com o dono (aqui só o hash).
+  'demo-viagens': {
+    nome: 'KERNEX Viagens (demonstração)',
+    codigo_salt: '902d31fc4c83c297a070155f231a1f0e',
+    codigo_hash: '32ba2a82cb94d1312b23dde5ee088deea53d74f36d0a7c4910a19552d23f8389',
+    versao: 1,
+    config: {
+      nome: 'Agência Exemplo',
+      whatsapp: '5511944037259', // WhatsApp da KERNEX: quem testar a demonstração fala com a KERNEX
+      instagram: '',
+      destinos: [
+        { id: 'nordeste', nome: 'Nordeste Brasileiro', descricao: 'Praias e cultura (exemplo)' },
+        { id: 'sul', nome: 'Serra Gaúcha', descricao: 'Montanhas e gastronomia (exemplo)' },
+        { id: 'exterior', nome: 'Internacional', descricao: 'Roteiros sob medida (exemplo)' },
+      ],
+      extras: [
+        { id: 'seguro', nome: 'Seguro Viagem', descricao: 'Seguro completo para sua viagem', valor: 0, ativo: true },
+        { id: 'translado', nome: 'Translado', descricao: 'Transporte do aeroporto para o hotel', valor: 0, ativo: true },
+      ],
+      sinal: { tipo: 'percentual', valor: 30 },
+      pix: { chave: '', titular: '' },
+      prazo_horas: 48,
+      antecedencia_dias: 0,
+      dias_a_frente: 365,
+      aviso: 'DEMONSTRAÇÃO KERNEX — esta agência é fictícia; os pedidos não são reservas reais.',
+      mensagem_pedido: 'Pedido de demonstração recebido! Esta agência é fictícia. Fale com a KERNEX para ter a sua.',
     },
   },
 };

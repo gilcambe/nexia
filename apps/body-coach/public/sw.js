@@ -1,6 +1,6 @@
 // Versão do cache: suba a cada mudança deste arquivo (o activate apaga os caches antigos).
 // Regras: HTML e API sempre pela rede primeiro; /api/ e o login do Firebase (/__/) nunca vão para o cache.
-const CACHE = 'body-coach-v5';
+const CACHE = 'body-coach-v7';
 // Abertura instantânea: sem resposta da rede neste tempo, abre a casca guardada e a rede atualiza depois.
 const ESPERA_REDE_MS = 3500;
 const MAX_ITENS = 120;
@@ -26,10 +26,21 @@ self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) =
 function naoGuarda(req, url) {
   return req.method !== 'GET' || url.origin !== self.location.origin || url.pathname.includes('/api/') || url.pathname.includes('/__/');
 }
+// Arquivo compartilhado de outro app (WhatsApp, Arquivos...): guarda e abre a tela que pergunta o que é.
+async function receber(req) {
+  try {
+    const arquivos = (await req.formData()).getAll('arquivos').filter((a) => a && a.size > 0).slice(0, 4);
+    await caches.delete('bc-recebido');
+    const c = await caches.open('bc-recebido');
+    await Promise.all(arquivos.map((a, i) => c.put(`./recebido-${i}`, new Response(a, { headers: { 'content-type': a.type || 'application/octet-stream', 'x-nome': encodeURIComponent(a.name || `arquivo-${i + 1}`) } }))));
+  } catch { /* a tela avisa que nada chegou */ }
+  return Response.redirect(new URL('./receber', self.registration.scope).href, 303);
+}
 const guardavel = (res) => res && res.ok && res.type === 'basic';
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   const url = new URL(req.url);
+  if (req.method === 'POST' && url.origin === self.location.origin && url.pathname === new URL('./receber', self.registration.scope).pathname) { e.respondWith(receber(req)); return; }
   if (naoGuarda(req, url)) return;
   if (req.mode === 'navigate') {
     // Rede primeiro (deploy novo chega na hora). Rede lenta ou sem internet: a casca guardada abre na hora.
@@ -76,16 +87,21 @@ self.addEventListener('fetch', (e) => {
 
 // Avisos no celular (Web Push): mensagem do coach/aluno, hora do treino, beber água.
 self.addEventListener('push', (e) => {
+  // Bolinha no ícone do app; some quando a pessoa abre (25/12/2026).
+  if (self.navigator && self.navigator.setAppBadge) self.navigator.setAppBadge().catch(() => {});
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch { d = { corpo: e.data ? e.data.text() : '' }; }
   e.waitUntil(self.registration.showNotification(d.titulo || 'Body Coach', {
     body: d.corpo || '', icon: 'icon-192.png', badge: 'badge-96.png', tag: d.tag || undefined, renotify: !!d.tag,
-    vibrate: [200, 100, 200], data: { url: d.url || '' },
+    vibrate: [200, 100, 200], data: { url: d.url || '', acoes: d.acoes || [] }, actions: (d.acoes || []).map((a) => ({ action: a.id, title: a.nome })),
   }));
 });
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
-  const alvo = new URL(`./${(e.notification.data && e.notification.data.url) || ''}`, self.registration.scope).href;
+  const dados = e.notification.data || {};
+  const acao = e.action ? (dados.acoes || []).find((a) => a.id === e.action) : null;
+  if (acao && !acao.url) return; // "Pulei": só fecha o aviso
+  const alvo = new URL(`./${(acao ? acao.url : dados.url) || ''}`, self.registration.scope).href;
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((lista) => {
     const aberta = lista.find((c) => c.url.startsWith(self.registration.scope));
     if (aberta) return aberta.focus().then((c) => (c && 'navigate' in c ? c.navigate(alvo) : c));

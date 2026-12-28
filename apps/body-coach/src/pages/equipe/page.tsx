@@ -46,17 +46,22 @@ export default function EquipePage() {
       {erro && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{erro}</p>}
       {!e && !erro && <p className="text-center text-sm text-foreground-500"><i className="ri-loader-4-line mr-2 animate-spin"></i>Carregando...</p>}
 
-      {e && !e.coach && (
+      {e && !e.coach && !e.parceiro && (
         <Card padding="p-5"><p className="text-sm text-foreground-600">Você ainda não está na equipe de um coach. Abra a <Link to="/chat" className="font-semibold text-primary-600">Conversa</Link> e digite o código que ele passou.</p></Card>
       )}
 
-      {e?.coach && (
+      {e && (e.coach || e.parceiro) && (
         <ul className="space-y-3" data-testid="minha-equipe">
-          <Pessoa uid={e.coach.uid} nome={e.coach.nome} foto={e.coach.foto} papel="Coach principal" parte={parteDoCoach} />
+          {e.coach && <Pessoa uid={e.coach.uid} nome={e.coach.nome} foto={e.coach.foto} papel="Coach principal" parte={parteDoCoach} />}
           {e.parceiro && <Pessoa uid={e.parceiro.uid} nome={e.parceiro.nome} foto={e.parceiro.foto} papel={e.parceiro.parte === 'dieta' ? 'Nutricionista' : 'Personal'} parte={NOME_PARTE[e.parceiro.parte]} onTirar={() => void sair()} ocupado={ocupado} />}
         </ul>
       )}
 
+      {e && !e.parceiro && (
+        <Link to="/ferramentas/nutricionistas" className="flex items-center gap-3 rounded-2xl border border-background-200 bg-background-50 p-4">
+          <i className="ri-user-search-line text-xl text-primary-600"></i><span className="flex-1 text-sm font-semibold text-foreground-900">Encontre um nutricionista</span><i className="ri-arrow-right-s-line text-lg text-foreground-500"></i>
+        </Link>
+      )}
       {e?.coach && !e.parceiro && (
         <Card padding="p-5">
           <h2 className="font-heading text-base font-semibold text-foreground-950"><i className="ri-user-add-line mr-1 text-primary-600"></i>Adicionar um profissional</h2>

@@ -559,9 +559,7 @@ function painelDe(slug, cadastro = {}) {
 function createHandler(deps = {}) {
   const getDb = deps.getDb || (() => require('./firebase-init').db);
   const getMw = deps.getMw || (() => require('./middleware'));
-  const getCadastro = deps.getCadastro || (slug => {
-    try { return require('../../clientes/locacoes.js').LOCACOES[slug]; } catch { return undefined; }
-  });
+  const getCadastro = deps.getCadastro || (slug => require('../../lib/cadastro-banco.js').buscarCadastro('locacao', slug, () => require('../../clientes/locacoes.js').LOCACOES, getDb));
   const getLista = deps.getLista || (() => {
     try { return require('../../clientes/locacoes.js').LOCACOES; } catch { return {}; }
   });
@@ -604,7 +602,7 @@ function createHandler(deps = {}) {
 
     const slug = str(method === 'GET' ? q.site : body.site, 40).toLowerCase();
     if (!SLUG_RE.test(slug)) return res(400, { error: 'Conta de locação inválida.' });
-    const cadastro = getCadastro(slug);
+    const cadastro = await getCadastro(slug);
     if (!cadastro) return res(404, { error: 'Esta conta de locação não existe.' });
     const db = getDb();
     if (!db) return res(503, { error: 'Serviço indisponível. Tente de novo em instantes.' });
@@ -978,7 +976,7 @@ function createHandler(deps = {}) {
         return res(200, { ok: true, token: await novaSessao() });
       }
 
-      // Senhas iniciais (ex.: ADMIN01 e AMANDA01) valem até alguém trocar a senha em "Sua Conta".
+      // Senhas iniciais (cadastradas só como hash em clientes/locacoes.js) valem até alguém trocar a senha em "Sua Conta".
       const confereInicial = async txt => {
         if (dados.senha_personalizada === true || !Array.isArray(cadastro.senhas_iniciais) || typeof txt !== 'string') return false;
         const norm = txt.trim().toUpperCase().slice(0, 100);

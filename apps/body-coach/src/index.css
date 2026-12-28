@@ -5,30 +5,30 @@
 
 :root {
   /* background — warm neutral surfaces */
-  --background-50: 0.986 0.005 100;
-  --background-100: 0.972 0.007 100;
-  --background-200: 0.945 0.011 100;
-  --background-300: 0.900 0.014 100;
-  --background-400: 0.82 0.02 90;
-  --background-500: 0.70 0.02 80;
-  --background-600: 0.58 0.02 80;
-  --background-700: 0.46 0.02 80;
-  --background-800: 0.36 0.02 80;
-  --background-900: 0.26 0.02 80;
-  --background-950: 0.18 0.015 80;
+  --background-50: 0.995 0.002 260;
+  --background-100: 0.972 0.004 260;
+  --background-200: 0.930 0.006 260;
+  --background-300: 0.880 0.008 260;
+  --background-400: 0.780 0.010 260;
+  --background-500: 0.660 0.012 260;
+  --background-600: 0.540 0.014 260;
+  --background-700: 0.430 0.014 260;
+  --background-800: 0.330 0.014 260;
+  --background-900: 0.250 0.014 260;
+  --background-950: 0.180 0.014 260;
 
   /* primary — ember orange brand/CTA */
-  --primary-50: 0.97 0.04 70;
-  --primary-100: 0.94 0.07 65;
-  --primary-200: 0.89 0.10 60;
-  --primary-300: 0.82 0.13 55;
-  --primary-400: 0.74 0.15 50;
-  --primary-500: 0.64 0.17 42;
-  --primary-600: 0.55 0.17 38;
-  --primary-700: 0.46 0.15 35;
-  --primary-800: 0.37 0.13 32;
-  --primary-900: 0.29 0.11 30;
-  --primary-950: 0.22 0.09 28;
+  --primary-50: 0.975 0.025 50;
+  --primary-100: 0.945 0.055 48;
+  --primary-200: 0.900 0.095 46;
+  --primary-300: 0.840 0.140 44;
+  --primary-400: 0.760 0.180 42;
+  --primary-500: 0.680 0.205 38;
+  --primary-600: 0.600 0.200 36;
+  --primary-700: 0.510 0.175 34;
+  --primary-800: 0.420 0.145 32;
+  --primary-900: 0.330 0.110 30;
+  --primary-950: 0.250 0.080 30;
 
   /* accent — growth / recovery green */
   --accent-50: 0.96 0.04 150;
@@ -57,47 +57,50 @@
   --secondary-950: 0.21 0.05 75;
 
   /* foreground — charcoal */
-  --foreground-50: 0.98 0.004 90;
-  --foreground-100: 0.96 0.005 90;
-  --foreground-200: 0.92 0.006 90;
-  --foreground-300: 0.84 0.007 90;
-  --foreground-400: 0.72 0.008 90;
-  --foreground-500: 0.58 0.010 90;
-  --foreground-600: 0.48 0.011 90;
-  --foreground-700: 0.40 0.012 90;
-  --foreground-800: 0.32 0.013 90;
-  --foreground-900: 0.25 0.014 90;
-  --foreground-950: 0.18 0.015 90;
+  --foreground-50: 0.985 0.002 260;
+  --foreground-100: 0.960 0.004 260;
+  --foreground-200: 0.910 0.006 260;
+  --foreground-300: 0.820 0.008 260;
+  --foreground-400: 0.700 0.010 260;
+  --foreground-500: 0.560 0.012 260;
+  --foreground-600: 0.460 0.014 260;
+  --foreground-700: 0.380 0.016 260;
+  --foreground-800: 0.300 0.018 260;
+  --foreground-900: 0.230 0.018 260;
+  --foreground-950: 0.165 0.018 260;
 
-  --font-heading: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --font-heading: 'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, sans-serif;
   --font-body: 'Inter', ui-sans-serif, system-ui, sans-serif;
   --font-label: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  /* cor da página atrás dos cartões (redesign 2) */
+  --page: 0.965 0.005 260;
 }
 
 .dark {
-  --background-50: 0.19 0.015 80;
-  --background-100: 0.22 0.015 80;
-  --background-200: 0.27 0.018 80;
-  --background-300: 0.34 0.020 80;
-  --background-400: 0.44 0.022 80;
-  --background-500: 0.55 0.02 80;
-  --background-600: 0.66 0.018 84;
-  --background-700: 0.78 0.014 90;
-  --background-800: 0.86 0.011 96;
-  --background-900: 0.92 0.008 100;
-  --background-950: 0.97 0.005 100;
+  --page: 0.145 0.010 265;
+  --background-50: 0.205 0.012 265;
+  --background-100: 0.240 0.013 265;
+  --background-200: 0.290 0.014 265;
+  --background-300: 0.350 0.015 265;
+  --background-400: 0.450 0.016 265;
+  --background-500: 0.560 0.016 265;
+  --background-600: 0.660 0.014 265;
+  --background-700: 0.760 0.012 265;
+  --background-800: 0.850 0.010 265;
+  --background-900: 0.920 0.006 265;
+  --background-950: 0.970 0.004 265;
 
-  --foreground-50: 0.18 0.015 90;
-  --foreground-100: 0.22 0.015 90;
-  --foreground-200: 0.28 0.018 90;
-  --foreground-300: 0.36 0.020 90;
-  --foreground-400: 0.46 0.022 90;
-  --foreground-500: 0.56 0.018 90;
-  --foreground-600: 0.68 0.014 90;
-  --foreground-700: 0.80 0.010 90;
-  --foreground-800: 0.88 0.008 90;
-  --foreground-900: 0.94 0.005 90;
-  --foreground-950: 0.98 0.004 90;
+  --foreground-50: 0.180 0.012 265;
+  --foreground-100: 0.220 0.012 265;
+  --foreground-200: 0.290 0.014 265;
+  --foreground-300: 0.380 0.016 265;
+  --foreground-400: 0.520 0.016 265;
+  --foreground-500: 0.640 0.014 265;
+  --foreground-600: 0.730 0.012 265;
+  --foreground-700: 0.820 0.010 265;
+  --foreground-800: 0.890 0.008 265;
+  --foreground-900: 0.950 0.005 265;
+  --foreground-950: 0.985 0.003 265;
 }
 
 * {
@@ -105,7 +108,7 @@
 }
 
 body {
-  background-color: oklch(var(--background-50));
+  background-color: oklch(var(--page));
   color: oklch(var(--foreground-950));
   font-family: var(--font-body);
   font-feature-settings: "cv02", "cv03", "cv04";
@@ -114,7 +117,9 @@ body {
 
 h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-heading);
+  letter-spacing: -0.02em;
 }
+h1 { font-weight: 800; }
 
 /* hide honeypot field without obvious utility classes */
 .hp-field {
@@ -159,4 +164,88 @@ h1, h2, h3, h4, h5, h6 {
   .tela > * { margin-top: 0; margin-bottom: 0; }
   .tela-fim > :last-child { flex-grow: 1; }
   @media (min-height: 740px) { .tela { gap: 0.625rem; } }
+}
+
+/* Modo escuro (Perfil > Aparência): fundos claros fixos viram tons escuros e textos escuros clareiam. */
+.dark .bg-white, .dark .bg-gray-50, .dark .bg-slate-50, .dark .bg-zinc-50 { background-color: oklch(var(--background-100)); }
+.dark .bg-white\/80 { background-color: oklch(var(--background-100) / 0.8); }
+.dark .text-black, .dark .text-gray-900, .dark .text-gray-700 { color: oklch(var(--foreground-900)); }
+.dark .bg-primary-50 { background-color: oklch(var(--primary-500) / 0.16); }
+.dark .bg-primary-100 { background-color: oklch(var(--primary-500) / 0.24); }
+.dark .bg-accent-50 { background-color: oklch(var(--accent-500) / 0.16); }
+.dark .bg-secondary-50 { background-color: oklch(var(--secondary-500) / 0.16); }
+.dark .text-primary-900, .dark .text-primary-800, .dark .text-primary-700 { color: oklch(var(--primary-300)); }
+.dark .bg-red-50 { background-color: rgb(239 68 68 / 0.16); }
+.dark .text-red-600, .dark .text-red-700, .dark .text-red-800 { color: #fca5a5; }
+.dark .bg-emerald-50 { background-color: rgb(16 185 129 / 0.16); }
+.dark .text-emerald-700, .dark .text-emerald-800 { color: #6ee7b7; }
+.dark .bg-amber-50 { background-color: rgb(245 158 11 / 0.16); }
+.dark .text-amber-700, .dark .text-amber-800, .dark .text-amber-900 { color: #fcd34d; }
+.dark { color-scheme: dark; }
+/* Os mesmos fundos com transparência (ex.: bg-primary-100/70) ficavam claros no escuro, com texto claro em cima (22/12/2026). */
+.dark [class^="bg-primary-50/"], .dark [class*=" bg-primary-50/"] { background-color: oklch(var(--primary-500) / 0.12); }
+.dark [class^="bg-primary-100/"], .dark [class*=" bg-primary-100/"] { background-color: oklch(var(--primary-500) / 0.18); }
+.dark [class^="bg-accent-100/"], .dark [class*=" bg-accent-100/"] { background-color: oklch(var(--accent-500) / 0.16); }
+.dark [class^="bg-secondary-100/"], .dark [class*=" bg-secondary-100/"] { background-color: oklch(var(--secondary-500) / 0.18); }
+.dark [class^="bg-emerald-50/"], .dark [class*=" bg-emerald-50/"] { background-color: rgb(16 185 129 / 0.12); }
+.dark [class^="bg-red-50/"], .dark [class*=" bg-red-50/"] { background-color: rgb(239 68 68 / 0.12); }
+.dark .bg-secondary-100 { background-color: oklch(var(--secondary-500) / 0.24); }
+.dark .bg-accent-100 { background-color: oklch(var(--accent-500) / 0.24); }
+.dark .text-secondary-900, .dark .text-secondary-800, .dark .text-secondary-700 { color: oklch(var(--secondary-300)); }
+.dark .text-accent-700, .dark .text-accent-800 { color: oklch(var(--accent-300)); }
+
+/* Títulos de página (redesign 2): maiores e mais fortes em todas as telas. */
+main h1.text-xl { font-size: 1.625rem; line-height: 2rem; font-weight: 800; }
+
+/* Redesign 3 (escuro premium): cores fixas claras viram versões escuras e translúcidas. */
+.dark .bg-sky-50 { background-color: rgb(14 165 233 / 0.16); }
+.dark .text-sky-700 { color: #7dd3fc; }
+.dark .bg-amber-50 { background-color: rgb(245 158 11 / 0.16); }
+.dark .text-amber-900 { color: #fcd34d; }
+.dark .bg-rose-50 { background-color: rgb(244 63 94 / 0.16); }
+.dark .bg-primary-200 { background-color: oklch(var(--primary-500) / 0.32); }
+.dark .border-primary-200, .dark .border-primary-300 { border-color: oklch(var(--primary-500) / 0.45); }
+.dark .bg-white { background-color: oklch(var(--background-50)); }
+.dark .shadow-sm { box-shadow: none; }
+.dark [class*="border-background-200"] { border-color: oklch(1 0 0 / 0.07); }
+
+/* Texto escuro que ficava invisível no modo escuro (postura, exames, presença, termo...) (24/12/2026). */
+.dark .text-accent-900, .dark .text-accent-950 { color: oklch(var(--accent-300)); }
+.dark .text-secondary-950 { color: oklch(var(--secondary-300)); }
+.dark .text-primary-950 { color: oklch(var(--primary-300)); }
+.dark .text-green-600, .dark .text-green-700, .dark .text-green-800, .dark .text-emerald-900 { color: #6ee7b7; }
+.dark .bg-green-50, .dark .bg-green-100, .dark .bg-emerald-100 { background-color: rgb(16 185 129 / 0.2); }
+.dark .text-amber-950 { color: #fcd34d; }
+.dark .bg-amber-100 { background-color: rgb(245 158 11 / 0.2); }
+.dark .bg-red-100 { background-color: rgb(239 68 68 / 0.2); }
+
+/* Efeitos discretos (09/12/2026): números que surgem, brilho de recorde, toque que afunda, cartões que entram.
+   Quem pede menos movimento no celular não vê nenhum. */
+@keyframes bc-surgir { from { opacity: 0; transform: translateY(8px) scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes bc-brilho { 0%, 100% { box-shadow: 0 0 0 0 rgb(249 115 22 / 0); } 50% { box-shadow: 0 0 0 6px rgb(249 115 22 / 0.25); } }
+@keyframes bc-reluz { from { background-position: -200% 0; } to { background-position: 200% 0; } }
+.bc-surgir { animation: bc-surgir 0.45s cubic-bezier(.2,.8,.2,1) both; }
+.bc-brilho { animation: bc-brilho 1.6s ease-in-out 2; }
+.bc-reluz { background-image: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.25) 50%, transparent 70%); background-size: 200% 100%; animation: bc-reluz 2.4s ease-in-out infinite; }
+main section:not([class*="translate"]) { animation: bc-surgir 0.35s cubic-bezier(.2,.8,.2,1) both; }
+:where(main a, main button):not([class*="translate"]) { transition: transform 0.12s ease, opacity 0.12s ease; }
+:where(main a, main button):not([class*="translate"]):active { transform: scale(0.97); }
+@media (prefers-reduced-motion: reduce) { .bc-surgir, .bc-brilho, .bc-reluz, main section { animation: none !important; } :where(main a, main button):active { transform: none !important; } }
+
+/* Alto contraste (Perfil > Tela, 15/12/2026): textos, bordas e cores mais fortes, sem mudar o layout. */
+html.alto-contraste { filter: contrast(1.25) saturate(1.1); }
+html.alto-contraste .text-foreground-400,
+html.alto-contraste .text-foreground-500,
+html.alto-contraste .text-foreground-600 { color: oklch(var(--foreground-800)); }
+html.alto-contraste .border-background-200,
+html.alto-contraste .border-background-100 { border-color: oklch(var(--foreground-400)); }
+
+/* Modo treino (22/12/2026): durante a série o rodapé some (menos toque sem querer, mais tela). */
+body[data-treinando] .bc-barra { display: none; }
+/* Sem o menu durante o treino, a barra Registrar/Próximo desce até a borda (antes flutuava no meio e o texto aparecia por baixo). */
+@media (max-width: 639px) { body[data-treinando] [data-testid="barra-serie"] { bottom: 0; padding-bottom: calc(0.75rem + env(safe-area-inset-bottom)); } }
+/* Botões de texto pequenos: a área do toque cresce sem mudar o desenho. */
+@media (pointer: coarse) {
+  :where(main button.text-xs, main a.text-xs, main button.underline, main a.underline) { position: relative; }
+  :where(main button.text-xs, main a.text-xs, main button.underline, main a.underline)::after { content: ''; position: absolute; inset: -6px 0; }
 }

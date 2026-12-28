@@ -23,6 +23,7 @@ export interface TreinoAndamento {
   cardioFeito: CardioAtividade[];
   origem: Origem;
   extras?: Extra[]; // feito no intervalo (ex.: abdominal no descanso)
+  descansoAte?: number; // fim do descanso em andamento (milissegundos, relógio): voltar de tela apagada retoma de onde parou
 }
 
 const chave = (uid: string) => `bc_treino_andamento_${uid}`;
@@ -44,6 +45,11 @@ export function guardarAndamento(uid: string, t: Omit<TreinoAndamento, 'v' | 'sa
 export function limparAndamento(uid: string): void {
   try { localStorage.removeItem(chave(uid)); } catch { /* sem armazenamento */ }
 }
+
+// Treino mexido há pouco (até 30 min): o celular fechou o app no meio (tela bloqueada, pouca memória).
+// Ao abrir de novo, volta direto para o treino, sem perguntar.
+export const RECENTE_MS = 30 * 60000;
+export const andamentoRecente = (t: TreinoAndamento | null, agora = Date.now()): boolean => !!t && agora - t.salvoEm < RECENTE_MS;
 
 // Quantas séries já foram feitas (para o aviso "continuar treino").
 export const seriesFeitas = (t: TreinoAndamento) => Object.values(t.setsByEx).reduce((a, l) => a + l.length, 0);

@@ -1,0 +1,104 @@
+[
+  {
+    "chave": "iniciante-casa",
+    "titulo": "Iniciante em casa, sem equipamento",
+    "semanas": 8,
+    "preco": 47,
+    "publico": "Quem nunca treinou ou parou há muito tempo e quer começar em casa, sem academia e sem comprar nada.",
+    "promessa": "Em 8 semanas, sair do zero: mais força, mais disposição e o hábito de treinar 3 vezes por semana.",
+    "descricao": "Programa de 8 semanas para começar a treinar em casa, só com o peso do corpo. 3 treinos por semana de cerca de 35 minutos, com vídeo de cada exercício no app e progressão semana a semana.",
+    "frequencia": "3 vezes por semana, alternando A e B (semana 1: A-B-A; semana 2: B-A-B...). Pelo menos 1 dia de descanso entre os treinos.",
+    "progressao": "Semanas 1 a 4: aprenda os movimentos com calma. Semanas 5 a 8: faça 1 série a mais em cada exercício e diminua 15 s do descanso.",
+    "cuidados": "Aqueça 5 minutos (marcha no lugar e mobilidade de ombros e quadril). Dor forte ou fisgada: pare o exercício. Quem tem doença do coração, pressão alta sem controle ou lesão recente deve ter liberação médica antes.",
+    "ficha": {
+      "nome": "Iniciante em casa",
+      "obs": "3x por semana alternando A e B. Semanas 5 a 8: +1 série em cada exercício.",
+      "dias": [
+        { "titulo": "A · Pernas, peito e costas", "exercicios": [
+          { "nome": "Agachamento livre sem peso", "grupo": "quadriceps", "series": 3, "reps": "12", "descanso": 60, "obs": "Desça como se fosse sentar numa cadeira, joelhos na direção dos pés." },
+          { "nome": "Flexão inclinada (mãos no sofá ou banco)", "grupo": "peito", "series": 3, "reps": "8–12", "descanso": 60, "obs": "Corpo reto da cabeça aos pés. Quanto mais alto o apoio, mais fácil." },
+          { "nome": "Ponte de posterior no solo", "grupo": "posterior", "series": 3, "reps": "12", "descanso": 60 },
+          { "nome": "Remada invertida na mesa", "grupo": "costas", "series": 3, "reps": "8–10", "descanso": 60, "obs": "Use uma mesa firme. Puxe o peito em direção à borda." },
+          { "nome": "Prancha", "grupo": "abdomen", "series": 3, "reps": "20–30 s", "descanso": 45 },
+          { "nome": "Panturrilha em pé no degrau", "grupo": "panturrilha", "series": 3, "reps": "15", "descanso": 45, "obs": "Segure numa parede para o equilíbrio." }
+        ] },
+        { "titulo": "B · Glúteos, costas e abdômen", "exercicios": [
+          { "nome": "Elevação pélvica no solo", "grupo": "gluteos", "series": 3, "reps": "15", "descanso": 60, "obs": "Aperte o glúteo 1 segundo lá em cima." },
+          { "nome": "Superman", "grupo": "costas", "series": 3, "reps": "12", "descanso": 45 },
+          { "nome": "Abdução de quadril deitada", "grupo": "gluteos", "series": 3, "reps": "15 cada lado", "descanso": 45 },
+          { "nome": "Coice em quatro apoios", "grupo": "gluteos", "series": 3, "reps": "12 cada lado", "descanso": 45 },
+          { "nome": "Dead bug", "grupo": "abdomen", "series": 3, "reps": "10 cada lado", "descanso": 45, "obs": "Lombar sempre encostada no chão." },
+          { "nome": "Prancha lateral", "grupo": "abdomen", "series": 2, "reps": "20 s cada lado", "descanso": 45 }
+        ] }
+      ]
+    }
+  },
+  {
+    "chave": "60-mais",
+    "titulo": "60+ força e equilíbrio",
+    "semanas": 8,
+    "preco": 57,
+    "publico": "Pessoas com mais de 60 anos que querem ficar mais fortes, ter mais equilíbrio e fazer as tarefas do dia a dia com segurança.",
+    "promessa": "Levantar da cadeira, subir escada e carregar sacolas com mais firmeza, e menos medo de cair.",
+    "descricao": "Programa de 8 semanas feito para quem tem mais de 60 anos: força nas pernas, equilíbrio e postura, com exercícios simples, apoio na cadeira ou na parede e sem impacto. 2 a 3 treinos por semana de cerca de 30 minutos.",
+    "frequencia": "2 ou 3 vezes por semana, alternando A e B, com 1 dia de descanso entre os treinos.",
+    "progressao": "Semanas 1 a 4: movimentos devagar e com apoio. Semanas 5 a 8: +2 repetições e, no equilíbrio, tente segurar menos na cadeira.",
+    "cuidados": "Obrigatório ter liberação médica antes de começar. Faça sempre perto de uma cadeira firme ou parede para se apoiar. Tontura, falta de ar ou dor no peito: pare e procure atendimento. Respire normalmente, sem prender o ar.",
+    "ficha": {
+      "nome": "60+ força e equilíbrio",
+      "obs": "2 a 3x por semana alternando A e B. Sempre com apoio por perto. Semanas 5 a 8: +2 repetições.",
+      "dias": [
+        { "titulo": "A · Pernas e equilíbrio", "exercicios": [
+          { "nome": "Sentar e levantar da cadeira", "grupo": "quadriceps", "series": 3, "reps": "10", "descanso": 90, "obs": "Cadeira firme encostada na parede. Use as mãos nos joelhos se precisar." },
+          { "nome": "Flexão inclinada (mãos no sofá ou banco)", "grupo": "peito", "series": 3, "reps": "10", "descanso": 90, "obs": "Pode fazer com as mãos na parede, que é mais fácil." },
+          { "nome": "Ponte de posterior no solo", "grupo": "posterior", "series": 3, "reps": "10", "descanso": 60, "obs": "Se descer ao chão for difícil, faça na cama." },
+          { "nome": "Rosca com elástico", "grupo": "biceps", "series": 2, "reps": "12", "descanso": 60 },
+          { "nome": "Equilíbrio em um pé (apoiado na cadeira)", "grupo": "panturrilha", "series": 3, "reps": "20–30 s cada", "descanso": 45, "obs": "Mão na cadeira; com o tempo, só a ponta dos dedos." },
+          { "nome": "Panturrilha em pé no degrau", "grupo": "panturrilha", "series": 2, "reps": "12", "descanso": 60, "obs": "Segurando no corrimão ou na parede." }
+        ] },
+        { "titulo": "B · Postura, quadril e marcha", "exercicios": [
+          { "nome": "Elevação pélvica no solo", "grupo": "gluteos", "series": 3, "reps": "10", "descanso": 60, "obs": "Pode ser feito na cama." },
+          { "nome": "Remada com elástico", "grupo": "costas", "series": 3, "reps": "12", "descanso": 60, "obs": "Elástico preso na maçaneta. Puxe trazendo as escápulas para trás." },
+          { "nome": "Abdução de quadril em pé (apoiado na cadeira)", "grupo": "gluteos", "series": 2, "reps": "12 cada lado", "descanso": 45 },
+          { "nome": "Marcha no lugar com joelho alto", "grupo": "quadriceps", "series": 3, "reps": "30 s", "descanso": 45, "obs": "Perto da cadeira para se apoiar." },
+          { "nome": "Caminhada calcanhar-ponta", "grupo": "panturrilha", "series": 3, "reps": "10 passos", "descanso": 45, "obs": "Ao lado de uma parede, um pé na frente do outro." },
+          { "nome": "Dead bug", "grupo": "abdomen", "series": 2, "reps": "8 cada lado", "descanso": 45 }
+        ] }
+      ]
+    }
+  },
+  {
+    "chave": "emagrecer-casa",
+    "titulo": "Emagrecer em casa em 8 semanas",
+    "semanas": 8,
+    "preco": 67,
+    "publico": "Quem quer perder gordura treinando em casa, em pouco tempo por dia, sem academia.",
+    "promessa": "Treinos de 30 a 40 minutos em casa que aceleram o gasto de calorias, com um plano de 8 semanas para seguir sem pensar.",
+    "descricao": "Programa de 8 semanas para perder gordura em casa: 4 treinos por semana em circuito, só com o peso do corpo, mais caminhada. Vídeo de cada exercício no app e progressão a cada 2 semanas. Combine com a dieta do app para o melhor resultado.",
+    "frequencia": "4 vezes por semana (A, B, A, B) e caminhada de 30 minutos em 2 outros dias.",
+    "progressao": "A cada 2 semanas: +1 volta no circuito OU 10 s a menos de descanso. Semanas 7 e 8: 5 voltas.",
+    "cuidados": "Aqueça 5 minutos antes. Joelho ou lombar doendo: troque o polichinelo por marcha no lugar e o afundo por agachamento. Beba água. Quem tem obesidade grau 2 ou 3, doença do coração ou pressão alta deve ter liberação médica e começar pelo programa Iniciante.",
+    "ficha": {
+      "nome": "Emagrecer em casa",
+      "obs": "Faça em circuito: 1 série de cada exercício seguida, descanse 1 min e repita (3 voltas; +1 volta a cada 2 semanas). 4x por semana + caminhada.",
+      "dias": [
+        { "titulo": "A · Pernas e abdômen (circuito)", "exercicios": [
+          { "nome": "Agachamento livre sem peso", "grupo": "quadriceps", "series": 3, "reps": "15", "descanso": 15 },
+          { "nome": "Afundo alternado (sem peso)", "grupo": "quadriceps", "series": 3, "reps": "10 cada perna", "descanso": 15 },
+          { "nome": "Elevação pélvica no solo", "grupo": "gluteos", "series": 3, "reps": "15", "descanso": 15 },
+          { "nome": "Polichinelo", "grupo": "quadriceps", "series": 3, "reps": "30 s", "descanso": 15, "obs": "Sem impacto: marcha com os braços subindo." },
+          { "nome": "Abdominal curto no solo", "grupo": "abdomen", "series": 3, "reps": "15", "descanso": 15 },
+          { "nome": "Prancha", "grupo": "abdomen", "series": 3, "reps": "30 s", "descanso": 60, "obs": "Fim da volta: descanse 1 min." }
+        ] },
+        { "titulo": "B · Superior e cardio (circuito)", "exercicios": [
+          { "nome": "Flexão inclinada (mãos no sofá ou banco)", "grupo": "peito", "series": 3, "reps": "10", "descanso": 15 },
+          { "nome": "Remada invertida na mesa", "grupo": "costas", "series": 3, "reps": "10", "descanso": 15 },
+          { "nome": "Mergulho no banco", "grupo": "triceps", "series": 3, "reps": "10", "descanso": 15 },
+          { "nome": "Escalador (mountain climber)", "grupo": "abdomen", "series": 3, "reps": "30 s", "descanso": 15 },
+          { "nome": "Superman", "grupo": "costas", "series": 3, "reps": "12", "descanso": 15 },
+          { "nome": "Prancha lateral", "grupo": "abdomen", "series": 3, "reps": "20 s cada lado", "descanso": 60, "obs": "Fim da volta: descanse 1 min." }
+        ] }
+      ]
+    }
+  }
+]

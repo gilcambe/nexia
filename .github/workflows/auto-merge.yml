@@ -1,3 +1,4 @@
+# Objetivo: Faz merge automático de PRs do Cortex com CI verde (a cada 30 min e ao fim do CI). Essencial.
 name: Merge automático
 
 # ADR-OPS-02 (autorizado pelo dono em 2026-10-06): PRs com o rótulo "automerge" (branch nexia/...
@@ -47,8 +48,8 @@ jobs:
             case "$n" in 50|54|57) continue;; esac
             files=$(gh api "repos/$REPO/pulls/$n/files?per_page=100" --paginate --jq '.[].filename' || true)
             [ -z "$files" ] && continue
-            if echo "$files" | grep -Eq '^(\.github/|scripts/|firestore\.rules|firestore\.indexes|cloudflare/|server\.js|lib/|nexia-ai/(policy-engine|tool-gateway|vault|model-router|orchestrator)/|netlify/functions/cortex-|package(-lock)?\.json|\.env|.*secret|.*credential|.*auth)'; then
-              echo "PR #$n: mexe em área sensível; espera a revisão da Claude."
+            if echo "$files" | grep -Eq '^(\.github/|scripts/|firestore\.rules|firestore\.indexes|cloudflare/|server\.js|lib/|nexia-ai/(policy-engine|tool-gateway|vault|model-router|orchestrator)/|netlify/functions/cortex-|prumo/|netlify/functions/prumo|apps/body-coach/|netlify/functions/body-coach|package(-lock)?\.json|\.env|.*secret|.*credential|.*auth)'; then
+              echo "PR #$n: mexe em área sensível (inclui o Kernex Finance, app em produção com dados pessoais); espera a revisão da Claude."
               continue
             fi
             if gh api "repos/$REPO/pulls/$n/files?per_page=100" --paginate --jq '.[]|select(.patch != null)|.patch' | grep -E "^\+.*(from ['\"]@/mocks/|from ['\"]\.\./mocks/)" >/dev/null; then
@@ -89,9 +90,22 @@ jobs:
             sha=$(jq -r .head.sha <<<"$pr")
             # CI do último commit: tudo concluído e verde, e o job principal precisa existir.
             runs=$(gh api "repos/$REPO/commits/$sha/check-runs?per_page=100" --jq '[.check_runs[] | select(.name != "Merge automático" and .name != "Testar com login")]')
-            if ! jq -e 'any(.[]; .name == "Typecheck, testes e build") and all(.[]; .status == "completed" and (.conclusion == "success" or .conclusion == "skipped" or .conclusion == "neutral"))' <<<"$runs" >/dev/null; then
+            if ! jq -e 'any(.[]; .name == "Typecheck, testes e build") and any(.[]; .name == "Homologação") and all(.[]; .status == "completed" and (.conclusion == "success" or .conclusion == "skipped" or .conclusion == "neutral"))' <<<"$runs" >/dev/null; then
               echo "PR #$n: CI ainda não está verde em ${sha:0:7}; fica para a próxima."
               continue
+            fi
+            # 12/12/2026 (pedido do dono): Body Coach e Finance são apps em produção com clientes reais.
+            # PR que não foi aberto pela conta do dono (Claude) e mexe neles só entra com o rótulo
+            # "claude-revisou" ou "dono-aprovou", mesmo que outro passo (reserva, revisor) tenha posto automerge.
+            autor=$(jq -r .user.login <<<"$pr")
+            if [ "$autor" != "gilcambe" ] && ! jq -e 'any(.labels[]; .name == "claude-revisou" or .name == "dono-aprovou")' <<<"$pr" >/dev/null; then
+              arqs=$(gh api "repos/$REPO/pulls/$n/files?per_page=100" --paginate --jq '.[].filename' || true)
+              if echo "$arqs" | grep -Eq '^(apps/body-coach/|netlify/functions/body-coach|prumo/|Prumo/|netlify/functions/prumo)'; then
+                echo "PR #$n: mexe no Body Coach ou no Finance sem revisão da Claude; não entra sozinho."
+                gh label create revisao-claude --color D93F0B --description "Espera revisão da Claude antes de entrar" 2>/dev/null || true
+                gh api -X POST "repos/$REPO/issues/$n/labels" -f "labels[]=revisao-claude" >/dev/null || true
+                continue
+              fi
             fi
             if [ "$(jq -r .mergeable <<<"$pr")" != "true" ]; then
               echo "PR #$n: com conflito ou ainda calculando; fica para a próxima."

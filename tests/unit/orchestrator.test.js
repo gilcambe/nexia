@@ -96,12 +96,12 @@ test('U4. agentes: os 10 da spec, só leitura onde deve, modelos por classe', ()
   assert.ok(allowed('devops', 'deploy.staging') && !allowed('devops', 'github.commit_files'));
   for (const a of Object.keys(AGENTS)) assert.ok(!allowed(a, 'deploy.production') && !allowed(a, 'local.terminal_run'), a);
   const router = { capabilities: d => ({ available: d.model !== 'claude-opus-5-5', tool_call: true }) };
-  assert.deepStrictEqual(candidates(router, 'reasoning', {}).map(d => d.model).slice(0, 2), ['claude-sonnet-5-5', 'gemini-flash-latest'], 'sem o primeiro, cai no próximo (raciocínio começa pelo Gemini)');
+  assert.deepStrictEqual(candidates(router, 'reasoning', {}).map(d => d.model).slice(0, 2), ['claude-sonnet-5-5', 'auto:1'], 'sem o primeiro, cai no próximo (raciocínio começa pela OpenRouter)');
   // ADR-FREE-03: sem chave da Anthropic (paga), só os grátis que estiverem configurados
   const free = { capabilities: d => ({ available: ['google', 'groq'].includes(d.provider), tool_call: true }) };
   assert.deepStrictEqual(candidates(free, 'coding', {}).map(d => `${d.provider}:${d.model}`), ['groq:openai/gpt-oss-120b', 'groq:qwen/qwen3.8-27b',
     'groq:moonshotai/kimi-k2-instruct-0905', 'groq:llama-3.3-70b-versatile', 'groq:openai/gpt-oss-20b', 'groq:meta-llama/llama-4-scout-17b-16e-instruct',
-    'google:gemini-flash-latest', 'google:gemini-2.5-flash', 'google:gemini-flash-lite-latest', 'google:gemini-2.5-flash-lite'], 'Groq primeiro (cota grátis por modelo); Gemini de reserva (cota por modelo)');
+    'google:gemini-3.5-flash', 'google:gemini-3.1-flash-lite', 'google:gemini-flash-latest', 'google:gemma-4-31b-it'], 'Groq primeiro (cota grátis por modelo); Gemini de reserva (cota por modelo)');
   // ADR-FREE-04: a lista grátis só tem provedores grátis e vários deles (cotas separadas).
   const { FREE } = require('../../nexia-ai/orchestrator/models');
   for (const cls of Object.keys(FREE)) {
@@ -174,7 +174,7 @@ test('U12. soCriaArquivos: só pedido de arquivo novo que proíbe editar existen
 
 test('U-ORDEM. cada classe grátis começa por um provedor diferente, sem repetidos e com os mesmos modelos', () => {
   const { FREE } = require('../../nexia-ai/orchestrator/models');
-  assert.deepStrictEqual(['reasoning', 'coding', 'fast'].map(c => FREE[c][0].provider), ['google', 'groq', 'mistral']);
+  assert.deepStrictEqual(['reasoning', 'coding', 'fast'].map(c => FREE[c][0].provider), ['openrouter', 'groq', 'mistral']);
   const k = d => `${d.provider}|${d.model}`;
   for (const c of Object.keys(FREE)) assert.strictEqual(new Set(FREE[c].map(k)).size, FREE[c].length, c);
   assert.deepStrictEqual(new Set(FREE.reasoning.map(k)), new Set(FREE.coding.map(k)));

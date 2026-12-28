@@ -36,7 +36,8 @@ test('CF1. config do Worker: plano grátis, sem Container/Durable Object, cron a
   for (const dep of ['firebase-admin', '@cloudflare/containers']) {
     assert.ok(!(pkg.dependencies || {})[dep] && !(pkg.devDependencies || {})[dep], dep);
   }
-  const deploy = fs.readFileSync(path.join(ROOT, '.github/workflows/deploy-cloudflare.yml'), 'utf8');
+  // No Windows o git pode trocar fim de linha por CRLF; o teste compara com \n.
+  const deploy = fs.readFileSync(path.join(ROOT, '.github/workflows/deploy-cloudflare.yml'), 'utf8').replace(/\r\n/g, '\n');
   // ADR-AUTO-02: automático só depois do CI verde num push da develop; nunca direto em push/PR.
   assert.match(deploy, /^on:\n  workflow_dispatch:/m);
   assert.match(deploy, /workflow_run:\n    workflows: \[CI\]\n    types: \[completed\]\n    branches: \[develop\]/);
@@ -300,6 +301,11 @@ test('CF-AUTH-KERNEX. domínios Kernex usam o próprio host como authDomain só 
   // sem a variável: nada muda, nem nos domínios Kernex
   assert.strictEqual(authDomainProprio({}, req('https://bodycoach.kernex.com.br/api/firebase-config')), '');
   assert.strictEqual(authDomainProprio({ KERNEX_AUTH_PROPRIO: '0' }, req('https://bodycoach.kernex.com.br/api/firebase-config')), '');
+  // lista: liga só nos domínios escolhidos (um por vez, conforme o cadastro no Google)
+  const SO_BC = { KERNEX_AUTH_PROPRIO: 'bodycoach.kernex.com.br' };
+  assert.strictEqual(authDomainProprio(SO_BC, req('https://bodycoach.kernex.com.br/api/firebase-config')), 'bodycoach.kernex.com.br');
+  assert.strictEqual(authDomainProprio(SO_BC, req('https://finance.kernex.com.br/api/firebase-config')), '', 'finance fica como hoje');
+  assert.strictEqual(authDomainProprio({ KERNEX_AUTH_PROPRIO: 'evil.com,bodycoach.kernex.com.br' }, req('https://evil.com/x')), '', 'só hosts Kernex');
   const cfg = await handleRequest(req('https://bodycoach.kernex.com.br/api/firebase-config'), { ASSETS: fakeAssets(FILES), FIREBASE_API_KEY: 'k', FIREBASE_AUTH_DOMAIN: 'nexia-c8710.firebaseapp.com', KERNEX_AUTH_PROPRIO: '1' }, { getFunction: () => null }).then(r => r.json());
   assert.strictEqual(cfg.authDomain, 'bodycoach.kernex.com.br');
 });
