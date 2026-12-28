@@ -3,8 +3,8 @@
     "kind": "system",
     "name": "Painel Financeiro Prumo",
     "tagline": "Gestão completa de finanças pessoais e empresariais",
-    "photo_theme": "",
-    "description": "Gestão completa de finanças pessoais e empresariais",
+    "photo_theme": "financial dashboard data",
+    "description": "Sistema de gestão financeira com métricas puras de análise de gastos, evolução e insights automatizados.",
     "folder": "sites/painel-financeiro",
     "fonts": {
       "heading": "Montserrat",
