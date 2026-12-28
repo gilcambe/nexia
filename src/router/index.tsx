@@ -27,6 +27,7 @@ const CortexPage = lazy(() => import("../pages/cortex/page"));
 const AssistentePublico = lazy(() => import("../pages/cortex/Assistentes").then(m => ({ default: m.AssistentePublico })));
 const BriefingPublico = lazy(() => import("../pages/BriefingPublico"));
 const NotFound = lazy(() => import("../pages/NotFound"));
+const ContabilidadeObrigacoes = lazy(() => import("../../apps/contabilidade/src/pages/Obrigacoes"));
 const PrivacidadePage = lazy(() => import("../pages/legais/privacidade/page"));
 const TermosPage = lazy(() => import("../pages/legais/termos/page"));
 const CookiesPage = lazy(() => import("../pages/legais/cookies/page"));
@@ -63,6 +64,7 @@ const routes: RouteObject[] = [
   { path: "/termos", element: <TermosPage /> },
   { path: "/cortex/privacidade", element: <PrivacidadePage /> },
   { path: "/cortex/termos", element: <TermosPage /> },
+  { path: "/obrigacoes", element: <ContabilidadeObrigacoes /> },
   { path: "/cookies", element: <CookiesPage /> },
   { path: "/lgpd", element: <LGPDPage /> },
   { path: "*", element: <NotFound /> },
