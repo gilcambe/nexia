@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Painel Financeiro Prumo — Controle avançado de finanças pessoais e empresariais</title>
-  <meta name="description" content="Controle avançado de finanças pessoais e empresariais">
-  <meta name="theme-color" content="#2d3748">
+  <title>Prumo Painel Executivo — Análise financeira inteligente em tempo real</title>
+  <meta name="description" content="Análise financeira inteligente em tempo real">
+  <meta name="theme-color" content="#0f172a">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700;800&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <script>try{if(localStorage.getItem('nexia-theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
 </head>
@@ -18,7 +18,7 @@
     <aside class="sidebar" id="sidebar" aria-label="Menu do sistema">
       <div class="sidebar__brand">
         <span class="logo" aria-hidden="true">P</span>
-        <span>Painel Financeiro Prumo</span>
+        <span>Prumo Painel Executivo</span>
       </div>
       <nav class="sidebar__nav" aria-label="Seções">
         <a href="#/painel" data-route="painel"><svg class="i" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg><span>Painel</span></a>
@@ -35,7 +35,7 @@
         <button class="icon-btn menu-btn" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="sidebar"><svg class="i" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
         <div class="topbar__title">
           <h1 id="view-title">Painel</h1>
-          <p id="view-sub">Controle avançado de finanças pessoais e empresariais</p>
+          <p id="view-sub">Análise financeira inteligente em tempo real</p>
         </div>
         <label class="search">
           <span class="sr-only">Buscar</span>
@@ -99,7 +99,7 @@
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script type="application/json" id="app-config">{"key":"nexia-app:prumo","name":"Painel Financeiro Prumo","entities":[{"key":"transacoes","label":"Transações","singular":"Transação","fields":[{"key":"data","label":"Data","type":"date","options":[],"required":true},{"key":"tipo","label":"Tipo","type":"select","options":["entrada","saida"],"required":true},{"key":"valor","label":"Valor","type":"money","options":[],"required":true},{"key":"categoria","label":"Categoria","type":"select","options":["Alimentação","Moradia","Transporte","Saúde","Lazer","Educação","Outros"],"required":true},{"key":"cartao","label":"Cartão","type":"select","options":["Visa","Mastercard","Nubank","Outro"],"required":true},{"key":"conta","label":"Conta","type":"select","options":["Corrente","Poupança","Investimentos"],"required":true}],"sample":[{"data":"2026-01-15","tipo":"entrada","valor":"3500","categoria":"Salário","cartao":"N/A","conta":"Corrente"},{"data":"2026-01-20","tipo":"saida","valor":"1200","categoria":"Aluguel","cartao":"Visa","conta":"Corrente"},{"data":"2026-01-22","tipo":"saida","valor":"250","categoria":"Alimentação","cartao":"Mastercard","conta":"Corrente"},{"data":"2026-02-05","tipo":"entrada","valor":"300","categoria":"Freelance","cartao":"N/A","conta":"Corrente"},{"data":"2026-02-10","tipo":"saida","valor":"80","categoria":"Transporte","cartao":"Visa","conta":"Corrente"}]}]}</script>
+  <script type="application/json" id="app-config">{"key":"nexia-app:prumo","name":"Prumo Painel Executivo","entities":[{"key":"transacoes","label":"Transações","singular":"Transação","fields":[{"key":"data","label":"Data (ISO)","type":"date","options":[],"required":true},{"key":"tipo","label":"Tipo","type":"select","options":["entrada","saida"],"required":true},{"key":"valor","label":"Valor","type":"money","options":[],"required":true},{"key":"categoria","label":"Categoria","type":"text","options":[],"required":true},{"key":"cartao","label":"Cartão","type":"text","options":[],"required":true},{"key":"conta","label":"Conta","type":"text","options":[],"required":true}],"sample":[{"data":"2023-10-05","tipo":"entrada","valor":"12000","categoria":"Vendas","cartao":"Mastercard","conta":"Corrente"},{"data":"2023-10-12","tipo":"saida","valor":"450.50","categoria":"Marketing","cartao":"Visa","conta":"Corrente"},{"data":"2023-10-18","tipo":"saida","valor":"1200","categoria":"Fornecedores","cartao":"N/A","conta":"Corrente"},{"data":"2023-10-25","tipo":"entrada","valor":"8500","categoria":"Vendas","cartao":"American Express","conta":"Poupança"},{"data":"2023-10-28","tipo":"saida","valor":"320.75","categoria":"Software","cartao":"Mastercard","conta":"Corrente"}]}]}</script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.js" defer></script>
   <script src="app.js" defer></script>
 </body>
