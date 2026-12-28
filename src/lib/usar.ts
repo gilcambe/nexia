@@ -65,6 +65,10 @@ export function useLoja() {
     relatorio: (dados as any).relatorio,
     resumoPainel: (dados as any).resumoPainel,
     assinar: (dados as any).assinar,
+    obrigacoesStatus: (dados as any).obrigacoesStatus,
+    salvarStatusObrigacao: (dados as any).salvarStatusObrigacao,
+    marcarObrigacaoFeita: (dados as any).marcarObrigacaoFeita,
+    marcarObrigacaoLembrar: (dados as any).marcarObrigacaoLembrar,
   };
 }
 
