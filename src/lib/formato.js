@@ -56,4 +56,12 @@ export default {
   dinheiro,
   dataCurta,
   hoje,
+  dataParaISO,
 };
+
+export function dataParaISO(valor) {
+  if (!valor) return '';
+  const d = new Date(valor);
+  if (isNaN(d.getTime())) return '';
+  return d.toISOString().slice(0, 10);
+}

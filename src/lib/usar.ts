@@ -65,6 +65,8 @@ export function useLoja() {
     relatorio: (dados as any).relatorio,
     resumoPainel: (dados as any).resumoPainel,
     assinar: (dados as any).assinar,
+    // @ts-ignore
+    lerDocumento: (dados as any).lerDocumento,
   };
 }
 
