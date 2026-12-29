@@ -24,9 +24,14 @@ export default function App() {
             <div className="p-8 text-center">
               <h1 className="text-2xl font-bold text-gray-800 mb-2">Bem-vindo ao KERNEX Contabilidade</h1>
               <p className="text-gray-600 mb-4">Acesse a aba Documentos para transformar recibos e notas em lançamentos automaticamente.</p>
-              <Link to="/documentos" className="inline-block bg-blue-600 text-white font-medium px-4 py-2 rounded-lg text-sm">
-                Ir para Documentos
-              </Link>
+              <div className="flex justify-center gap-3">
+                <Link to="/documentos" className="inline-block bg-blue-600 text-white font-medium px-4 py-2 rounded-lg text-sm">
+                  Ir para Documentos
+                </Link>
+                <Link to="/obrigacoes" className="inline-block bg-emerald-600 text-white font-medium px-4 py-2 rounded-lg text-sm">
+                  Ver Obrigações
+                </Link>
+              </div>
             </div>
           } />
         </Routes>
