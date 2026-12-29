@@ -199,9 +199,9 @@ function lerArquivoExtrato(arquivo) {
     return { erro: 'precisa de conferência (PDF)' };
   }
   
-  // O processamento real de XLSX/CSV precisa de bibliotecas (SheetJS)
-  // Como estamos no Node, mantemos o motor de texto puro abaixo.
-  return { erro: 'Formato não suportado nesta versão' };
+    // Delega para o motor unificado de importação
+  const { lerArquivoExtrato: importar } = require('../../../src/lib/importar.js');
+  return importar(arquivo);
 }
 
 module.exports = {
