@@ -12,6 +12,8 @@ import { falar } from '@/lib/ferramentas/vozCoach';
 import { listUserDocs } from '@/lib/userData';
 
 const BASE = `${import.meta.env.BASE_URL}avatar3d/`;
+// Clipes reais do atleta masculino, um por movimento (public/avatar-real/nexia-m-<id>.mp4).
+const CLIPES_M = new Set<string>(['corrida', 'caminhada', 'polichinelo', 'burpee', 'boxe', 'bike', 'corda', 'remo', 'agachamento', 'flexao', 'rosca', 'desenvolvimento', 'supino', 'vitoria', 'cansado']);
 /** Barras com os treinos de verdade da pessoa. */
 export function useBarras() {
   const { user, profile } = useAuth(); const h = useHistorico(user?.id, false); const [ref, setRef] = useState<string[]>([]);
@@ -21,23 +23,18 @@ export function useBarras() {
 }
 // Meu personagem: atleta real (vídeo fotorrealista por sexo), com barras que só sobem treinando.
 export default function MeuPersonagem() {
-  const { personagem: p, escolha, salvar } = usePersonagem(); const b = useBarras(); const [msg, setMsg] = useState(''); const [mov, setMov] = useState<Movimento>('parado'); const [perto, setPerto] = useState(false); const [nome, setNome] = useState(''); const [lema, setLema] = useState('');
+  const { personagem: p, escolha, salvar } = usePersonagem(); const b = useBarras(); const [msg, setMsg] = useState(''); const [mov, setMov] = useState<Movimento | 'supino'>('parado'); const [perto, setPerto] = useState(false); const [nome, setNome] = useState(''); const [lema, setLema] = useState('');
   useEffect(() => { setNome(p.nome); setLema(p.lema); }, [p.nome, p.lema]);
   const muda = async (x: Partial<Personagem>) => { setMsg(''); try { await salvar({ ...(escolha ?? {}), base: p.id, ...x }); } catch { setMsg('Sem internet agora. A escolha vale neste celular e você pode salvar de novo depois.'); } };
   const chip = (on: boolean) => `shrink-0 rounded-full px-3 py-2 text-sm font-semibold ${on ? 'bg-primary-500 text-white' : 'bg-background-100 text-foreground-800'}`;
-  // Vídeo do atleta por sexo e por movimento. Num cardio ele corre de verdade;
-  // num exercício de força ele faz o exercício (clipe próprio); nos demais, parado.
-  // Clipes do masculino prontos; os do feminino entram quando a geração liberar.
-  const ehCardio = useMemo(() => CARDIOS.some((m) => m.id === mov), [mov]);
-  const ehForca = useMemo(() => FORCA.some((m) => m.id === mov), [mov]);
+  // Vídeo do atleta por movimento: o masculino tem um clipe real para cada exercício
+  // (nexia-m-<id>.mp4); movimento sem clipe próprio cai no parado. Feminino: idle kernex-f.
   const base = p.sexo === 'f' ? 'kernex-f' : 'nexia-m';
-  const temClipes = p.sexo === 'm';
-  const arq = temClipes && ehCardio ? `${base}-cardio` : temClipes && ehForca ? `${base}-forca` : base;
-  const foco = temClipes && ehForca ? 'object-center' : 'object-top'; // força: deitado no banco, centraliza
+  const arq = p.sexo === 'm' && mov !== 'parado' && CLIPES_M.has(mov) ? `${base}-${mov}` : base;
   return (
     <div className="space-y-3" data-testid="meu-personagem">
       <div className="relative aspect-[4/5] max-h-[68vh] w-full overflow-hidden rounded-2xl bg-[#1a0b2e] text-white">
-        <video key={arq} src={`${import.meta.env.BASE_URL}avatar-real/${arq}.mp4`} autoPlay loop muted playsInline aria-label={`Atleta ${p.nome}`} className={`h-full w-full object-cover ${foco} transition-transform duration-500 ${perto ? 'scale-150' : 'scale-100'}`} />
+        <video key={arq} src={`${import.meta.env.BASE_URL}avatar-real/${arq}.mp4`} autoPlay loop muted playsInline aria-label={`Atleta ${p.nome}`} className={`h-full w-full object-cover object-top transition-transform duration-500 ${perto ? 'scale-150' : 'scale-100'}`} />
         <button type="button" onClick={() => setPerto(!perto)} aria-pressed={perto} data-testid="ver-de-perto" className="absolute right-3 top-3 z-10 flex h-11 items-center gap-1.5 rounded-full bg-black/60 px-4 text-sm font-semibold text-[#ffffff]"><i className={perto ? 'ri-zoom-out-line' : 'ri-zoom-in-line'}></i>{perto ? 'Corpo todo' : 'Ver de perto'}</button>
         <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/55 to-transparent px-4 pb-3 pt-10" data-testid="ficha-personagem">
           <div className="flex items-end justify-between"><b className="font-heading text-2xl font-extrabold leading-none">{p.nome}</b><span className="rounded-lg bg-primary-500 px-2 py-1 text-sm font-extrabold">Nível {nivel(b)}</span></div>
@@ -46,7 +43,7 @@ export default function MeuPersonagem() {
       </div>
       <Card padding="p-4"><ul className="space-y-2" data-testid="barras">{b.map((x) => <li key={x.nome}><div className="flex items-baseline justify-between text-sm"><b className="text-foreground-950">{x.nome}</b><span className="text-xs text-foreground-600">{x.como} · <b className="text-foreground-950">{x.valor}</b></span></div><div className="mt-1 h-2.5 overflow-hidden rounded-full bg-background-200"><div className="h-full rounded-full bg-gradient-to-r from-[#ffb25a] to-[#ff3f2e] transition-[width] duration-700" style={{ width: `${x.valor}%` }} /></div></li>)}</ul><p className="mt-2 text-xs text-foreground-600">Só conta o que você registrou nas últimas 4 semanas.</p></Card>
       {msg && <p role="status" className="rounded-lg bg-accent-50 px-3 py-2 text-sm text-accent-800">{msg}</p>}
-      <div className="flex gap-1.5 overflow-x-auto pb-1"><button type="button" aria-pressed={mov === 'parado'} onClick={() => setMov('parado')} className={chip(mov === 'parado')}>Parado</button>{[...CARDIOS, ...FORCA].map((m) => <button key={m.id} type="button" aria-pressed={mov === m.id} onClick={() => { setMov(m.id); falar(p.frases[Math.floor(Math.random() * p.frases.length)]); }} className={chip(mov === m.id)}>{m.nome}</button>)}</div>
+      <div className="flex gap-1.5 overflow-x-auto pb-1"><button type="button" aria-pressed={mov === 'parado'} onClick={() => setMov('parado')} className={chip(mov === 'parado')}>Parado</button>{[...CARDIOS, ...FORCA].map((m) => <button key={m.id} type="button" aria-pressed={mov === m.id} onClick={() => { setMov(m.id); falar(p.frases[Math.floor(Math.random() * p.frases.length)]); }} className={chip(mov === m.id)}>{m.nome}</button>)}<button type="button" aria-pressed={mov === 'supino'} onClick={() => { setMov('supino'); falar(p.frases[Math.floor(Math.random() * p.frases.length)]); }} className={chip(mov === 'supino')}>Supino</button></div>
       <div className="grid grid-cols-2 gap-2"><Link to="/ferramentas/avatar" className="rounded-xl bg-primary-500 py-3 text-center text-sm font-bold text-white">Fazer cardio junto</Link><Link to="/ferramentas/publicar?tema=personagem" className="rounded-xl border border-primary-300 py-3 text-center text-sm font-bold text-primary-700">Postar a ficha</Link></div>
       <Card padding="p-4"><p className="text-sm font-semibold text-foreground-950">Escolha o atleta</p>
         <div className="mt-2 grid grid-cols-2 gap-2">{HEROIS.map((h) => <button key={h.id} type="button" aria-pressed={p.id === h.id} onClick={() => { setMov('parado'); void salvar({ base: h.id, cena: p.cena }).catch(() => undefined); }} className={`overflow-hidden rounded-xl border-2 ${p.id === h.id ? 'border-primary-500' : 'border-transparent'}`}><img src={`${BASE}${CORPOS[h.sexo].foto}`} alt="" loading="lazy" className="aspect-[4/5] w-full object-cover object-top" /><span className="block bg-background-100 py-1.5 text-xs font-semibold text-foreground-900">{h.nome}</span></button>)}</div>
