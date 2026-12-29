@@ -2,7 +2,7 @@
  * Camada de dados do KERNEX Contabilidade.
  * Salva no localStorage no navegador, com fallback em memória para Node.js / testes.
  */
-import { novaEmpresa, novoLancamento, relatorioMes } from './contabilidade.js';
+import { novaEmpresa, novoLancamento, relatorioMes, normalizarTipo } from './contabilidade.js';
 
 const CHAVE_EMPRESAS = 'kx_contabil_empresas';
 const CHAVE_LANCAMENTOS = 'kx_contabil_lancamentos';
@@ -146,6 +146,29 @@ export function salvarLancamento(dados = {}) {
   storage.setItem(CHAVE_LANCAMENTOS, JSON.stringify(lista));
   notificar();
   return lan;
+}
+
+/**
+ * Converte a sugestão vinda da leitura de documento (tipo 'entrada'/'saida')
+ * em um lançamento da empresa escolhida e salva.
+ * Embrulha salvarLancamento — não duplica a gravação.
+ * @param {string} empresaId - empresa dona do lançamento
+ * @param {Object} sugestao - { tipo, valor, data, categoria, descricao, confianca }
+ * @returns {Object|null} o lançamento criado, ou null se faltar empresa
+ */
+export function salvarLancamentoDeDocumento(empresaId, sugestao = {}) {
+  if (!empresaId) return null;
+  const s = sugestao || {};
+  return salvarLancamento({
+    empresaId,
+    tipo: normalizarTipo(s.tipo),
+    valor: Number(s.valor) || 0,
+    data: s.data || undefined,
+    categoria: s.categoria || 'geral',
+    descricao: s.descricao || 'Documento fiscal',
+    origem: 'documento',
+    confianca: typeof s.confianca === 'number' ? s.confianca : undefined,
+  });
 }
 
 export function apagarLancamento(id) {
