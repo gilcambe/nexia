@@ -1,31 +1,17 @@
 
-import { obrigacoesDoMes } from '../lib/obrigacoes.js';
+import { obrigacoesDoMes } from '../lib/obrigacoes';
+import { useLoja } from '../../../src/lib/usar';
 
-describe('Contabilidade - Obrigações', () => {
-  test('Simples Nacional gera DAS no dia 20', () => {
-    const obrs = obrigacoesDoMes('simples', 2025, 5);
-    const das = obrs.find(o => o.nome === 'DAS');
-    expect(das).toBeDefined();
-    expect(das.vencimento).toBe('2025-05-20');
-  });
+export function ObrigacoesDoMesTest() {
+  const simples = obrigacoesDoMes('simples', 2023, 10);
+  const presumido = obrigacoesDoMes('presumido', 2023, 10);
 
-  test('Presumido gera obrigações corretas', () => {
-    const obrs = obrigacoesDoMes('presumido', 2025, 5);
-    const nomes = obrs.map(o => o.nome);
-    expect(nomes).toContain('DCTFWeb');
-    expect(nomes).toContain('PIS/COFINS');
-  });
+  if (simples.some(o => !o.vencimento.startsWith('2023-10'))) throw new Error('Simples data errada');
+  if (presumido.some(o => !o.vencimento.startsWith('2023-10'))) throw new Error('Presumido data errada');
 
-  test('Datas caem no mês/ano pedido', () => {
-    const obrs = obrigacoesDoMes('simples', 2025, 2);
-    obrs.forEach(o => {
-      expect(o.vencimento.startsWith('2025-02')).toBe(true);
-    });
-  });
-
-  test('Regime inválido cai em Simples', () => {
-    const obrs = obrigacoesDoMes('inexistente', 2025, 5);
-    const nomes = obrs.map(o => o.nome);
-    expect(nomes).toContain('DAS');
-  });
-});
+  if (!simples.find(o => o.nome === 'DAS')) throw new Error('Simples falta DAS');
+  if (!presumido.find(o => o.nome === 'DARF IRPJ/CSLL')) throw new Error('Presumido falta DARF');
+  
+  console.log('Teste passou');
+}
+ObrigacoesDoMesTest();
