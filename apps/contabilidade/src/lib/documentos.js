@@ -1,33 +1,39 @@
-import { parseValor, dataISO } from '../../../src/lib/formato.js';
+import { parseValor, dataISO } from '../../../src/lib/formato';
 
 /**
- * Heurística de leitura de documentos.
- * No futuro, trocar por chamada de IA real (OCR + LLM).
- */
-export function interpretarTexto(texto) {
-  const valor = parseValor(texto);
-  const data = dataISO(texto) || new Date().toISOString().slice(0, 10);
-  
-  const t = texto.toLowerCase();
-  const isSaida = t.includes('recibo') || t.includes('pagamento') || t.includes('fornecedor') || t.includes('fatura');
-  
-  return {
-    tipo: isSaida ? 'despesa' : 'receita',
-    valor,
-    data,
-    categoria: isSaida ? 'fornecedor' : 'venda',
-    descricao: 'Documento processado: ' + (t.slice(0, 30) + '...'),
-    confianca: 0.5 // Heurística baixa
-  };
-}
-
-/**
- * Ponto único de entrada para leitura de arquivos ou texto.
+ * Heurística de interpretação de documentos.
+ * Ponto único que será substituído por IA/OCR no futuro.
  */
 export async function lerDocumento(arquivoOuTexto) {
-  // Hoje: heurística. Amanhã: OCR + IA
-  if (typeof arquivoOuTexto !== 'string') {
-    return { error: 'Arquivo binário ainda não suportado, apenas texto' };
-  }
+  // TODO: Integrar com OCR e IA real aqui.
   return interpretarTexto(arquivoOuTexto);
+}
+
+export function interpretarTexto(texto) {
+  const valor = parseValor(texto);
+  
+  // Extração simples de data (usa formato.js)
+  const data = dataISO(texto) || new Date().toISOString().slice(0, 10);
+  
+  // Heurística de tipo/categoria
+  const t = texto.toLowerCase();
+  let tipo = 'saida';
+  let categoria = 'geral';
+  
+  if (t.includes('nota fiscal') || t.includes('venda') || t.includes('recebido')) {
+    tipo = 'receita';
+    categoria = 'vendas';
+  } else if (t.includes('recibo') || t.includes('pagamento') || t.includes('fornecedor') || t.includes('compra')) {
+    tipo = 'despesa';
+    categoria = 'fornecedores';
+  }
+
+  return {
+    tipo,
+    valor,
+    data,
+    categoria,
+    descricao: 'Documento processado: ' + texto.substring(0, 30) + '...',
+    confianca: 0.5 // Heurística básica
+  };
 }
