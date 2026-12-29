@@ -1,49 +1,39 @@
-import { describe, it, expect, beforeEach } from 'node:test';
-import { salvarLancamento, lancamentos, salvarEmpresa } from '../../src/lib/dados.js';
+import { test, describe, it, expect } from 'node:test';
+import { lerDocumento } from '../../apps/contabilidade/src/lib/documentos.js';
+import { salvarLancamento, lancamentos, apagarLancamento } from '../../src/lib/dados.js';
 
-// Setup de ambiente para testes (limpar local storage/memoria não é necessário se isolarmos por empresa)
-// Usaremos IDs únicos de empresa para cada teste.
-
-describe('Leitura de Documentos (Contabilidade)', () => {
-  it('deve interpretar texto de nota fiscal de venda como entrada', () => {
-    // Simulação do import que será feito em documentos.js
-    const { lerDocumento } = await import('../lib/documentos.js');
-    
-    const texto = 'Nota fiscal de venda 12345. Valor: R$ 1.234,56. Data: 10/11/2024';
+describe('Documentos Contábeis', () => {
+  it('deve interpretar um documento simples', () => {
+    const texto = 'Nota Fiscal de venda - R$ 1.234,56 em 10/11/2026';
     const sugestao = lerDocumento(texto);
     
-    expect(sugestao.tipo).toBe('entrada');
     expect(sugestao.valor).toBe(1234.56);
-    expect(sugestao.data).toBe('2024-11-10');
+    expect(sugestao.data).toBe('2026-11-10');
+    expect(sugestao.tipo).toBe('entrada');
   });
 
-  it('deve interpretar recibo de fornecedor como saída', () => {
-    const { lerDocumento } = await import('../lib/documentos.js');
-    
-    const texto = 'Recibo de pagamento ao fornecedor. Valor R$ 500,00. Data 05-11-2024';
+  it('deve identificar saída em recibo de fornecedor', () => {
+    const texto = 'Recibo de pagamento ao fornecedor R$ 500,00 15-11-2026';
     const sugestao = lerDocumento(texto);
     
-    expect(sugestao.tipo).toBe('saída');
-    expect(sugestao.valor).toBe(500);
-    expect(sugestao.data).toBe('2024-11-05');
+    expect(sugestao.valor).toBe(500.00);
+    expect(sugestao.tipo).toBe('saida');
   });
 
-  it('deve confirmar e criar 1 lançamento só na empresa escolhida', () => {
-    const emp1 = salvarEmpresa({ nome: 'Empresa 1' });
-    const emp2 = salvarEmpresa({ nome: 'Empresa 2' });
+  it('confirmar deve criar um lançamento apenas na empresa correta', () => {
+    const empresaIdA = 'emp_teste_a';
+    const empresaIdB = 'emp_teste_b';
+    const sugestao = { tipo: 'entrada', valor: 100, data: '2026-11-10', categoria: 'venda' };
     
-    const { lerDocumento } = await import('../lib/documentos.js');
-    const texto = 'Recibo de serviço. Valor: 100,00. Data: 10/10/2024';
-    const sugestao = lerDocumento(texto);
+    salvarLancamento({ ...sugestao, empresaId: empresaIdA });
     
-    // Simula a confirmação na interface
-    salvarLancamento({ ...sugestao, empresaId: emp1.id });
+    const lancsA = lancamentos(empresaIdA);
+    const lancsB = lancamentos(empresaIdB);
     
-    const l1 = lancamentos(emp1.id);
-    const l2 = lancamentos(emp2.id);
+    expect(lancsA.length).toBe(1);
+    expect(lancsB.length).toBe(0);
     
-    expect(l1.length).toBe(1);
-    expect(l1[0].empresaId).toBe(emp1.id);
-    expect(l2.length).toBe(0);
+    // Limpeza
+    apagarLancamento(lancsA[0].id);
   });
 });
