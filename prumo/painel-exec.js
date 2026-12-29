@@ -224,8 +224,8 @@ function calcularSemafors(totais = {}, categorias = [], cartoes = [], limitesCar
   });
 
   return {
-    saldo: statusSaldo,
-    pctPoupada: statusPctPoupada,
+    saldo: { status: statusSaldo },
+    pctPoupada: { status: statusPctPoupada },
     categorias: statusCategorias,
     cartoes: statusCartoes,
   };
@@ -237,6 +237,9 @@ function gerarInsights(total = {}, evolucao = [], ranking = [], comparativo = {}
   const saidas = Number(total.saidas) || 0;
   const pctPoupada = Number(total.pctPoupada) || 0;
 
+  ranking = Array.isArray(ranking) ? ranking : [];
+  comparativo = comparativo || {};
+  semafors = semafors || {};
   const conclusoes = [];
   const riscos = [];
   const oportunidades = [];
@@ -276,9 +279,6 @@ function gerarInsights(total = {}, evolucao = [], ranking = [], comparativo = {}
         riscos.push(`Cartão de crédito "${cartao.cartao}" ultrapassou o limite definido.`);
       }
     }
-  }
-  if (riscos.length === 0) {
-    riscos.push('Nenhum risco financeiro crítico detectado no período analisado.');
   }
 
   if (pctPoupada < 20) {
