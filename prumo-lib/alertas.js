@@ -167,7 +167,7 @@ async function enviarAlertaPush(dbOuOpts, uid, alerta, opcoes = {}) {
   const enviosHoje = (d.enviosHoje && d.enviosHoje.data === hoje) ? Number(d.enviosHoje.total) || 0 : 0;
 
   if (enviosHoje >= MAX_AVISOS_DIA && alt.tipo !== 'teste') {
-    return { ok: false, motivo: 'limite_diario', limite: MAX_AVISOS_DIA, enviadosHoje };
+    return { ok: false, motivo: 'limite_diario', limite: MAX_AVISOS_DIA, enviadosHoje: enviosHoje };
   }
 
   const subs = Array.isArray(d.subs) ? d.subs : [];
@@ -421,6 +421,85 @@ function formatarEmailAlertas(alertas = []) {
   return `Resumo de Alertas - Kernex Finance\n\n${linhas.join('\n')}\n\nAcesse: https://nexia.gcbezerra.workers.dev/prumo/`;
 }
 
+/**
+ * Envia uma lista de alertas em lote, respeitando o limite diário de 5 avisos.
+ * Cada alerta passa por `enviarAlertaPush`, que já cuida do limite, das preferências
+ * por tipo e da limpeza de assinaturas mortas (404/410).
+ * Retorna quantos foram enviados e quantos foram bloqueados pelo limite diário.
+ */
+async function enviarLoteAlertas(db, uid, alertas = [], opcoes = {}) {
+  const ref = obterRef(db, uid, opcoes.base);
+  if (!ref) return { ok: false, motivo: 'banco_indisponivel', enviados: 0, bloqueados: 0, resultados: [] };
+
+  const d = (await ref.get())?.data?.() || {};
+  const prefs = prefsLimpas(d.prefs);
+  if (!prefs.ativo) return { ok: false, motivo: 'desativado', enviados: 0, bloqueados: 0, resultados: [] };
+
+  let enviados = 0;
+  let bloqueados = 0;
+  const resultados = [];
+
+  for (const alt of alertas) {
+    if (!alt || !alt.tipo) continue;
+    const r = await enviarAlertaPush(db, uid, alt, { base: opcoes.base, agoraIso: opcoes.agoraIso });
+    resultados.push({ tipo: alt.tipo, ...r });
+    if (r.ok) enviados++;
+    else if (r.motivo === 'limite_diario') bloqueados++;
+  }
+
+  return { ok: enviados > 0, enviados, bloqueados, resultados };
+}
+
+/**
+ * Rotina das 6h (e demais gatilhos): recebe os dados do usuário, monta os alertas
+ * aplicáveis (contas vencendo, orçamento 80%/estourado, milhas, MEI, robôs, gastos
+ * para conferir) e dispara em lote respeitando o limite diário.
+ *
+ * `dados` = { contas, orcamentos, milhas, mei, robos, gastos }.
+ *   - orcamentos: [{ categoria, totalGasto, limite }]
+ *   - robos:      [{ robo: { ativo, alvoCompra, alvoVenda }, cotacaoAtual }] ou [{ ativo, alvoCompra, alvoVenda, cotacao }]
+ *   - gastos:     [{ valor, descricao, conferir|status }]
+ */
+async function rodarAlertasDoDia(db, uid, dados = {}, opcoes = {}) {
+  const agoraIso = opcoes.agoraIso || new Date().toISOString();
+  const alertas = [];
+
+  if (Array.isArray(dados.contas)) {
+    alertas.push(...checarContasVencendo(dados.contas, agoraIso));
+  }
+  if (Array.isArray(dados.orcamentos)) {
+    for (const o of dados.orcamentos) {
+      const a = checarOrcamento(o.categoria, o.totalGasto, o.limite);
+      if (a) alertas.push(a);
+    }
+  }
+  if (Array.isArray(dados.milhas)) {
+    alertas.push(...checarMilhasExpirando(dados.milhas, agoraIso));
+  }
+  if (dados.mei) {
+    const a = checarMeiDas(dados.mei, agoraIso);
+    if (a) alertas.push(a);
+  }
+  if (Array.isArray(dados.robos)) {
+    for (const r of dados.robos) {
+      const robo = r.robo || r;
+      const cotacao = r.cotacaoAtual != null ? r.cotacaoAtual : r.cotacao;
+      const a = checarRobosCotacao(robo, cotacao);
+      if (a) alertas.push(a);
+    }
+  }
+  if (Array.isArray(dados.gastos)) {
+    for (const g of dados.gastos) {
+      const a = checarGastoConferir(g);
+      if (a) alertas.push(a);
+    }
+  }
+
+  if (!alertas.length) return { ok: true, enviados: 0, bloqueados: 0, alertas: [], resultados: [] };
+  const r = await enviarLoteAlertas(db, uid, alertas, { base: opcoes.base, agoraIso });
+  return { ...r, alertas };
+}
+
 module.exports = {
   PREFS_PADRAO,
   MAX_AVISOS_DIA,
@@ -443,5 +522,7 @@ module.exports = {
   checarGastoConferir,
   checarMilhasExpirando,
   checarMeiDas,
-  formatarEmailAlertas
+  formatarEmailAlertas,
+  enviarLoteAlertas,
+  rodarAlertasDoDia
 };
