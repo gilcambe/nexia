@@ -1,6 +1,7 @@
 import React from 'react';
 import { Routes, Route, Link } from 'react-router-dom';
 import Documentos from './pages/Documentos';
+import Obrigacoes from './pages/Obrigacoes';
 
 // Exemplo básico de App com menu e rotas para contabilidade
 export default function App() {
@@ -11,12 +12,14 @@ export default function App() {
         <nav className="flex items-center gap-4 text-sm font-medium">
           <Link to="/" className="text-gray-600 hover:text-blue-600">Início</Link>
           <Link to="/documentos" className="text-gray-600 hover:text-blue-600">Documentos</Link>
+          <Link to="/obrigacoes" className="text-gray-600 hover:text-blue-600">Obrigações</Link>
         </nav>
       </header>
 
       <main className="flex-1">
         <Routes>
           <Route path="/documentos" element={<Documentos />} />
+          <Route path="/obrigacoes" element={<Obrigacoes />} />
           <Route path="/" element={
             <div className="p-8 text-center">
               <h1 className="text-2xl font-bold text-gray-800 mb-2">Bem-vindo ao KERNEX Contabilidade</h1>
