@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 
+// Módulo de varredura (Parte 1/6 da Auditoria de IA)
 const DEFAULT_EXTENSIONS = ['.js', '.cjs', '.mjs', '.ts', '.tsx', '.py', '.html', '.md', '.json', '.yml'];
 const DEFAULT_IGNORE = ['node_modules', '.git', 'dist', 'build', 'coverage', '.next', '.wrangler'];
 const DEFAULT_MAX_BYTES = 2 * 1024 * 1024; // 2 MB
