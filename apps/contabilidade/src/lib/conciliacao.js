@@ -184,8 +184,29 @@ function porContraparte(movimentacoes = []) {
   return Object.values(grupos);
 }
 
+/**
+ * Lê arquivo de extrato (.xlsx, .csv, .ofx, .pdf)
+ * Ponto único de entrada para arquivos.
+ */
+function lerArquivoExtrato(arquivo) {
+  if (!arquivo) return { erro: 'Arquivo inválido' };
+  
+  const nome = arquivo.name || '';
+  const ext = nome.split('.').pop().toLowerCase();
+
+  // PDF (simulado/IA)
+  if (ext === 'pdf') {
+    return { erro: 'precisa de conferência (PDF)' };
+  }
+  
+  // O processamento real de XLSX/CSV precisa de bibliotecas (SheetJS)
+  // Como estamos no Node, mantemos o motor de texto puro abaixo.
+  return { erro: 'Formato não suportado nesta versão' };
+}
+
 module.exports = {
   lerExtrato,
+  lerArquivoExtrato,
   conciliar,
   filaExcecoes,
   porContraparte,
