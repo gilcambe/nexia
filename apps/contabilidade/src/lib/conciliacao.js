@@ -4,6 +4,7 @@
 // Integrado com o classificador contábil inteligente.
 
 import { sugerirConta, aprender } from './classificacao.js';
+import { lerArquivoExtrato as lerDoMotor } from '../../../../src/lib/importar.js';
 
 function normalizarTexto(texto) {
   if (texto == null) return '';
@@ -183,12 +184,6 @@ function porContraparte(movimentacoes = []) {
   }
   return Object.values(grupos);
 }
-
-/**
- * Lê arquivo de extrato (.xlsx, .csv, .ofx, .pdf)
- * Ponto único de entrada para arquivos.
- */
-import { lerArquivoExtrato as lerDoMotor } from '../../../../src/lib/importar.js';
 
 /**
  * Lê arquivo de extrato (.xlsx, .csv, .ofx, .pdf)
