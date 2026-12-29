@@ -35,7 +35,7 @@ function mesclar(salvo) {
   if (salvo.canais) {
     p.canais.app = salvo.canais.app !== false;
     p.canais.email = salvo.canais.email === true;
-    p.canais.push = !!salvo.canais.push;
+    p.canais.push = salvo.canais.push === true;
   }
   p.email_para = salvo.email_para || null;
   p.whatsapp = { consentimento: !!(salvo.whatsapp && salvo.whatsapp.consentimento), numero: (salvo.whatsapp && salvo.whatsapp.numero) || null };
