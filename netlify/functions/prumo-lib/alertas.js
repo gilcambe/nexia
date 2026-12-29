@@ -18,6 +18,9 @@ const TIPOS = {
 
 // Limite de 5 alertas push por dia por pessoa (dono 20/12/2026).
 const MAX_PUSH_DIA = 5;
+
+// Reaproveita lógica do Body Coach
+const { avisar } = require('../body-coach/push');
 const NUMERO_PROIBIDO = '5511999994185';
 const texto = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const soDigitos = (s) => String(s || '').replace(/\D/g, '');
@@ -143,19 +146,20 @@ async function agirAlertas(acao, body, c) {
       } else if (body.canal === 'push') {
         if (!cfg.canais.push) return [400, { error: 'Os avisos no celular (push) estão desligados.' }];
         if (!alertas.length) return [200, { ok: true, enviados: 0 }];
-        // Logica de push aqui: precisa de: db, uid, conteudo, tipo
-        // Como o contexto desta função não tem db/uid direto, precisamos ver como injetar.
-        // Assumindo que podemos usar `c` que tem acesso ao db/uid através da base.
         const db = c.deps.db();
-        const uid = base.id; // base é a ref do documento do usuário
-        const { avisar } = require('../body-coach/push');
-        // Validar limite de 5 por dia
+        const uid = base.id;
         const hoje = agoraIso.slice(0, 10);
         const logRef = db.collection('prumo_push_log').doc(`${uid}_${hoje}`);
         const log = (await logRef.get()).data() || { count: 0 };
         if (log.count >= MAX_PUSH_DIA) return [400, { error: 'Limite diário de avisos no celular alcançado.' }];
         
-        const enviados = await avisar(db, uid, { titulo: 'Kernex Finance', corpo: alertas[0].texto, url: 'alertas', tag: 'finance' }, 'mensagens');
+        let enviados = 0;
+        for (const alerta of alertas) {
+          if (log.count + enviados >= MAX_PUSH_DIA) break;
+          const status = await avisar(db, uid, { titulo: 'Kernex Finance', corpo: alerta.texto, url: 'alertas', tag: 'finance' }, 'mensagens');
+          if (status > 0) enviados += status;
+        }
+        
         if (enviados > 0) {
           await logRef.set({ count: log.count + enviados, ultimo_em: agoraIso });
           return [200, { ok: true, enviados }];
