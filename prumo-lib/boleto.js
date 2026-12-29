@@ -8,19 +8,26 @@
   const BANCOS = {
     '001': 'Banco do Brasil',
     '033': 'Santander',
-    '104': 'Caixa Econômica',
-    '237': 'Bradesco',
-    '341': 'Itaú',
-    '077': 'Banco Inter',
-    '260': 'Nubank',
-    '336': 'C6 Bank',
-    '212': 'Banco Original',
-    '756': 'Sicoob',
-    '748': 'Sicredi',
     '041': 'Banrisul',
+    '070': 'BRB',
+    '077': 'Banco Inter',
+    '085': 'Ailos',
+    '104': 'Caixa Econômica',
+    '136': 'Unicred',
+    '208': 'BTG Pactual',
+    '212': 'Banco Original',
+    '237': 'Bradesco',
+    '260': 'Nubank',
+    '290': 'PagBank',
+    '336': 'C6 Bank',
+    '341': 'Itaú',
+    '380': 'PicPay',
+    '389': 'Banco Mercantil do Brasil',
     '422': 'Banco Safra',
+    '652': 'Itaú Unibanco',
     '655': 'Banco Votorantim',
-    '208': 'BTG Pactual'
+    '748': 'Sicredi',
+    '756': 'Sicoob'
   };
 
   const limpar = (s) => String(s || '').replace(/\D/g, '');
@@ -117,7 +124,12 @@
    */
   function extrairLinhaDigitavel(texto) {
     if (!texto || typeof texto !== 'string') return null;
-    // Padrão 47 dígitos com formatação
+
+    // Padrão 47 dígitos com formatação típica (pontos, espaços ou traços)
+    const mFormatado = texto.match(/\b\d{5}[.\s]?\d{5}[\s.-]+\d{5}[.\s]?\d{5,6}[\s.-]+\d{5}[.\s]?\d{5,6}[\s.-]+\d[\s.-]+\d{14}\b/);
+    if (mFormatado && limpar(mFormatado[0]).length === 47) return mFormatado[0].replace(/\s+/g, ' ').trim();
+
+    // Padrão 47 dígitos com formatação original
     const m47 = texto.match(/\b\d{5}[.\s]?\d{5}\s+\d{5}[.\s]?\d{6}\s+\d{5}[.\s]?\d{6}\s+\d\s+\d{14}\b/);
     if (m47) return m47[0].replace(/\s+/g, ' ').trim();
 
@@ -166,9 +178,18 @@
     return dados;
   }
 
-  function detectarSenhaPdf(texto) {
-    if (!texto || typeof texto !== 'string') return false;
-    return /senha|password|protegid[oa]|digite\s+os\s+(?:primeiros|últimos)\s+dígitos/i.test(texto);
+  function detectarSenhaPdf(entrada) {
+    if (!entrada) return false;
+    if (typeof entrada === 'object') {
+      if (entrada.comSenha || entrada.com_senha || entrada.protegido || entrada.password || entrada.encrypted) return true;
+      if (entrada.name === 'PasswordException' || /password|senha/i.test(entrada.message || '')) return true;
+      entrada = entrada.texto || entrada.corpo || entrada.mensagem || entrada.erro || '';
+    }
+    if (typeof entrada !== 'string') return false;
+    return (
+      /\/Encrypt\s+\d+\s+\d+\s+R\b/.test(entrada) ||
+      /senha|password|protegid[oa]|criptografad[oa]|encrypted|digite\s+os\s+(?:primeiros|últimos|\d+)?\s*dígitos|insira\s+a\s+senha|informe\s+(?:a\s+)?senha/i.test(entrada)
+    );
   }
 
   /**
@@ -176,10 +197,27 @@
    */
   function interpretar(entrada) {
     if (!entrada) return { ehBoleto: false };
-    const textoBruto = String(entrada);
+    let textoBruto = '';
+    let dadosPredefinidos = {};
+
+    if (typeof entrada === 'string') {
+      textoBruto = entrada;
+    } else if (typeof entrada === 'object') {
+      dadosPredefinidos = entrada;
+      if (entrada.linhaDigitavel || entrada.linha_digitavel || entrada.codigoBarras || entrada.codigo_barras) {
+        textoBruto = String(entrada.linhaDigitavel || entrada.linha_digitavel || entrada.codigoBarras || entrada.codigo_barras);
+      } else {
+        textoBruto = String(entrada.texto || entrada.corpo || entrada.conteudo || '');
+      }
+    }
+
     const candidata = extrairLinhaDigitavel(textoBruto) || textoBruto;
     const digitos = limpar(candidata);
     const dadosTexto = extrairDadosTexto(textoBruto);
+
+    const vencimentoFinal = dadosPredefinidos.vencimento || dadosTexto.vencimento || null;
+    const beneficiarioFinal = dadosPredefinidos.beneficiario || dadosTexto.beneficiario || null;
+    const valorPre = typeof dadosPredefinidos.valor === 'number' && !isNaN(dadosPredefinidos.valor) ? dadosPredefinidos.valor : null;
 
     if (digitos.length === 47) {
       const bancoCod = digitos.slice(0, 3);
@@ -187,7 +225,7 @@
       const fator = digitos.slice(33, 37);
       const valorStr = digitos.slice(37, 47);
       const valor = Number(valorStr) / 100;
-      const vencimento = fatorParaData(fator) || dadosTexto.vencimento || null;
+      const vencimento = fatorParaData(fator) || vencimentoFinal;
       const valido = validarLinhaDigitavel(digitos);
       const codigoBarras = linhaParaCodigoBarras(digitos);
 
@@ -200,8 +238,8 @@
         banco: bancoNome,
         bancoCodigo: bancoCod,
         vencimento,
-        valor: valor > 0 ? valor : (dadosTexto.valor || 0),
-        beneficiario: dadosTexto.beneficiario || bancoNome
+        valor: valor > 0 ? valor : (valorPre != null ? valorPre : (dadosTexto.valor || 0)),
+        beneficiario: beneficiarioFinal || dadosTexto.beneficiario || bancoNome
       };
     }
 
@@ -221,9 +259,9 @@
         linhaDigitavel: candidata,
         codigoBarras,
         banco: 'Concessionária / Tributo',
-        vencimento: dadosTexto.vencimento || null,
-        valor: valor > 0 ? valor : (dadosTexto.valor || 0),
-        beneficiario: dadosTexto.beneficiario || 'Concessionária / Tributo'
+        vencimento: vencimentoFinal,
+        valor: valor > 0 ? valor : (valorPre != null ? valorPre : (dadosTexto.valor || 0)),
+        beneficiario: beneficiarioFinal || dadosTexto.beneficiario || 'Concessionária / Tributo'
       };
     }
 
@@ -235,9 +273,9 @@
         linhaDigitavel: '',
         codigoBarras: digitos,
         banco: BANCOS[digitos.slice(0, 3)] || 'Boleto bancário',
-        vencimento: fatorParaData(digitos.slice(5, 9)) || dadosTexto.vencimento || null,
-        valor: Number(digitos.slice(9, 19)) / 100 || dadosTexto.valor || 0,
-        beneficiario: dadosTexto.beneficiario || 'Boleto bancário'
+        vencimento: fatorParaData(digitos.slice(5, 9)) || vencimentoFinal,
+        valor: (Number(digitos.slice(9, 19)) / 100) || (valorPre != null ? valorPre : (dadosTexto.valor || 0)),
+        beneficiario: beneficiarioFinal || dadosTexto.beneficiario || 'Boleto bancário'
       };
     }
 
@@ -249,12 +287,24 @@
    * Marca conferir: true e status: "pendente".
    */
   function paraLancamentoFuturo(boletoOuTexto, opcoes = {}) {
-    const b = typeof boletoOuTexto === 'string' ? interpretar(boletoOuTexto) : (boletoOuTexto || {});
+    let b;
+    if (typeof boletoOuTexto === 'string') {
+      b = interpretar(boletoOuTexto);
+    } else if (boletoOuTexto && (boletoOuTexto.ehBoleto || boletoOuTexto.tipo === 'banco' || boletoOuTexto.tipo === 'concessionaria')) {
+      b = boletoOuTexto;
+    } else if (boletoOuTexto && typeof boletoOuTexto === 'object') {
+      b = interpretar(boletoOuTexto);
+      if (!b.ehBoleto) b = boletoOuTexto;
+    } else {
+      b = {};
+    }
+
     const vencimento = b.vencimento || opcoes.vencimento || null;
     const valor = typeof b.valor === 'number' && !isNaN(b.valor) ? b.valor : (opcoes.valor || 0);
     const beneficiario = b.beneficiario || opcoes.beneficiario || b.banco || 'Boleto';
 
     return {
+      id: opcoes.id || undefined,
       descricao: opcoes.descricao || `Boleto: ${beneficiario}`,
       valor: valor,
       vencimento: vencimento,
@@ -264,12 +314,38 @@
       status: 'pendente',
       conferir: true,
       origem: opcoes.origem || 'email',
-      linha_digitavel: b.linhaDigitavel || opcoes.linha_digitavel || '',
-      codigo_barras: b.codigoBarras || opcoes.codigo_barras || '',
+      linha_digitavel: b.linhaDigitavel || b.linha_digitavel || opcoes.linha_digitavel || opcoes.linhaDigitavel || '',
+      codigo_barras: b.codigoBarras || b.codigo_barras || opcoes.codigo_barras || opcoes.codigoBarras || '',
       beneficiario: beneficiario,
       banco: b.banco || '',
+      email_id: opcoes.emailId || opcoes.email_id || b.email_id || null,
       criado_em: opcoes.agoraIso || new Date().toISOString()
     };
+  }
+
+  /**
+   * Grava boleto no Firestore como lançamento futuro / pendente.
+   * Evita duplicatas conferindo se o ID já existe.
+   */
+  async function gravarBoleto(base, boletoOuTexto, opcoes = {}) {
+    if (!base || typeof base.collection !== 'function') {
+      throw new Error('Base de dados do Firestore inválida');
+    }
+
+    const lancamento = paraLancamentoFuturo(boletoOuTexto, opcoes);
+    const emailId = opcoes.emailId || opcoes.email_id || lancamento.email_id || null;
+    const lancamentoId = opcoes.id || (emailId ? `bol-${emailId}` : `bol-${Date.now().toString(36)}`);
+    lancamento.id = lancamentoId;
+    if (emailId) lancamento.email_id = emailId;
+
+    const docRef = base.collection('lancamentos').doc(lancamentoId);
+    const docExistente = await docRef.get();
+    if (docExistente && docExistente.exists) {
+      return { ok: true, duplicado: true, id: lancamentoId, lancamento };
+    }
+
+    await docRef.set(lancamento);
+    return { ok: true, gravado: true, id: lancamentoId, lancamento };
   }
 
   const api = {
@@ -285,7 +361,9 @@
     detectarSenhaPdf,
     interpretar,
     lerBoleto: interpretar,
-    paraLancamentoFuturo
+    paraLancamentoFuturo,
+    paraLancamento: paraLancamentoFuturo,
+    gravarBoleto
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
