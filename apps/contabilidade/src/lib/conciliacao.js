@@ -193,7 +193,9 @@ async function lerArquivoExtrato(arquivo) {
   if (!arquivo) return { erro: 'Arquivo inválido' };
   
   try {
-    return await lerDoMotor(arquivo);
+    const resultado = await lerDoMotor(arquivo);
+    if (resultado && resultado.erro) return { erro: resultado.erro };
+    return resultado;
   } catch (e) {
     return { erro: 'Erro ao processar arquivo: ' + e.message };
   }
