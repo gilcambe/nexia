@@ -68,7 +68,7 @@ export function useLoja() {
     obrigacoesStatus: (dados as any).obrigacoesStatus,
     salvarStatusObrigacao: (dados as any).salvarStatusObrigacao,
     marcarObrigacaoFeita: (dados as any).marcarObrigacaoFeita,
-    marcarObrigacaoLembrar: (dados as any).marcarObrigacaoLembrar,
+    marcarObrigacaoLembrar: (dados as any).marcarObrigacaoLembrar,\n    obrigacoesDoMes: (dados as any).obrigacoesDoMes,
   };
 }
 

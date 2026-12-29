@@ -2,7 +2,7 @@
  * Camada de dados do KERNEX Contabilidade.
  * Salva no localStorage no navegador, com fallback em memória para Node.js / testes.
  */
-import { novaEmpresa, novoLancamento, relatorioMes } from './contabilidade.js';
+import { novaEmpresa, novoLancamento, relatorioMes, obrigacoesDoMes } from './contabilidade.js';
 
 const CHAVE_EMPRESAS = 'kx_contabil_empresas';
 const CHAVE_LANCAMENTOS = 'kx_contabil_lancamentos';
