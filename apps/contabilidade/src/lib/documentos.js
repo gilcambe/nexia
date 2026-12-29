@@ -1,49 +1,51 @@
-/**
- * Utilitários de processamento de documentos para o KERNEX Contabilidade.
- * Puro ESM sem dependências de DOM.
- */
-import { parseValor, dataISO } from '../../../src/lib/formato.js';
+import { parseValor, dataISO } from '../../../../src/lib/formato.js';
 
 /**
- * Interpreta texto bruto de documento e sugere um lançamento.
- * Por ora: heurística simples sem uso de IA (pluggable).
+ * Interpreta texto de documentos (heurística).
+ * IA real plugável aqui no futuro.
  */
 export function interpretarTexto(texto) {
-  const t = (texto || '').toLowerCase();
+  const t = texto.toLowerCase();
   
-  // Heurística de tipo (entrada vs saída)
-  let tipo = 'saida';
-  if (t.includes('nota fiscal') || t.includes('venda') || t.includes('recebido')) {
-    tipo = 'entrada';
+  // Heurística de Tipo
+  let tipo = 'despesa';
+  if (t.includes('nota fiscal') || t.includes('venda') || t.includes('faturamento') || t.includes('recebido')) {
+    tipo = 'receita';
   }
 
-  // Heurística de valor (primeiro valor relevante)
+  // Heurística de Valor
   const valor = parseValor(texto);
 
-  // Heurística de data
+  // Heurística de Data
   const data = dataISO(texto) || new Date().toISOString().slice(0, 10);
 
-  // Heurística de categoria
+  // Categoria simples
   let categoria = 'geral';
-  if (t.includes('alimentação') || t.includes('restaurante')) categoria = 'alimentação';
-  else if (t.includes('serviço') || t.includes('software')) categoria = 'serviço';
-  else if (t.includes('fornecedor')) categoria = 'fornecedor';
+  if (t.includes('fornecedor')) categoria = 'fornecedor';
+  if (t.includes('serviço')) categoria = 'serviço';
+  if (t.includes('produto')) categoria = 'estoque';
 
   return {
     tipo,
     valor,
     data,
     categoria,
-    descricao: t.substring(0, 50) + (t.length > 50 ? '...' : ''),
-    confianca: 0.5 // Base heurística baixa
+    descricao: 'Documento processado: ' + t.substring(0, 30) + '...',
+    confianca: 0.5,
   };
 }
 
 /**
- * Ponto de entrada para ler documentos.
- * No futuro, integrará OCR e IA.
+ * Ponto único de entrada.
+ * Amanhã chamará OCR + IA aqui.
  */
 export async function lerDocumento(arquivoOuTexto) {
-  // AQUI: Adicionar chamada de OCR/IA no futuro
+  // Simulação de delay de processamento
+  await new Promise(resolve => setTimeout(resolve, 500));
+  
+  if (typeof arquivoOuTexto !== 'string') {
+    return { erro: 'Apenas texto suportado nesta versão' };
+  }
+  
   return interpretarTexto(arquivoOuTexto);
 }
