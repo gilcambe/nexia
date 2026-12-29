@@ -265,6 +265,60 @@ async function processarEmailRecebido(email = {}, contexto = {}) {
   return { ok: true, status: 'sem_documento', registro };
 }
 
+function parseDataBr(texto) {
+  const m = String(texto || '').match(/(?:vencimento|vence em)\s*[:.-]?\s*(\d{2})[/-](\d{2})[/-](\d{4})/i);
+  return m ? new Date(`${m[3]}-${m[2]}-${m[1]}T12:00:00Z`) : null;
+}
+
+function parseValorBr(texto) {
+  const m = String(texto || '').match(/(?:total da fatura|valor da fatura|valor a pagar|fatura atual)\s*[:.-]?\s*(?:R\$\s*)?([\d.]+,\d{2})/i);
+  return m ? parseFloat(m[1].replace(/\./g, '').replace(',', '.')) : 0;
+}
+
+/**
+ * Handler simples do Email Worker: email(email, db) -> 'ok' | 'ignored'.
+ * - Código inválido/desconhecido: 'ignored'.
+ * - Mesmo e-mail (id) duas vezes: 'ignored'.
+ * - db pode oferecer resolverCodigo(codigo), jaProcessado(id), marcarProcessado(id),
+ *   fatura_gravar(dados) e boleto_gravar(dados). Sem resolverCodigo, só valida o formato.
+ * - Se o texto não traz valor/vencimento legíveis, grava como "conferir" com valor mínimo.
+ */
+async function email(msg = {}, db = {}) {
+  const codigo = extrairCodigoEmail(msg.to || msg.para);
+  if (!codigo) return 'ignored';
+  if (typeof db.resolverCodigo === 'function') {
+    if (!(await db.resolverCodigo(codigo))) return 'ignored';
+  } else if (!/^[a-zA-Z0-9]{6,16}$/.test(codigo)) {
+    return 'ignored';
+  }
+
+  const id = String(msg.id || msg.messageId || hashCodigo(`${msg.from}|${msg.subject}|${msg.date || ''}`));
+  if (typeof db.jaProcessado === 'function' && db.jaProcessado(id)) return 'ignored';
+
+  const anexos = Array.isArray(msg.attachments) ? msg.attachments : [];
+  const pdf = anexos.find((a) => a && /\.pdf$/i.test(a.filename || '') && a.content);
+  let texto = String(msg.text || '');
+  if (pdf) {
+    const buf = Buffer.from(String(pdf.content), 'base64');
+    if (/\/Encrypt\b/.test(buf.toString('latin1'))) return 'ignored';
+    texto += `\n${buf.toString('latin1')}`;
+  }
+
+  const valorLido = parseValorBr(texto);
+  const vencLido = parseDataBr(texto);
+  const dados = {
+    descricao: msg.subject ? `Fatura: ${msg.subject}` : 'Fatura de Cartão',
+    valor: valorLido > 0 ? valorLido : 0.01,
+    vencimento: vencLido || new Date(Date.now() + 7 * 86400000),
+    origem: 'email',
+    email_id: id,
+    conferir: true
+  };
+  if (typeof db.fatura_gravar === 'function') await db.fatura_gravar(dados);
+  if (typeof db.marcarProcessado === 'function') db.marcarProcessado(id);
+  return 'ok';
+}
+
 function validarEntrada(carteira, proventos) {
   if (!Array.isArray(carteira)) {
     throw new Error('Inválido: carteira deve ser um array.');
@@ -482,5 +536,6 @@ module.exports = {
   gerarEnderecoEmail,
   obterOuCriarEnderecoEmail,
   resolverCodigoEmail,
-  processarEmailRecebido
+  processarEmailRecebido,
+  email
 };
