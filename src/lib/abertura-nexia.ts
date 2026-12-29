@@ -9,17 +9,13 @@ export const DURACAO_ABERTURA_MS = 2000;
 export const MARCA_ABERTURA = 'KERNEX';
 export const FRASE_ABERTURA = 'Inteligência que resolve.';
 
-// Símbolo Kernex simplificado (mesmas cores e geometria de brand/kernex/simbolo.svg), sem baixar arquivo.
+// Símbolo Kernex = o "K" oficial do site (site/assets/k.svg), desenhado inline, sem baixar arquivo.
 export const SIMBOLO_KERNEX_SVG =
-  '<svg class="nx-n" width="96" height="96" viewBox="20 12 160 176" fill="none" aria-hidden="true">' +
-  '<path d="M100,36L155.4,68L155.4,132L100,164L44.6,132L44.6,68Z" stroke="#1d5fd0" stroke-width="16" stroke-linejoin="round"/>' +
-  '<path d="M69.7,121.2A37,37 0 1 0 69.7,78.8" stroke="#1d5fd0" stroke-width="10" stroke-linecap="round"/>' +
-  '<line x1="132" y1="81.5" x2="155.4" y2="68" stroke="#1d5fd0" stroke-width="9" stroke-linecap="round"/>' +
-  '<line x1="132" y1="118.5" x2="155.4" y2="132" stroke="#1d5fd0" stroke-width="9" stroke-linecap="round"/>' +
-  '<circle cx="100" cy="36" r="15" fill="#6fb8ff"/><circle cx="155.4" cy="68" r="15" fill="#2fd3c7"/>' +
-  '<circle cx="155.4" cy="132" r="12" fill="#6b7d96"/><circle cx="100" cy="164" r="14" fill="#0a2468"/>' +
-  '<circle cx="44.6" cy="132" r="14" fill="#0a2468"/><circle cx="44.6" cy="68" r="14" fill="#1d5fd0"/>' +
-  '<circle cx="100" cy="100" r="25" fill="#1d5fd0"/><circle cx="93" cy="92" r="8" fill="#6fb8ff" opacity=".7"/>' +
+  '<svg class="nx-n" width="96" height="96" viewBox="-20 -38 270 270" fill="none" aria-hidden="true">' +
+  '<defs><linearGradient id="nxka" x2=".6" y2="1"><stop stop-color="#12c8ff"/><stop offset="1" stop-color="#0a55ff"/></linearGradient>' +
+  '<linearGradient id="nxkb" x2="1" y2="1"><stop stop-color="#5b46ff"/><stop offset="1" stop-color="#b13cff"/></linearGradient></defs>' +
+  '<path fill="url(#nxka)" d="M0 0h50v92L146 0h80L24 195H0z"/>' +
+  '<path fill="url(#nxkb)" d="m136 95-38 35 60 65h72z"/>' +
   '</svg>';
 
 // HTML da vinheta (separado para o teste conferir o que aparece na tela).

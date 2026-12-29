@@ -18,7 +18,7 @@ test('SPLASH-KX1: vinheta Kernex de 2 s no site e no painel, com o nome SPLASH e
   assert.match(js, /sessionStorage\.getItem\('nexia_splash'\)/);
   assert.match(js, /window\.self !== window\.top/, 'não aparece dentro do "Editar site"');
   const ts = R('src/lib/abertura-nexia.ts');
-  const svg = s => (s.match(/<path d="M100,36[^']+/) || [])[0];
+  const svg = s => (s.match(/<path fill="url\(#nxka\)" d="M0 0h50[^']+/) || [])[0];
   assert.ok(svg(js) && svg(js) === svg(ts), 'mesmo símbolo do src/lib/abertura-nexia.ts');
   assert.doesNotMatch(js.slice(js.indexOf('function html'), js.indexOf('function mostrar')), /NEXIA/);
   assert.match(R('sites/splash/index.html'), /<script src="abertura-kernex\.js" data-produto="SPLASH" data-sempre defer><\/script>/);
