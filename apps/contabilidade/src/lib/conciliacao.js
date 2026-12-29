@@ -193,17 +193,26 @@ function porContraparte(movimentacoes = []) {
  * Lê arquivo de extrato (.xlsx, .csv, .ofx, .pdf)
  * Ponto único de entrada para arquivos.
  */
+/**
+ * Lê arquivo de extrato (.xlsx, .csv, .ofx, .pdf)
+ * Ponto único de entrada para arquivos.
+ * Se PDF for difícil, retorna marcação para IA.
+ */
 async function lerArquivoExtrato(arquivo) {
   if (!arquivo) return { erro: 'Arquivo inválido' };
-  
+
+  const nome = arquivo.name || '';
+  const ext = nome.split('.').pop().toLowerCase();
+
   try {
+    if (ext === 'pdf') {
+      return { erro: 'precisa de conferência', mensagem: 'PDFs escaneados exigem análise via IA ainda não disponível.' };
+    }
+
     const resultado = await lerDoMotor(arquivo);
     if (resultado && resultado.erro) return { erro: resultado.erro };
-    
-    // Normaliza para o formato esperado pelo motor (array de movimentações)
-    // lerDoMotor devolve um array com propriedades extras (ok, status, etc)
-    const movs = Array.isArray(resultado) ? [...resultado] : [];
-    return movs;
+
+    return Array.isArray(resultado) ? resultado : [];
   } catch (e) {
     return { erro: 'Erro ao processar arquivo: ' + e.message };
   }
