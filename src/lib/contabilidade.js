@@ -34,6 +34,18 @@ export const ALIQUOTA_ESTIMADA = Object.assign(
   }
 );
 
+/**
+ * Normaliza o tipo de um lançamento.
+ * Aceita 'receita'/'entrada' e 'despesa'/'saida' (a leitura de documentos
+ * devolve 'entrada'/'saida'; o lançamento guarda 'receita'/'despesa').
+ * Qualquer outro valor cai em 'receita', como antes.
+ */
+export function normalizarTipo(tipo) {
+  const t = String(tipo || '').trim().toLowerCase();
+  if (t === 'despesa' || t === 'saida' || t === 'saída') return 'despesa';
+  return 'receita';
+}
+
 export function novaEmpresa(dados = {}) {
   const agora = new Date().toISOString();
   return {
@@ -55,13 +67,16 @@ export function novoLancamento(dados = {}) {
   return {
     id: dados.id || 'lan_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     empresaId: dados.empresaId || '',
-    tipo: dados.tipo === 'despesa' ? 'despesa' : 'receita',
+    tipo: normalizarTipo(dados.tipo),
     descricao: dados.descricao || '',
     valor: Number(dados.valor) || 0,
     data: dados.data || hoje,
     categoria: dados.categoria || 'geral',
     criadoEm: dados.criadoEm || agora,
     ...dados,
+    // Garante que 'entrada'/'saida' (vindos da leitura de documentos) virem
+    // 'receita'/'despesa' mesmo depois do spread acima.
+    tipo: normalizarTipo(dados.tipo),
   };
 }
 
