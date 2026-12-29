@@ -27,17 +27,17 @@ export default function Obrigacoes() {
   const hojeStr = hoje();
 
   return (
-    <div className="p-4 md:p-6">
-      <h1 className="text-2xl font-bold mb-6">Obrigações Fiscais</h1>
-      <div className="grid gap-4">
+    <div className=\"p-4 md:p-6\">
+      <h1 className=\"text-2xl font-bold mb-6\">Obrigações Fiscais</h1>
+      <div className=\"grid gap-4\">
         {todasObrigacoes.map(obr => (
-          <div key={obr.id} className="bg-white p-4 rounded-lg shadow-sm border border-slate-200 flex items-center justify-between">
+          <div key={obr.id} className=\"bg-white p-4 rounded-lg shadow-sm border border-slate-200 flex items-center justify-between\">
             <div>
-              <h3 className="font-semibold">{obr.nome} <span className="text-xs text-slate-500 font-normal">({obr.empresaNome})</span></h3>
-              <p className="text-sm text-slate-600">{obr.descricao}</p>
-              <p className="text-xs text-slate-400 mt-1">Vencimento: {dataCurta(obr.vencimento)}</p>
+              <h3 className=\"font-semibold\">{obr.nome} <span className=\"text-xs text-slate-500 font-normal\">({obr.empresaNome})</span></h3>
+              <p className=\"text-sm text-slate-600\">{obr.descricao}</p>
+              <p className=\"text-xs text-slate-400 mt-1\">Vencimento: {dataCurta(obr.vencimento)}</p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className=\"flex items-center gap-2\">
               <span className={`px-2 py-1 rounded text-xs ${
                 obr.status === 'feito' ? 'bg-green-100 text-green-800' :
                 obr.vencimento < hojeStr ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800'
@@ -47,7 +47,7 @@ export default function Obrigacoes() {
               {obr.status !== 'feito' && (
                 <button 
                   onClick={() => marcarObrigacaoFeita(obr.id)}
-                  className="px-3 py-1 bg-blue-600 text-white text-sm rounded hover:bg-blue-700 transition"
+                  className=\"px-3 py-1 bg-blue-600 text-white text-sm rounded hover:bg-blue-700 transition\"
                 >
                   Marcar como feito
                 </button>
