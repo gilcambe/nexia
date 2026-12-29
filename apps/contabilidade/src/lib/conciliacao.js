@@ -200,15 +200,12 @@ function lerArquivoExtrato(arquivo) {
   }
 
   // Importação delegada ao motor central
-  try {
-    const importar = require('../../../src/lib/importar.js').lerArquivoExtrato;
-    if (typeof importar === 'function') {
-      return importar(arquivo);
-    }
-    return { erro: 'Importador não encontrado' };
-  } catch (e) {
+  import('../../importar.js').then(module => {
+    return module.lerArquivoExtrato(arquivo);
+  }).catch(e => {
     return { erro: 'Erro ao processar arquivo: ' + e.message };
-  }
+  });
+  return { status: 'processando' };
 }
 
 module.exports = {
