@@ -1,29 +1,29 @@
 {
   "spec": {
     "kind": "system",
-    "name": "Conector MCP Kernex",
-    "tagline": "Integração única para assistentes de IA acessarem Finance e Body Coach",
+    "name": "KERNEX MCP Conector",
+    "tagline": "Conecte sua IA à Prumo Finance e Body Coach",
     "photo_theme": "",
-    "description": "Integração única para assistentes de IA acessarem Finance e Body Coach",
+    "description": "Conecte sua IA à Prumo Finance e Body Coach",
     "folder": "sites/kernex-mcp",
     "fonts": {
-      "heading": "Montserrat",
+      "heading": "Plus Jakarta Sans",
       "body": "Inter"
     },
     "palette": {
-      "primary": "#2563eb",
-      "accent": "#10b981",
+      "primary": "#4f46e5",
+      "accent": "#22c55e",
       "bg": "#fbfaf7",
       "surface": "#ffffff",
       "text": "#1d2426",
       "muted": "#5d6b6e",
-      "dark": "#1f2937"
+      "dark": "#0f172a"
     },
     "style": "modern",
     "contact": {
       "whatsapp": "",
-      "phone": "(11) 98765-4321",
-      "email": "contato@kernex.com.br",
+      "phone": "",
+      "email": "suporte@cortex.kernex.com.br",
       "address": "",
       "city": "",
       "hours": "",
@@ -44,27 +44,24 @@
     "leads_origem": "",
     "entities": [
       {
-        "key": "finance",
-        "label": "Financeiro",
-        "singular": "Lançamento",
+        "key": "tools",
+        "label": "Ferramentas MCP",
+        "singular": "Tool",
         "fields": [
           {
-            "key": "data",
-            "label": "Data",
-            "type": "date",
+            "key": "nome",
+            "label": "Nome da Tool",
+            "type": "text",
             "options": [],
             "required": true
           },
           {
-            "key": "categoria",
-            "label": "Categoria",
+            "key": "modulo",
+            "label": "Módulo",
             "type": "select",
             "options": [
-              "Alimentação",
-              "Transporte",
-              "Saúde",
-              "Lazer",
-              "Renda"
+              "Finance Prumo",
+              "Body Coach"
             ],
             "required": true
           },
@@ -76,136 +73,159 @@
             "required": true
           },
           {
-            "key": "valor",
-            "label": "Valor",
-            "type": "money",
+            "key": "parametros",
+            "label": "Parâmetros",
+            "type": "text",
             "options": [],
             "required": true
           },
           {
-            "key": "tipo",
-            "label": "Tipo",
+            "key": "status",
+            "label": "Status",
             "type": "select",
             "options": [
-              "Despesa",
-              "Receita"
+              "Ativa",
+              "Pausada",
+              "Testando"
             ],
+            "required": true
+          },
+          {
+            "key": "ultima_chamada",
+            "label": "Última Chamada",
+            "type": "date",
+            "options": [],
             "required": true
           }
         ],
         "sample": [
           {
-            "data": "2026-11-01",
-            "categoria": "Renda",
-            "descricao": "Salário mensal",
-            "valor": "8500",
-            "tipo": "Receita"
+            "nome": "finance_resumo_mes",
+            "modulo": "Finance Prumo",
+            "descricao": "Exibe total de receitas e despesas do mês",
+            "parametros": "mes (opcional)",
+            "status": "Ativa",
+            "ultima_chamada": "2026-05-20"
           },
           {
-            "data": "2026-11-03",
-            "categoria": "Alimentação",
-            "descricao": "Supermercado",
-            "valor": "-320",
-            "tipo": "Despesa"
+            "nome": "finance_lancar_gasto",
+            "modulo": "Finance Prumo",
+            "descricao": "Registra novo gasto com marca de conferência",
+            "parametros": "valor, descricao, categoria",
+            "status": "Ativa",
+            "ultima_chamada": "2026-05-21"
           },
           {
-            "data": "2026-11-07",
-            "categoria": "Transporte",
-            "descricao": "Uber para trabalho",
-            "valor": "-45",
-            "tipo": "Despesa"
+            "nome": "bodycoach_resumo",
+            "modulo": "Body Coach",
+            "descricao": "Resumo do progresso físico atual",
+            "parametros": "nenhum",
+            "status": "Ativa",
+            "ultima_chamada": "2026-05-22"
           },
           {
-            "data": "2026-11-12",
-            "categoria": "Lazer",
-            "descricao": "Cinema com amigos",
-            "valor": "-80",
-            "tipo": "Despesa"
+            "nome": "bodycoach_treino_feito",
+            "modulo": "Body Coach",
+            "descricao": "Registra conclusão de treino",
+            "parametros": "exercicios, tempo",
+            "status": "Testando",
+            "ultima_chamada": "2026-05-23"
           }
         ]
       },
       {
-        "key": "bodycoach",
-        "label": "Body Coach",
-        "singular": "Treino",
+        "key": "tokens",
+        "label": "Tokens OAuth",
+        "singular": "Token",
         "fields": [
           {
-            "key": "data",
-            "label": "Data",
-            "type": "date",
+            "key": "cliente",
+            "label": "Cliente IA",
+            "type": "text",
             "options": [],
             "required": true
           },
           {
-            "key": "tipo",
-            "label": "Tipo de treino",
+            "key": "uid",
+            "label": "UID Proprietário",
+            "type": "text",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "hash_acesso",
+            "label": "Hash Acesso (D1)",
+            "type": "text",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "validade",
+            "label": "Validade (dias)",
+            "type": "number",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "scopos",
+            "label": "Scopos",
+            "type": "text",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "status",
+            "label": "Status",
             "type": "select",
             "options": [
-              "Cardio",
-              "Força",
-              "Flexibilidade",
-              "Yoga"
+              "Válido",
+              "Renovar",
+              "Revogado"
             ],
             "required": true
-          },
-          {
-            "key": "duracao",
-            "label": "Duração (min)",
-            "type": "number",
-            "options": [],
-            "required": true
-          },
-          {
-            "key": "calorias",
-            "label": "Calorias queimadas",
-            "type": "number",
-            "options": [],
-            "required": true
-          },
-          {
-            "key": "observacoes",
-            "label": "Observações",
-            "type": "textarea",
-            "options": [],
-            "required": false
           }
         ],
         "sample": [
           {
-            "data": "2026-11-02",
-            "tipo": "Cardio",
-            "duracao": "30",
-            "calorias": "250",
-            "observacoes": "Corrida ao ar livre"
+            "cliente": "Meta Muse",
+            "uid": "user_789",
+            "hash_acesso": "a1b2c3d4...",
+            "validade": "30",
+            "scopos": "finance:read, body:read",
+            "status": "Válido"
           },
           {
-            "data": "2026-11-04",
-            "tipo": "Força",
-            "duracao": "45",
-            "calorias": "400",
-            "observacoes": "Treino de pernas e core"
+            "cliente": "Claude",
+            "uid": "user_123",
+            "hash_acesso": "e5f6g7h8...",
+            "validade": "28",
+            "scopos": "finance:write, body:write",
+            "status": "Válido"
           },
           {
-            "data": "2026-11-06",
-            "tipo": "Yoga",
-            "duracao": "60",
-            "calorias": "180",
-            "observacoes": "Sessão de relaxamento"
+            "cliente": "ChatGPT",
+            "uid": "user_456",
+            "hash_acesso": "i9j0k1l2...",
+            "validade": "5",
+            "scopos": "all",
+            "status": "Renovar"
           },
           {
-            "data": "2026-11-09",
-            "tipo": "Flexibilidade",
-            "duracao": "40",
-            "calorias": "200",
-            "observacoes": "Alongamento completo"
+            "cliente": "Teste Local",
+            "uid": "user_000",
+            "hash_acesso": "m3n4o5p6...",
+            "validade": "0",
+            "scopos": "none",
+            "status": "Revogado"
           }
         ]
       }
     ],
     "modules": [
-      "Finance",
-      "Body Coach",
-      "OAuth"
+      "Conectores",
+      "Tokens OAuth",
+      "Auditoria",
+      "Status de Ferramentas"
     ]
   },
   "media": {}
