@@ -1,45 +1,52 @@
 /**
- * Leitura de documentos para contabilidade.
- * Heurística inicial para extrair dados de texto de notas/recibos.
- * Ponto único para expansão futura com IA/OCR.
+ * Interpretador heurístico de documentos para KERNEX Contabilidade.
+ * NOTA: Esta implementação usa heurísticas básicas. A substituição por
+ * OCR + IA real é feita trocando a função 'interpretarTexto'.
  */
-import { parseValor, dataISO } from '../../../src/lib/formato.js';
 
+import { parseValor, dataISO } from '../../../../src/lib/formato.js';
+
+/**
+ * Sugere um lançamento a partir de texto extraído de documentos.
+ */
 export function interpretarTexto(texto) {
-  if (!texto) return null;
+  const t = (texto || '').toLowerCase();
+  
+  // Heurística de Tipo (venda/nota = entrada, recibo/fornecedor = saída)
+  let tipo = 'despesa';
+  if (t.includes('nota fiscal') || t.includes('venda') || t.includes('fatura emitida')) {
+    tipo = 'receita';
+  }
 
-  // Heurística de tipo
-  const t = texto.toLowerCase();
-  const tipo = (t.includes('nota fiscal') || t.includes('venda')) ? 'receita' : 'despesa';
-
-  // Heurística de valor
+  // Heurística de Valor
   const valor = parseValor(texto);
 
-  // Heurística de data
+  // Heurística de Data
   const data = dataISO(texto) || new Date().toISOString().slice(0, 10);
 
-  // Categoria básica
+  // Heurística de Categoria
   let categoria = 'geral';
-  if (t.includes('fornecedor')) categoria = 'fornecedor';
-  else if (t.includes('serviço')) categoria = 'servico';
-  else if (t.includes('produto')) categoria = 'produto';
+  if (t.includes('fornecedor') || t.includes('compra')) categoria = 'fornecedor';
+  if (t.includes('aluguel')) categoria = 'aluguel';
+  if (t.includes('imposto')) categoria = 'impostos';
+  if (t.includes('serviço')) categoria = 'serviços';
 
   return {
     tipo,
-    valor,
+    valor: Math.round(valor * 100) / 100,
     data,
     categoria,
-    descricao: texto.slice(0, 50) + '...',
-    confianca: 0.5, // Heurística baixa
+    descricao: t.slice(0, 50).trim(),
+    confianca: 0.5 // Baixa confiança por ser heurística
   };
 }
 
 /**
  * Ponto único de entrada.
- * Futuramente chamará serviço de OCR + IA.
+ * TODO: Integrar com OCR e IA real aqui futuramente.
  */
 export async function lerDocumento(arquivoOuTexto) {
-  // Se for arquivo, aqui entraria o processamento de imagem/PDF
+  // Se for arquivo (simulado), extrair texto e processar
   const texto = typeof arquivoOuTexto === 'string' ? arquivoOuTexto : '';
   return interpretarTexto(texto);
 }
