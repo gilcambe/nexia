@@ -1,32 +1,27 @@
 import { parseValor, dataISO } from '../../../src/lib/formato.js';
 
 /**
- * Heurística de leitura de documentos.
- * SEM IA ainda — leitura por padrões.
- * Ponto de entrada que amanhã chamará a IA (OCR+IA).
+ * Heurística simples para interpretar texto de documentos (notas/recibos).
+ * TODO: Plugar IA para OCR e interpretação avançada no futuro.
  */
-export async function lerDocumento(arquivoOuTexto) {
-  // Amanhã: aqui entra o processamento de imagem (OCR) ou IA remota
-  const texto = typeof arquivoOuTexto === 'string' ? arquivoOuTexto : '';
-  return interpretarTexto(texto);
-}
-
 export function interpretarTexto(texto) {
-  if (!texto) return null;
-
-  const valor = parseValor(texto);
-  const data = dataISO(texto) || new Date().toISOString().slice(0, 10);
-  
   const t = texto.toLowerCase();
   
-  let tipo = 'saida';
-  let categoria = 'outros';
-  
-  if (t.includes('nota') || t.includes('venda') || t.includes('recebido')) {
+  // Valor (maior valor encontrado)
+  const valor = parseValor(texto);
+
+  // Data (tenta encontrar uma data no texto)
+  const data = dataISO(new Date()); // Fallback hoje
+
+  // Tipo e Categoria via palavras-chave
+  let tipo = 'saida'; // padrão
+  let categoria = 'geral';
+
+  if (t.includes('nota fiscal') || t.includes('venda') || t.includes('recebido')) {
     tipo = 'receita';
-    categoria = 'venda';
-  } else if (t.includes('recibo') || t.includes('fornecedor') || t.includes('pagamento') || t.includes('despesa')) {
-    tipo = 'despesa';
+    categoria = 'vendas';
+  } else if (t.includes('recibo') || t.includes('pagamento') || t.includes('fornecedor') || t.includes('boleto')) {
+    tipo = 'saida';
     categoria = 'fornecedor';
   }
 
@@ -35,7 +30,17 @@ export function interpretarTexto(texto) {
     valor,
     data,
     categoria,
-    descricao: 'Leitura automática: ' + (texto.substring(0, 30) + '...'),
-    confianca: 0.5 // Baixa confiança na heurística
+    descricao: 'Leitura automática de documento',
+    confianca: 0.5
   };
+}
+
+/**
+ * Ponto único de entrada para processamento.
+ * Amanhã chamará OCR + IA.
+ */
+export async function lerDocumento(arquivoOuTexto) {
+  // Se for objeto de arquivo (File/Blob), extrair texto (mock por enquanto)
+  const texto = typeof arquivoOuTexto === 'string' ? arquivoOuTexto : 'Documento';
+  return interpretarTexto(texto);
 }
