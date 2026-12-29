@@ -188,24 +188,20 @@ function porContraparte(movimentacoes = []) {
  * Lê arquivo de extrato (.xlsx, .csv, .ofx, .pdf)
  * Ponto único de entrada para arquivos.
  */
-function lerArquivoExtrato(arquivo) {
+import { lerArquivoExtrato as lerDoMotor } from '../../../../src/lib/importar.js';
+
+/**
+ * Lê arquivo de extrato (.xlsx, .csv, .ofx, .pdf)
+ * Ponto único de entrada para arquivos.
+ */
+async function lerArquivoExtrato(arquivo) {
   if (!arquivo) return { erro: 'Arquivo inválido' };
   
-  const nome = arquivo.name || '';
-  const ext = nome.split('.').pop().toLowerCase();
-
-  // PDF (simulado/IA)
-  if (ext === 'pdf') {
-    return { erro: 'precisa de conferência (PDF)' };
-  }
-
-  // Importação delegada ao motor central
-  import('../../importar.js').then(module => {
-    return module.lerArquivoExtrato(arquivo);
-  }).catch(e => {
+  try {
+    return await lerDoMotor(arquivo);
+  } catch (e) {
     return { erro: 'Erro ao processar arquivo: ' + e.message };
-  });
-  return { status: 'processando' };
+  }
 }
 
 module.exports = {
