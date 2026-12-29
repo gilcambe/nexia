@@ -11,3 +11,4 @@ Sistema de gestão contábil simplificada para pequenas empresas.
 - `src/lib/formato.js`: Utilitários de formatação de moeda e datas.
 - `apps/contabilidade/src/lib/documentos.js`: Motor de interpretação de documentos (heurística).
 - `apps/contabilidade/src/pages/Documentos.tsx`: Tela de conferência de documentos e criação de lançamentos.
+- `tests/unit/contabilidade-documentos.test.js`: Testes automatizados da heurística de documentos.
