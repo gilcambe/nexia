@@ -1,7 +1,8 @@
 /**
- * Obrigacoes contábeis do KERNEX Contabilidade.
+ * Obrigações fiscais do KERNEX Contabilidade.
  * Puro ESM sem dependências de DOM.
  */
+
 export function obrigacoesDoMes(regime, ano, mes) {
   const reg = regime === 'presumido' ? 'presumido' : 'simples';
   const a = Number(ano) || new Date().getFullYear();
@@ -16,18 +17,50 @@ export function obrigacoesDoMes(regime, ano, mes) {
 
   if (reg === 'presumido') {
     return [
-      { nome: 'DCTFWeb', vencimento: fmtData(15), descricao: 'Declaração de Débitos e Créditos Tributários Federais Previdenciários (modelo)' },
-      { nome: 'FGTS Digital', vencimento: fmtData(20), descricao: 'Recolhimento mensal do FGTS (modelo)' },
-      { nome: 'PIS/COFINS', vencimento: fmtData(25), descricao: 'DARF PIS e COFINS sobre faturamento (modelo)' },
-      { nome: 'DARF IRPJ/CSLL', vencimento: fmtData(ultDiaNum), descricao: 'DARF IRPJ e CSLL apuração trimestral (modelo)' },
+      {
+        nome: 'DCTFWeb',
+        vencimento: fmtData(15),
+        descricao: 'Declaração de Débitos e Créditos Tributários Federais Previdenciários (modelo)',
+      },
+      {
+        nome: 'FGTS Digital',
+        vencimento: fmtData(20),
+        descricao: 'Recolhimento mensal do FGTS (modelo)',
+      },
+      {
+        nome: 'PIS/COFINS',
+        vencimento: fmtData(25),
+        descricao: 'DARF PIS e COFINS sobre faturamento (modelo)',
+      },
+      {
+        nome: 'DARF IRPJ/CSLL',
+        vencimento: fmtData(ultDiaNum),
+        descricao: 'DARF IRPJ e CSLL apuração trimestral (modelo)',
+      },
     ];
   }
 
   // Simples Nacional (padrão inclusive para regime inválido)
   return [
-    { nome: 'eSocial', vencimento: fmtData(7), descricao: 'Folha de pagamento e eventos de eSocial (modelo)' },
-    { nome: 'DCTFWeb', vencimento: fmtData(15), descricao: 'Declaração de Débitos e Créditos Tributários Federais (modelo)' },
-    { nome: 'DAS', vencimento: fmtData(20), descricao: 'Documento de Arrecadação do Simples Nacional (modelo)' },
-    { nome: 'FGTS Digital', vencimento: fmtData(20), descricao: 'Recolhimento mensal do FGTS (modelo)' },
+    {
+      nome: 'eSocial',
+      vencimento: fmtData(7),
+      descricao: 'Folha de pagamento e eventos de eSocial (modelo)',
+    },
+    {
+      nome: 'DCTFWeb',
+      vencimento: fmtData(15),
+      descricao: 'Declaração de Débitos e Créditos Tributários Federais (modelo)',
+    },
+    {
+      nome: 'DAS',
+      vencimento: fmtData(20),
+      descricao: 'Documento de Arrecadação do Simples Nacional (modelo)',
+    },
+    {
+      nome: 'FGTS Digital',
+      vencimento: fmtData(20),
+      descricao: 'Recolhimento mensal do FGTS (modelo)',
+    },
   ];
 }
