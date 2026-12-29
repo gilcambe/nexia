@@ -1,39 +1,43 @@
-import { parseValor, dataISO } from '../../../src/lib/formato';
+/**
+ * Funções de processamento de documentos para o KERNEX Contabilidade.
+ * Heurística base para leitura de notas/recibos.
+ */
+import { parseValor, dataISO } from '../../../src/lib/formato.js';
 
 /**
- * Heurística de interpretação de documentos.
- * Ponto único que será substituído por IA/OCR no futuro.
+ * Interpreta texto de um documento e sugere um lançamento.
+ * Heurística:
+ * - Tipo: 'entrada' se contiver 'nota' ou 'venda', senão 'saída'.
+ * - Valor: maior número encontrado.
+ * - Data: primeira data encontrada.
+ * - Categoria: palavra-chave.
  */
-export async function lerDocumento(arquivoOuTexto) {
-  // TODO: Integrar com OCR e IA real aqui.
-  return interpretarTexto(arquivoOuTexto);
-}
-
 export function interpretarTexto(texto) {
+  if (!texto) return null;
+  const t = texto.toLowerCase();
+
   const valor = parseValor(texto);
-  
-  // Extração simples de data (usa formato.js)
   const data = dataISO(texto) || new Date().toISOString().slice(0, 10);
   
-  // Heurística de tipo/categoria
-  const t = texto.toLowerCase();
-  let tipo = 'saida';
-  let categoria = 'geral';
+  const tipo = (t.includes('nota') || t.includes('venda')) ? 'receita' : 'despesa';
+  const categoria = t.includes('fornecedor') ? 'fornecedores' : 'geral';
   
-  if (t.includes('nota fiscal') || t.includes('venda') || t.includes('recebido')) {
-    tipo = 'receita';
-    categoria = 'vendas';
-  } else if (t.includes('recibo') || t.includes('pagamento') || t.includes('fornecedor') || t.includes('compra')) {
-    tipo = 'despesa';
-    categoria = 'fornecedores';
-  }
-
   return {
     tipo,
     valor,
     data,
     categoria,
-    descricao: 'Documento processado: ' + texto.substring(0, 30) + '...',
-    confianca: 0.5 // Heurística básica
+    descricao: 'Documento processado: ' + t.slice(0, 30) + '...',
+    confianca: 0.5
   };
+}
+
+/**
+ * Ponto único para leitura de documentos.
+ * Futuramente chamará OCR + IA.
+ */
+export async function lerDocumento(arquivoOuTexto) {
+  // TODO: Integrar OCR/IA real aqui.
+  const texto = typeof arquivoOuTexto === 'string' ? arquivoOuTexto : '';
+  return interpretarTexto(texto);
 }
