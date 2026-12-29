@@ -1,45 +1,33 @@
+import { parseValor, dataISO } from '../../../src/lib/formato.js';
 
+/**
+ * Heurística de leitura de documentos.
+ * No futuro, trocar por chamada de IA real (OCR + LLM).
+ */
 export function interpretarTexto(texto) {
-  const t = texto.toLowerCase();
+  const valor = parseValor(texto);
+  const data = dataISO(texto) || new Date().toISOString().slice(0, 10);
   
-  // Heurística simples para valor
-  const valorMatch = t.match(/(?:r\$\s*)?(\d{1,3}(?:\.\d{3})*(?:,\d{2})?)/);
-  let valor = 0;
-  if (valorMatch) {
-    valor = parseFloat(valorMatch[1].replace(/\./g, '').replace(',', '.'));
-  }
-
-  // Heurística para data (AAAA-MM-DD ou DD/MM/AAAA)
-  const dataMatch = t.match(/(\d{4})-(\d{2})-(\d{2})/) || t.match(/(\d{2})\/(\d{2})\/(\d{4})/);
-  let data = new Date().toISOString().slice(0, 10);
-  if (dataMatch) {
-    if (dataMatch[1].length === 4) {
-      data = `${dataMatch[1]}-${dataMatch[2]}-${dataMatch[3]}`;
-    } else {
-      data = `${dataMatch[3]}-${dataMatch[2]}-${dataMatch[1]}`;
-    }
-  }
-
-  // Heurística para tipo
-  const tipo = (t.includes('nota fiscal') || t.includes('venda') || t.includes('recebido')) ? 'receita' : 'despesa';
+  const t = texto.toLowerCase();
+  const isSaida = t.includes('recibo') || t.includes('pagamento') || t.includes('fornecedor') || t.includes('fatura');
   
   return {
-    tipo,
+    tipo: isSaida ? 'despesa' : 'receita',
     valor,
     data,
-    categoria: tipo === 'receita' ? 'venda' : 'fornecedor',
-    descricao: 'Documento processado automaticamente',
-    confianca: 0.5
+    categoria: isSaida ? 'fornecedor' : 'venda',
+    descricao: 'Documento processado: ' + (t.slice(0, 30) + '...'),
+    confianca: 0.5 // Heurística baixa
   };
 }
 
 /**
- * Ponto único para leitura de documentos.
- * Hoje usa heurística, futuramente integrará com IA/OCR.
+ * Ponto único de entrada para leitura de arquivos ou texto.
  */
 export async function lerDocumento(arquivoOuTexto) {
-  // Se for arquivo (File), aqui entraria o processamento de imagem/PDF.
-  // Por enquanto, supomos que já foi extraído o texto.
-  const texto = typeof arquivoOuTexto === 'string' ? arquivoOuTexto : '';
-  return interpretarTexto(texto);
+  // Hoje: heurística. Amanhã: OCR + IA
+  if (typeof arquivoOuTexto !== 'string') {
+    return { error: 'Arquivo binário ainda não suportado, apenas texto' };
+  }
+  return interpretarTexto(arquivoOuTexto);
 }
