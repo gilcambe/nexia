@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Card from '@/components/base/Card';
-import AvatarAnimado from '@/components/feature/AvatarAnimado';
+import AvatarVideo from '@/components/feature/AvatarVideo';
 import { useAuth } from '@/components/feature/AuthContext';
 import { listUserDocs } from '@/lib/userData';
 import { diasPorSemana } from '@/lib/ficha';
@@ -24,7 +24,7 @@ export default function Jogos() {
   return (
     <div className="space-y-3" data-testid="jogos">
       <Card padding="p-0">
-        <div className="relative"><AvatarAnimado movimento={rel ? RELAMPAGO[rel.i].m : venceu ? 'vitoria' : 'boxe'} className="h-72 rounded-b-none" />
+        <div className="relative"><AvatarVideo movimento={rel ? RELAMPAGO[rel.i].m : venceu ? 'vitoria' : 'boxe'} className="h-72 rounded-b-none" />
           <div className="pointer-events-none absolute inset-x-0 top-0 bg-gradient-to-b from-black/85 via-black/50 to-transparent p-4 pb-12 text-white"><p className="text-xs font-semibold uppercase tracking-wide" style={{ color: j.c.cor }}>Chefão da semana</p><p className="font-heading text-xl font-extrabold">{j.c.nome}</p><div className="mt-2 h-3 overflow-hidden rounded-full bg-white/20"><div className="h-full rounded-full transition-[width] duration-700" style={{ width: `${vidaPct}%`, background: j.c.cor }} /></div><p className="mt-1 text-xs text-white/80">{venceu ? 'Derrotado! Você venceu a semana.' : `Vida: ${j.c.vida} de ${j.c.total}`}</p></div>
           {rel && <b className="absolute inset-x-0 bottom-3 text-center font-heading text-5xl text-white [text-shadow:0_2px_10px_#000]">{rel.falta}</b>}</div>
         <div className="p-4">{!venceu && <p className="text-sm italic text-foreground-700">“{j.c.fala}”</p>}
