@@ -200,8 +200,12 @@ function lerArquivoExtrato(arquivo) {
   }
   
     // Delega para o motor unificado de importação
-  const { lerArquivoExtrato: importar } = require('../../../src/lib/importar.js');
-  return importar(arquivo);
+  try {
+    const { lerArquivoExtrato: importar } = require('../../../src/lib/importar.js');
+    return importar(arquivo);
+  } catch (e) {
+    return { erro: 'Formato ou importador indisponível' };
+  }
 }
 
 module.exports = {
