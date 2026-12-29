@@ -1,55 +1,52 @@
-
 /**
- * Lógica de processamento de documentos para KERNEX Contabilidade.
- * 
- * NOTA: Esta versão utiliza heurística simples. Em breve será integrada com IA (OCR+LLM).
- * Ponto de entrada: lerDocumento()
+ * Processador de documentos do KERNEX Contabilidade.
+ * Heurística de extração de dados de notas e recibos.
  */
-
-import { parseValor, dataISO } from '../../../../src/lib/formato.js';
+import { parseValor, dataISO } from '../../../src/lib/formato.js';
 
 /**
- * Heurística para interpretar texto de nota/recibo.
+ * Interpreta o texto de um documento para sugerir um lançamento.
  */
 export function interpretarTexto(texto) {
-  const t = (texto || '').toLowerCase();
+  if (!texto) return null;
+
+  const t = texto.toLowerCase();
   
-  // 1. Tentar achar data
-  const dataMatch = t.match(/(\d{2})[/-](\d{2})[/-](\d{4})/);
-  const data = dataMatch ? dataISO(`${dataMatch[1]}/${dataMatch[2]}/${dataMatch[3]}`) : new Date().toISOString().slice(0, 10);
-  
-  // 2. Tentar achar valor
-  const valor = parseValor(texto);
-  
-  // 3. Identificar tipo e categoria baseada em palavras-chave
+  // Heurística de tipo
   let tipo = 'saida'; // padrão
-  let categoria = 'geral';
-  
-  if (t.includes('nota fiscal') || t.includes('venda') || t.includes('recebido')) {
-    tipo = 'receita';
-    categoria = 'vendas';
-  } else if (t.includes('recibo') || t.includes('fornecedor') || t.includes('pagamento') || t.includes('boleto')) {
-    tipo = 'saida';
-    categoria = 'fornecedores';
+  if (t.includes('nota fiscal') || t.includes('venda') || t.includes('recebi')) {
+    tipo = 'entrada';
   }
-  
+
+  // Extração de valor
+  const valor = parseValor(texto);
+
+  // Extração de data
+  const data = dataISO(texto) || new Date().toISOString().slice(0, 10);
+
+  // Categoria baseada em palavras-chave
+  let categoria = 'geral';
+  if (t.includes('fornecedor') || t.includes('compra')) categoria = 'fornecedor';
+  else if (t.includes('serviço') || t.includes('consultoria')) categoria = 'serviços';
+  else if (t.includes('imposto')) categoria = 'impostos';
+  else if (t.includes('aluguel')) categoria = 'aluguel';
+
   return {
     tipo,
     valor,
     data,
     categoria,
-    descricao: t.slice(0, 50),
-    confianca: 0.5 // heurística simples
+    descricao: 'Lançamento via documento',
+    confianca: 0.5 // IA plugará valor maior
   };
 }
 
 /**
- * Função principal para ler arquivo ou texto.
- * Futuramente chamará serviço de IA com OCR.
+ * Ponto único de entrada.
+ * Amanhã, esta função chamará a IA (OCR+IA) em vez da heurística.
  */
 export async function lerDocumento(arquivoOuTexto) {
-  // Se for arquivo (File), simularemos leitura de texto
-  // Por ora, tratamos apenas como string
-  const texto = typeof arquivoOuTexto === 'string' ? arquivoOuTexto : '';
-  return interpretarTexto(texto);
+  // Se for arquivo, aqui entraria o processamento de OCR/IA.
+  // Por enquanto, supomos que recebemos apenas o texto já extraído.
+  return interpretarTexto(arquivoOuTexto);
 }
