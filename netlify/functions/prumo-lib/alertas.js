@@ -143,7 +143,7 @@ async function agirAlertas(acao, body, c) {
         if (!alertas.length) return [200, { ok: true, enviados: 0, mensagem: 'Nenhum alerta ligado precisa de atenção agora; não mandei e-mail.' }];
         const r = await enviarEmail(deps, { to: cfg.email_para, assunto: `Kernex Finance: ${alertas.length} alerta(s)`, texto: alertas.map((a) => '• ' + a.texto).join('\n') + '\n\nVocê controla esses alertas no app, aba Alertas.' });
         return r.ok ? [200, { ok: true, enviados: alertas.length }] : [503, { error: r.motivo }];
-      } else if (body.canal === 'push') {
+              } else if (body.canal === 'push') {
         if (!cfg.canais.push) return [400, { error: 'Os avisos no celular (push) estão desligados.' }];
         if (!alertas.length) return [200, { ok: true, enviados: 0 }];
         const db = c.deps.db();
@@ -152,14 +152,14 @@ async function agirAlertas(acao, body, c) {
         const logRef = db.collection('prumo_push_log').doc(`${uid}_${hoje}`);
         const log = (await logRef.get()).data() || { count: 0 };
         if (log.count >= MAX_PUSH_DIA) return [400, { error: 'Limite diário de avisos no celular alcançado.' }];
-        
+
         let enviados = 0;
         for (const alerta of alertas) {
           if (log.count + enviados >= MAX_PUSH_DIA) break;
-          const status = await avisar(db, uid, { titulo: 'Kernex Finance', corpo: alerta.texto, url: 'alertas', tag: 'finance' }, 'mensagens');
+          const status = await avisar(db, uid, { titulo: 'Kernex Finance', corpo: alerta.texto, url: 'alertas', tag: 'finance', urgente: false }, 'mensagens');
           if (status > 0) enviados += status;
         }
-        
+
         if (enviados > 0) {
           await logRef.set({ count: log.count + enviados, ultimo_em: agoraIso });
           return [200, { ok: true, enviados }];
