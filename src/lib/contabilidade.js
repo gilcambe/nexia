@@ -64,19 +64,18 @@ export function novaEmpresa(dados = {}) {
 export function novoLancamento(dados = {}) {
   const agora = new Date().toISOString();
   const hoje = agora.slice(0, 10);
+  const tipo = normalizarTipo(dados.tipo || dados.t || '');
   return {
     id: dados.id || 'lan_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     empresaId: dados.empresaId || '',
-    tipo: normalizarTipo(dados.tipo),
+    tipo,
     descricao: dados.descricao || '',
     valor: Number(dados.valor) || 0,
     data: dados.data || hoje,
     categoria: dados.categoria || 'geral',
     criadoEm: dados.criadoEm || agora,
     ...dados,
-    // Garante que 'entrada'/'saida' (vindos da leitura de documentos) virem
-    // 'receita'/'despesa' mesmo depois do spread acima.
-    tipo: normalizarTipo(dados.tipo),
+    tipo,
   };
 }
 
