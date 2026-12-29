@@ -23,7 +23,14 @@ O arquivo `obrigacoes.js` é puro (sem DOM), ideal para testes unitários no Nod
 
 ## Rotas
 
-- `/obrigacoes` — agenda de obrigações, item "Obrigações" no menu (menu mantido enxuto).
+- `/obrigacoes` — agenda de obrigações.
+- `/conciliacao` — motor de conciliação bancária, com sugestão inteligente de contas e fila de exceções.
+
+## Classificação Inteligente
+
+O módulo `src/lib/classificacao.js` provê funções `sugerirConta` e `aprender`, utilizando regras de palavra-chave e histórico de correções do contador para automatizar a classificação de movimentações.
+
+As correções são guardadas em `src/lib/dados.js` no localStorage do navegador para aprendizado contínuo. A integração é feita via `src/lib/conciliacao.js`, que alimenta a fila de exceções na tela `src/pages/Conciliacao.tsx`.
 
 ## Testes
 
