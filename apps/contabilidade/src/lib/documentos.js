@@ -1,51 +1,41 @@
-import { parseValor, dataISO } from '../../../../src/lib/formato.js';
+import { parseValor, dataISO } from '../../../src/lib/formato.js';
 
 /**
- * Interpreta texto de documentos (heurística).
- * IA real plugável aqui no futuro.
+ * Heurística de leitura de documentos.
+ * SEM IA ainda — leitura por padrões.
+ * Ponto de entrada que amanhã chamará a IA (OCR+IA).
  */
+export async function lerDocumento(arquivoOuTexto) {
+  // Amanhã: aqui entra o processamento de imagem (OCR) ou IA remota
+  const texto = typeof arquivoOuTexto === 'string' ? arquivoOuTexto : '';
+  return interpretarTexto(texto);
+}
+
 export function interpretarTexto(texto) {
+  if (!texto) return null;
+
+  const valor = parseValor(texto);
+  const data = dataISO(texto) || new Date().toISOString().slice(0, 10);
+  
   const t = texto.toLowerCase();
   
-  // Heurística de Tipo
-  let tipo = 'despesa';
-  if (t.includes('nota fiscal') || t.includes('venda') || t.includes('faturamento') || t.includes('recebido')) {
+  let tipo = 'saida';
+  let categoria = 'outros';
+  
+  if (t.includes('nota') || t.includes('venda') || t.includes('recebido')) {
     tipo = 'receita';
+    categoria = 'venda';
+  } else if (t.includes('recibo') || t.includes('fornecedor') || t.includes('pagamento') || t.includes('despesa')) {
+    tipo = 'despesa';
+    categoria = 'fornecedor';
   }
-
-  // Heurística de Valor
-  const valor = parseValor(texto);
-
-  // Heurística de Data
-  const data = dataISO(texto) || new Date().toISOString().slice(0, 10);
-
-  // Categoria simples
-  let categoria = 'geral';
-  if (t.includes('fornecedor')) categoria = 'fornecedor';
-  if (t.includes('serviço')) categoria = 'serviço';
-  if (t.includes('produto')) categoria = 'estoque';
 
   return {
     tipo,
     valor,
     data,
     categoria,
-    descricao: 'Documento processado: ' + t.substring(0, 30) + '...',
-    confianca: 0.5,
+    descricao: 'Leitura automática: ' + (texto.substring(0, 30) + '...'),
+    confianca: 0.5 // Baixa confiança na heurística
   };
-}
-
-/**
- * Ponto único de entrada.
- * Amanhã chamará OCR + IA aqui.
- */
-export async function lerDocumento(arquivoOuTexto) {
-  // Simulação de delay de processamento
-  await new Promise(resolve => setTimeout(resolve, 500));
-  
-  if (typeof arquivoOuTexto !== 'string') {
-    return { erro: 'Apenas texto suportado nesta versão' };
-  }
-  
-  return interpretarTexto(arquivoOuTexto);
 }
