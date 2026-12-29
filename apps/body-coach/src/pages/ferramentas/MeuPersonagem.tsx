@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Card from '@/components/base/Card';
 import { useAuth } from '@/components/feature/AuthContext';
+import { arquivoClipe } from '@/lib/avatar/clipeReal';
 import { CARDIOS, CORPOS, FORCA, type Movimento } from '@/lib/avatar/movimentos';
 import { barras, CENAS, HEROIS, nivel, type Personagem } from '@/lib/avatar/personagens';
 import { usePersonagem } from '@/lib/avatar/usePersonagem';
@@ -12,9 +13,6 @@ import { falar } from '@/lib/ferramentas/vozCoach';
 import { listUserDocs } from '@/lib/userData';
 
 const BASE = `${import.meta.env.BASE_URL}avatar3d/`;
-// Clipes reais, um por movimento (public/avatar-real/<base>-<id>.mp4). Masculino (nexia-m) tem cansado; feminino (kernex-f) ainda não.
-const CLIPES_M = new Set<string>(['corrida', 'caminhada', 'polichinelo', 'burpee', 'boxe', 'bike', 'corda', 'remo', 'agachamento', 'flexao', 'rosca', 'desenvolvimento', 'supino', 'vitoria', 'cansado']);
-const CLIPES_F = new Set<string>(['corrida', 'caminhada', 'polichinelo', 'burpee', 'boxe', 'bike', 'corda', 'remo', 'agachamento', 'flexao', 'rosca', 'desenvolvimento', 'supino', 'vitoria']);
 /** Barras com os treinos de verdade da pessoa. */
 export function useBarras() {
   const { user, profile } = useAuth(); const h = useHistorico(user?.id, false); const [ref, setRef] = useState<string[]>([]);
@@ -28,11 +26,8 @@ export default function MeuPersonagem() {
   useEffect(() => { setNome(p.nome); setLema(p.lema); }, [p.nome, p.lema]);
   const muda = async (x: Partial<Personagem>) => { setMsg(''); try { await salvar({ ...(escolha ?? {}), base: p.id, ...x }); } catch { setMsg('Sem internet agora. A escolha vale neste celular e você pode salvar de novo depois.'); } };
   const chip = (on: boolean) => `shrink-0 rounded-full px-3 py-2 text-sm font-semibold ${on ? 'bg-primary-500 text-white' : 'bg-background-100 text-foreground-800'}`;
-  // Vídeo do atleta por movimento: cada sexo tem um clipe real por exercício
-  // (<base>-<id>.mp4); movimento sem clipe próprio cai no parado (idle <base>).
-  const base = p.sexo === 'f' ? 'kernex-f' : 'nexia-m';
-  const clipes = p.sexo === 'f' ? CLIPES_F : CLIPES_M;
-  const arq = mov !== 'parado' && clipes.has(mov) ? `${base}-${mov}` : base;
+  // Vídeo do atleta por movimento (clipe real por sexo e exercício; sem clipe próprio, mostra o parado).
+  const arq = arquivoClipe(p.sexo, mov);
   return (
     <div className="space-y-3" data-testid="meu-personagem">
       <div className="relative aspect-[4/5] max-h-[68vh] w-full overflow-hidden rounded-2xl bg-[#1a0b2e] text-white">
