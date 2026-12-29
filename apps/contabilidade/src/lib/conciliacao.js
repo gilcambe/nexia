@@ -198,13 +198,16 @@ function lerArquivoExtrato(arquivo) {
   if (ext === 'pdf') {
     return { erro: 'precisa de conferência (PDF)' };
   }
-  
-    // Delega para o motor unificado de importação
+
+  // Importação delegada ao motor central
   try {
-    const { lerArquivoExtrato: importar } = require('../../../src/lib/importar.js');
-    return importar(arquivo);
+    const importar = require('../../../src/lib/importar.js').lerArquivoExtrato;
+    if (typeof importar === 'function') {
+      return importar(arquivo);
+    }
+    return { erro: 'Importador não encontrado' };
   } catch (e) {
-    return { erro: 'Formato ou importador indisponível' };
+    return { erro: 'Erro ao processar arquivo: ' + e.message };
   }
 }
 
