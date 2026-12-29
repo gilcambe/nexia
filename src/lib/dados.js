@@ -4,6 +4,8 @@
  */
 import { novaEmpresa, novoLancamento, relatorioMes, normalizarTipo } from './contabilidade.js';
 
+export { normalizarTipo };
+
 const CHAVE_EMPRESAS = 'kx_contabil_empresas';
 const CHAVE_LANCAMENTOS = 'kx_contabil_lancamentos';
 const CHAVE_OBRIGACOES = 'kx_contabil_obrigacoes';
