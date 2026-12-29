@@ -189,13 +189,21 @@ function porContraparte(movimentacoes = []) {
  * Lê arquivo de extrato (.xlsx, .csv, .ofx, .pdf)
  * Ponto único de entrada para arquivos.
  */
+/**
+ * Lê arquivo de extrato (.xlsx, .csv, .ofx, .pdf)
+ * Ponto único de entrada para arquivos.
+ */
 async function lerArquivoExtrato(arquivo) {
   if (!arquivo) return { erro: 'Arquivo inválido' };
   
   try {
     const resultado = await lerDoMotor(arquivo);
     if (resultado && resultado.erro) return { erro: resultado.erro };
-    return resultado;
+    
+    // Normaliza para o formato esperado pelo motor (array de movimentações)
+    // lerDoMotor devolve um array com propriedades extras (ok, status, etc)
+    const movs = Array.isArray(resultado) ? [...resultado] : [];
+    return movs;
   } catch (e) {
     return { erro: 'Erro ao processar arquivo: ' + e.message };
   }
