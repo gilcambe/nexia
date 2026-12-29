@@ -10,25 +10,6 @@
   ],
   "historico": [
     {
-      "quando": "2026-11-23T02:46:38.953Z",
-      "id": null,
-      "cliente": "body-coach",
-      "resultados": [
-        {
-          "canal": "facebook",
-          "ok": true,
-          "ref": "1380111745183159_122114126787518156"
-        },
-        {
-          "canal": "instagram",
-          "ok": true,
-          "ref": "18152194813566359"
-        }
-      ],
-      "formato": "reel",
-      "serie": "pergunta-enquete"
-    },
-    {
       "quando": "2026-11-23T22:11:00.743Z",
       "id": null,
       "cliente": "body-coach",
@@ -1148,6 +1129,25 @@
       ],
       "formato": "reel",
       "serie": "3-erros"
+    },
+    {
+      "quando": "2026-12-29T04:13:48.372Z",
+      "id": null,
+      "cliente": "body-coach",
+      "resultados": [
+        {
+          "canal": "facebook",
+          "ok": false,
+          "erro": "Facebook foto: Error validating access token: The session has been invalidated because the user changed their password or Facebook has changed the session for security reasons."
+        },
+        {
+          "canal": "instagram",
+          "ok": false,
+          "erro": "Instagram carrossel item: Error validating access token: The session has been invalidated because the user changed their password or Facebook has changed the session for security reasons."
+        }
+      ],
+      "formato": "carrossel",
+      "serie": "passo-a-passo"
     }
   ],
   "seguidores": [
