@@ -1,27 +1,27 @@
-/**
- * Testes para importação de arquivos de extrato.
- */
-const assert = require('node:assert');
-const { lerArquivoExtrato } = require('../apps/contabilidade/src/lib/conciliacao.js');
 
-async function testarImportacao() {
-  console.log('Testando importação...');
+const { lerExtrato, lerArquivoExtrato } = require('./apps/contabilidade/src/lib/conciliacao.js');
+const assert = require('assert');
 
-  // Fixture: CSV simples
-  const csvSimples = '2023-10-01,Pagamento Aluguel,1500.00,Imobiliaria X\n2023-10-02,Receita Vendas,3000.00,Cliente Y';
-  const movsCsv = await lerArquivoExtrato(csvSimples, 'csv');
-  assert.strictEqual(movsCsv.length, 2);
-  assert.strictEqual(movsCsv[0].descricao, 'Pagamento Aluguel');
-  assert.strictEqual(movsCsv[0].valor, 1500.00);
+// Fixture de teste: planilha/csv simples
+const csvSimples = `data,descricao,valor,contraparte
+2023-10-01,Compra no mercado,50.00,Mercado X
+2023-10-02,Pagamento fatura,1000.00,Banco Y`;
 
-  // Fixture: Formato desconhecido (deve devolver array vazio ou tratado, não quebrar)
-  const movsErro = await lerArquivoExtrato('conteudo estranho', 'desconhecido');
-  assert.ok(Array.isArray(movsErro));
+const testImportacao = async () => {
+  console.log('Testando importação de CSV...');
+  const movs = lerExtrato(csvSimples, 'csv');
+  assert.strictEqual(movs.length, 2);
+  assert.strictEqual(movs[0].valor, 50.00);
+  assert.strictEqual(movs[0].contraparte, 'Mercado X');
+  console.log('Sucesso: CSV parseado.');
 
-  console.log('Testes de importação passaram!');
-}
+  console.log('Testando lerArquivoExtrato com formato desconhecido...');
+  const erro = await lerArquivoExtrato('conteudo', 'pdf-invalido');
+  assert.ok(Array.isArray(erro));
+  console.log('Sucesso: Tratamento de erro robusto.');
+};
 
-testarImportacao().catch((e) => {
-  console.error('Teste falhou:', e);
+testImportacao().then(() => console.log('Todos os testes passaram!')).catch(err => {
+  console.error(err);
   process.exit(1);
 });
