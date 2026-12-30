@@ -269,7 +269,16 @@ export default function Ferramentas() {
       </header>
       <BuscaFerramentas itens={tudo} texto={procura} onTexto={setProcura} />
       {!procura.trim() && <>
-        {favoritos.length > 0 && <section><h2 className="mb-1 text-xs font-semibold text-foreground-600">Você usa mais</h2><ul className="grid grid-cols-4 gap-2" data-testid="favoritos">{favoritos.map((f) => <li key={f.to}><Link to={f.to} className="flex h-full flex-col items-center gap-1 rounded-xl bg-background-100 px-1 py-2.5 text-center active:opacity-70"><i className={`${f.icone} text-xl text-primary-600`}></i><span className="line-clamp-2 text-[11px] font-semibold leading-tight text-foreground-900">{f.nome}</span></Link></li>)}</ul></section>}
+        {/* Destaque de Parcerias: fácil de achar, para todos (parceria traz desconto p/ o aluno e receita p/ o app). */}
+        <Link to="/ferramentas/parcerias" data-testid="destaque-parcerias" className="flex items-center gap-3 overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-500 p-4 text-white shadow-md active:opacity-90">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/20 text-2xl"><i className="ri-shake-hands-line"></i></span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-heading text-base font-extrabold leading-tight">Parcerias e descontos</span>
+            <span className="block text-xs text-white/90">Cupons exclusivos para quem é do Body Coach</span>
+          </span>
+          <span className="flex shrink-0 items-center gap-1 rounded-full bg-white/20 px-3 py-1.5 text-xs font-bold">Ver<i className="ri-arrow-right-s-line"></i></span>
+        </Link>
+        {favoritos.length > 0 &&<section><h2 className="mb-1 text-xs font-semibold text-foreground-600">Você usa mais</h2><ul className="grid grid-cols-4 gap-2" data-testid="favoritos">{favoritos.map((f) => <li key={f.to}><Link to={f.to} className="flex h-full flex-col items-center gap-1 rounded-xl bg-background-100 px-1 py-2.5 text-center active:opacity-70"><i className={`${f.icone} text-xl text-primary-600`}></i><span className="line-clamp-2 text-[11px] font-semibold leading-tight text-foreground-900">{f.nome}</span></Link></li>)}</ul></section>}
         <ul className="grid grid-cols-2 gap-2.5" data-testid="topicos">
           {[...(papel === 'coach' ? [{ id: 'coach', nome: 'Meu trabalho', desc: 'Alunos, agenda, negócio', icone: 'ri-team-line', cor: '#0f766e' }] : []), ...TOPICOS].map((t) => (
             <li key={t.id}>
