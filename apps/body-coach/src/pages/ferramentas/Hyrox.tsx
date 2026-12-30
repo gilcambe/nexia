@@ -74,7 +74,7 @@ export default function Hyrox() {
               <p className="font-heading text-2xl font-extrabold text-foreground-950">{TRECHOS[passo]?.nome}</p>
               {TRECHOS[passo]?.tipo === 'estacao' && <p className="text-xs text-foreground-500">{ESTACOES[Math.floor(passo / 2)].alvo} · sem o aparelho: {ESTACOES[Math.floor(passo / 2)].adaptar}</p>}
               {visAtual && (visAtual.tipo === 'video'
-                ? <AvatarVideo movimento={visAtual.clipe} className="mx-auto mt-3 h-44 w-full max-w-[16rem]" />
+                ? <AvatarVideo movimento={visAtual.clipe} className="mx-auto mt-3 aspect-[9/16] w-full max-w-[11rem]" />
                 : <DemoExecucao id={visAtual.id} nome={TRECHOS[passo]?.nome ?? ''} className="mx-auto mt-3 h-44 w-full max-w-[16rem] rounded-2xl" />)}
               <p className="mt-3 font-heading text-6xl font-extrabold tabular-nums text-primary-500">{fmt((agora - ultimo) / 1000)}</p>
               <p className="text-sm text-foreground-600">Total {fmt((agora - inicio) / 1000)}</p>

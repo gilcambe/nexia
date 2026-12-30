@@ -147,7 +147,7 @@ export function Player({ treino, onSair }: { treino: TreinoPronto; onSair: () =>
         <p className="text-center text-xs font-semibold uppercase tracking-wide text-foreground-500">{bloco.descanso ? 'Descanso' : `Exercício ${treino.blocos.slice(0, idx + 1).filter((b) => !b.descanso).length} de ${treino.blocos.filter((b) => !b.descanso).length}`}</p>
         <p className="mt-1 text-center font-heading text-2xl font-bold text-foreground-950">{bloco.nome}</p>
         {vis && (vis.tipo === 'video'
-          ? <AvatarVideo movimento={vis.clipe} className="mx-auto mt-3 h-48 w-full max-w-[18rem]" />
+          ? <AvatarVideo movimento={vis.clipe} className="mx-auto mt-3 aspect-[9/16] w-full max-w-[11rem]" />
           : <DemoExecucao id={vis.id} nome={bloco.nome} className="mx-auto mt-3 h-48 w-full max-w-[18rem] rounded-2xl" />)}
         <p className={`mt-3 text-center font-heading font-bold tabular-nums ${vis ? 'text-6xl' : 'text-7xl'} ${resta <= 3 ? 'text-red-500' : bloco.descanso ? 'text-sky-600' : 'text-primary-600'}`}>{mmss(resta)}</p>
         {bloco.dica && <p className="mt-2 text-center text-sm text-foreground-600">{bloco.dica}</p>}
