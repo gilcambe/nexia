@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Card from '@/components/base/Card';
+import AvatarVideo from '@/components/feature/AvatarVideo';
+import DemoExecucao from '@/components/feature/DemoExecucao';
+import { visualExercicio } from '@/lib/ferramentas/visualExercicio';
 import CompartilharCartao from '@/components/feature/CompartilharCartao';
 import { useWakeLock } from '@/lib/useWakeLock';
 import { ESTACOES, PLANO_8, REFERENCIA, TRECHOS, fmt, resumirSimulado } from '@/lib/ferramentas/hyrox';
@@ -44,6 +47,7 @@ export default function Hyrox() {
   const recomecar = () => { setInicio(null); setMarcas([]); setFim(null); setPostado(''); };
   const melhor = historico.length ? Math.min(...historico.map((h) => h.total)) : null;
   const res = fim ? resumirSimulado(fim.parciais) : null;
+  const visAtual = visualExercicio(TRECHOS[passo]?.nome ?? '');
 
   return (
     <div className="space-y-3" data-testid="hyrox">
@@ -69,6 +73,9 @@ export default function Hyrox() {
               <p className="text-xs font-semibold uppercase tracking-wide text-foreground-500">Trecho {passo + 1} de {TRECHOS.length}</p>
               <p className="font-heading text-2xl font-extrabold text-foreground-950">{TRECHOS[passo]?.nome}</p>
               {TRECHOS[passo]?.tipo === 'estacao' && <p className="text-xs text-foreground-500">{ESTACOES[Math.floor(passo / 2)].alvo} · sem o aparelho: {ESTACOES[Math.floor(passo / 2)].adaptar}</p>}
+              {visAtual && (visAtual.tipo === 'video'
+                ? <AvatarVideo movimento={visAtual.clipe} className="mx-auto mt-3 h-44 w-full max-w-[16rem]" />
+                : <DemoExecucao id={visAtual.id} nome={TRECHOS[passo]?.nome ?? ''} className="mx-auto mt-3 h-44 w-full max-w-[16rem] rounded-2xl" />)}
               <p className="mt-3 font-heading text-6xl font-extrabold tabular-nums text-primary-500">{fmt((agora - ultimo) / 1000)}</p>
               <p className="text-sm text-foreground-600">Total {fmt((agora - inicio) / 1000)}</p>
               <div className="mt-3 flex justify-center gap-1">{TRECHOS.map((x, i) => <span key={i} className={`h-1.5 w-4 rounded-full ${i < passo ? 'bg-primary-500' : i === passo ? 'bg-primary-300' : 'bg-background-200'}`} />)}</div>
