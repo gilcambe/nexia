@@ -8,30 +8,32 @@ export type VisualEx = { tipo: 'video'; clipe: MovClipe } | { tipo: 'demo'; id: 
 
 const semAcento = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
-// Fotos de demonstração para nomes livres de HIIT/abdômen que não batem com o slug do banco.
+// Fotos de demonstração para nomes livres de HIIT/abdômen/força que não batem com o slug do banco.
 const ALIAS_DEMO: [RegExp, string][] = [
   [/prancha lateral/, 'prancha-lateral'],
   [/prancha/, 'prancha'],
-  [/abdominal|crunch|abdomino|infra|supra/, 'abdominal-curto-no-solo'],
+  [/abdominal|crunch|abdomino|\bsupra\b|\binfra\b|russian twist|\bv-?up\b|hollow|joelhos no peito|bicicleta no ar|obl[ií]qu|tor[cç][aã]o|pallof|\bcore\b|abdom/, 'abdominal-curto-no-solo'],
   [/eleva.* perna|perna.* ar|leg raise/, 'elevacao-de-pernas'],
   [/dead ?bug/, 'dead-bug'],
   [/superman|super-homem/, 'superman'],
   [/stiff|terra romeno|romanian/, 'stiff-com-halteres'],
   [/pelvic|ponte de gluteo|gluteo em ponte|elevacao de quadril/, 'elevacao-pelvica-no-solo'],
+  [/remada/, 'remada-curvada-com-halteres'],
+  [/\bdip\b|mergulho|nos apoios|triceps no banco|triceps na cadeira/, 'mergulho-no-banco'],
 ];
 
 // Movimentos do atleta real em vídeo (clipe próprio) para nomes livres.
 const CLIPE_POR_TEXTO: [RegExp, MovClipe][] = [
   [/polichinelo|jumping jack/, 'polichinelo'],
   [/burpee/, 'burpee'],
-  [/\bboxe\b|soco|\bjab\b|cruzado|muay|sombra|shadow/, 'boxe'],
+  [/\bboxe\b|soco|\bjab\b|cruzado|muay|sombra|shadow|esquiva|joelhada|cotovelada|\bluta\b|\bround\b/, 'boxe'],
   [/pular corda|\bcorda\b|jump rope/, 'corda'],
   [/\bbike\b|bicicleta ergom|ergom|pedalar|spinning|ciclismo/, 'bike'],
   [/\bremo\b|remador|ski ?erg|remar/, 'remo'],
-  [/agachamento|agachar|squat|afundo|avan[cç]o|lunge|subida no banco|step ?up|sum[oô]|wall ball|\bsled\b|cadeirinha|wall sit/, 'agachamento'],
-  [/flex[aã]o|push ?up|apoio de frente|mountain climber|escalador/, 'flexao'],
-  [/corrida|correr|\bcorre\b|sprint|\btiro\b|skipping|joelho alto|high knee/, 'corrida'],
-  [/caminhada|marcha|caminhar|passada|farmer/, 'caminhada'],
+  [/agachamento|agachar|squat|afundo|avan[cç]o|lunge|subida no banco|step ?up|sum[oô]|wall ball|\bsled\b|tren[oó]|empurrar|sentar e levantar|levantar da cadeira|senta e levanta|degrau|cadeirinha|wall sit/, 'agachamento'],
+  [/flex[aã]o|flexoe|push ?up|apoio de frente|mountain climber|escalador/, 'flexao'],
+  [/corrida|correr|\bcorre\b|sprint|\btiro\b|skipping|joelho alto|high knee|trote|trotar|esteira|treadmill|rodagem|escada|simulador/, 'corrida'],
+  [/caminhada|marcha|caminhar|passada|\bandar\b|farmer|aquec|desaquec|volta a calma|volta à calma|\bcalma\b|soltura|recupere|recuper|inclina[cç][aã]o \d/, 'caminhada'],
   [/\brosca\b/, 'rosca'],
   [/desenvolvimento|eleva.* lateral|eleva.* frontal|\barnold\b|overhead press/, 'desenvolvimento'],
   [/supino|chest press|crucifixo|peito.* halter/, 'supino'],
