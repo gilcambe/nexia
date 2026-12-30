@@ -12,16 +12,19 @@ export default function Conciliacao() {
       const conteudo = e.target?.result as string;
       try {
         // Integração com motor de importação na Lib
-        const { lerArquivoExtrato } = await import('../../apps/contabilidade/src/lib/conciliacao');
+        // O motor lerArquivoExtrato está em src/lib/importar.js ou apps/contabilidade/src/lib/conciliacao.js
+        // Importação dinâmica para tratar arquivos
+        const { lerArquivoExtrato } = await import('../lib/importar');
         
         const dados = await lerArquivoExtrato(file);
         setExtrato(dados);
       } catch (error) {
         console.error('Erro ao ler arquivo:', error);
-        alert('Erro ao processar arquivo. Verifique o formato.');
+        alert('Erro ao processar o arquivo. Pode ser um formato ainda não suportado ou PDF escaneado.');
       }
     };
-    reader.readAsText(file);
+    // Lê como ArrayBuffer para lidar com binários (xlsx, pdf)
+    reader.readAsArrayBuffer(file);
   };
 
   return (
