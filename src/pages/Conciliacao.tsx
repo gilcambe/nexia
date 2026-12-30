@@ -15,13 +15,19 @@ export default function Conciliacao() {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const resultado = await lerArquivoExtrato(file);
+    const resultado: any = await lerArquivoExtrato(file);
+    if (resultado.precisaConferencia) {
+      alert('Atenção: O arquivo parece precisar de conferência manual ou é um PDF escaneado complexo.');
+    }
+    
     if (Array.isArray(resultado)) {
       setMovimentacoes(resultado);
-    } else if (resultado && typeof resultado === 'object' && resultado.movimentacoes) {
-      setMovimentacoes(resultado.movimentacoes);
+    } else if (resultado && typeof resultado === 'object' && resultado.movimentos) {
+      setMovimentacoes(resultado.movimentos);
+    } else if (resultado.erro) {
+      alert(resultado.erro);
     } else {
-      alert(resultado.erro || 'Erro ao processar arquivo. Verifique se o formato é suportado.');
+      setMovimentacoes([]);
     }
   };
 
