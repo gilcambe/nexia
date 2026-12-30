@@ -48,9 +48,15 @@ export default function Conciliacao() {
         </button>
       </div>
 
-      <div className="mb-4">
-        <label className="block mb-2 font-medium">Ou subir arquivo:</label>
-        <input type="file" ref={fileInputRef} onChange={handleFileUpload} className="block" accept=".csv,.xlsx,.pdf,.ofx" />
+      <div className="mb-6 p-4 border-2 border-dashed border-gray-300 rounded-lg">
+        <label className="block mb-2 font-medium text-gray-700">Ou subir arquivo (.csv, .xlsx, .pdf, .ofx):</label>
+        <input 
+          type="file" 
+          ref={fileInputRef} 
+          onChange={handleFileUpload} 
+          className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100" 
+          accept=".csv,.xlsx,.pdf,.ofx" 
+        />
       </div>
 
       <div className="mt-6">
