@@ -1,21 +1,28 @@
-import test from 'node:test';
+import { lerArquivoExtrato } from './importar';
 import assert from 'node:assert';
-import { lerArquivoExtrato } from '../../src/lib/importar.js';
 
-test('contabilidade-importar: deve processar CSV simples', async () => {
-  const csvContent = '2023-10-01,Compra teste,100.00,Fornecedor A';
-  const file = new File([csvContent], 'extrato.csv', { type: 'text/csv' });
-  
-  const resultado = await lerArquivoExtrato(file);
-  assert.ok(Array.isArray(resultado), 'Deve devolver array de movimentações');
-  assert.strictEqual(resultado.length, 1);
-  assert.strictEqual(resultado[0].descricao, 'Compra teste');
-  assert.strictEqual(resultado[0].valor, 100.00);
-});
+// Fixture: simples CSV
+const csvFixture = `data,descricao,valor
+2023-10-01,Compra no mercado,50.00
+2023-10-02,Pagamento conta,120.50`;
 
-test('contabilidade-importar: formato desconhecido devolve erro', async () => {
-  const file = new File(['conteúdo estranho'], 'invalido.txt', { type: 'text/plain' });
-  
-  const resultado = await lerArquivoExtrato(file);
-  assert.ok(resultado && typeof resultado === 'object' && resultado.erro, 'Deve devolver um erro');
+async function testar() {
+  // Teste CSV
+  const resCsv = await lerArquivoExtrato({ nome: 'teste.csv', texto: csvFixture });
+  assert.strictEqual(resCsv.ok, true);
+  assert.strictEqual(resCsv.length, 2);
+  assert.strictEqual(resCsv[0].descricao, 'Compra no mercado');
+  assert.strictEqual(resCsv[0].valor, 50.00);
+
+  // Teste formato inválido
+  const resErro = await lerArquivoExtrato({ nome: 'foto.jpg', texto: '???' });
+  assert.strictEqual(resErro.ok, false);
+  assert.ok(resErro.erro.includes('Formato desconhecido'));
+
+  console.log('Todos os testes passaram!');
+}
+
+testar().catch(err => {
+  console.error(err);
+  process.exit(1);
 });
