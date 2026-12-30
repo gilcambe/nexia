@@ -42,15 +42,22 @@ async function processarEmailFatura(emailRaw, usuarioId) {
     if (!doc) throw new Error('Falha ao processar o conteúdo do e-mail.');
 
     // Tratamento de PDF protegido por senha (avisar o usuário)
+    // Nota: A lógica de "protegido por senha" precisa estar na implementação de doc_ler (prumo-lib/documentos.js)
     if (doc.protegidoPorSenha) {
         throw new Error('Este PDF tem senha. Abra no app do banco e tire um print da página.');
     }
 
     // Validação de dados mínimos antes de gravar
+    // Se não houver valor ou vencimento, consideramos apenas como "não lido" ou "ignorado" se for lixo
     if (!doc.valor || !doc.vencimento) {
+        // Log para auditoria mas não interrompe o fluxo se a lógica de detecção evoluir
+        console.warn('E-mail recebido mas dados insuficientes para gravar fatura:', doc);
         throw new Error('Não foi possível extrair valor ou vencimento da fatura.');
     }
 
+    // Evitar duplicação: checar se já existe fatura com hash ou identificador similar
+    // Esta parte requer acesso ao banco, faremos dentro de fatura_gravar ou aqui se houver um serviço de "já existe"
+    
     await fatura_gravar(doc, { usuarioId });
   } catch (e) {
     console.error('Erro no processamento da fatura:', e.message);
