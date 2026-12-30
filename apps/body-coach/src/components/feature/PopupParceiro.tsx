@@ -4,9 +4,8 @@ import { useAuth } from './AuthContext';
 import { listarParceiros, parceiroDoDia, desligarPopupParceiros, popupDesligado, linkWhatsapp, type Parceiro } from '@/lib/parcerias/parceiros';
 
 // Telas onde o pop-up atrapalharia (no meio do treino, conversando, nas perguntas iniciais).
+// Aparece em TODAS as outras telas, para todos os usuários (aluno, coach, nutri): parceria traz dinheiro, então tem alcance total.
 const SEM_POPUP = [/^\/workout/, /^\/chat/, /^\/onboarding/, /^\/auth/, /^\/anamnese/, /^\/ferramentas\/(contador|corrida|hyrox|dupla|personagem|avatar|treinos-prontos)/];
-// Só aparece nas telas tranquilas (início e navegação principal).
-const COM_POPUP = [/^\/$/, /^\/nutrition/, /^\/evolution/, /^\/ferramentas$/, /^\/plan/];
 
 // Pop-up periódico de parceria: uma vez por dia, mostra um parceiro (rodízio) com logo, cupom e botões.
 export default function PopupParceiro() {
@@ -17,7 +16,7 @@ export default function PopupParceiro() {
 
   useEffect(() => {
     if (!user || popupDesligado()) return undefined;
-    const ok = COM_POPUP.some((r) => r.test(location.pathname)) && !SEM_POPUP.some((r) => r.test(location.pathname));
+    const ok = !SEM_POPUP.some((r) => r.test(location.pathname));
     if (!ok) return undefined;
     let vivo = true;
     const id = setTimeout(() => {

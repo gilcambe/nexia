@@ -55,6 +55,19 @@ test('o pop-up de parceiro está montado no app', () => {
   assert.match(shell, /<PopupParceiro \/>/);
 });
 
+test('o pop-up aparece para todos (denylist), sem lista restrita de telas', () => {
+  const src = ler('apps/body-coach/src/components/feature/PopupParceiro.tsx');
+  // Não pode mais existir uma lista que limite a poucas telas; só a denylist das telas atarefadas.
+  assert.ok(!/COM_POPUP/.test(src), 'não deve haver allowlist COM_POPUP (parceria é para todos)');
+  assert.match(src, /SEM_POPUP/);
+});
+
+test('há um acesso em destaque de Parcerias na tela de Ferramentas', () => {
+  const page = ler('apps/body-coach/src/pages/ferramentas/page.tsx');
+  assert.match(page, /data-testid="destaque-parcerias"/);
+  assert.match(page, /to="\/ferramentas\/parcerias"/);
+});
+
 test('o servidor encaminha as ações de parcerias', () => {
   const chat = ler('netlify/functions/body-coach-chat.js');
   assert.match(chat, /acao\.startsWith\('parcerias_'\)/);
