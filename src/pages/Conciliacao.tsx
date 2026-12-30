@@ -11,25 +11,10 @@ export default function Conciliacao() {
     reader.onload = async (e) => {
       const conteudo = e.target?.result as string;
       try {
-        // Ponto de integração do lerArquivoExtrato a ser criado na Lib
-        // Por ora, mantemos lógica base com detecção estendida
-        const { lerExtrato } = await import('../../apps/contabilidade/src/lib/conciliacao');
+        // Integração com motor de importação na Lib
+        const { lerArquivoExtrato } = await import('../../apps/contabilidade/src/lib/conciliacao');
         
-        // Simulação de detecção e aviso para PDF (ponto de entrada da IA)
-        if (file.name.endsWith('.pdf')) {
-           alert('PDF detectado. Esta função requer processamento avançado via IA. Marcado como \"precisa de conferência\".');
-           setExtrato([{ descricao: 'Extrato PDF - pendente de processamento', data: new Date().toISOString().slice(0,10), valor: 0, status: 'precisa de conferência' }]);
-           return;
-        }
-
-        const formato = file.name.endsWith('.csv') ? 'csv' : (file.name.endsWith('.xlsx') ? 'xlsx' : 'ofx');
-        
-        if (formato === 'xlsx') {
-            alert('Formato XLSX suportado via biblioteca externa. Integre com SheetJS na Lib.');
-            return;
-        }
-
-        const dados = lerExtrato(conteudo, formato);
+        const dados = await lerArquivoExtrato(file);
         setExtrato(dados);
       } catch (error) {
         console.error('Erro ao ler arquivo:', error);
