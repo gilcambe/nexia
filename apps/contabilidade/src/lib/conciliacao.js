@@ -184,17 +184,23 @@ function porContraparte(movimentacoes = []) {
   return Object.values(grupos);
 }
 
-// Módulo de importação unificado
-import { lerArquivoExtrato as importarArquivo } from './importar.js';
-
 /**
  * Ponto único para leitura de extratos via arquivo ou texto.
+ * Detecta automaticamente formato caso seja um arquivo.
  */
 async function lerArquivoExtrato(arquivoOuTexto, formato = 'csv') {
   if (typeof arquivoOuTexto === 'string') {
     return lerExtrato(arquivoOuTexto, formato);
   }
-  return await importarArquivo(arquivoOuTexto);
+  
+  // Delega para o módulo especializado de importação (xlsx/pdf/csv)
+  try {
+    const { lerArquivoExtrato: importarArquivo } = require('./importar.js');
+    return await importarArquivo(arquivoOuTexto);
+  } catch (e) {
+    console.error('Erro ao importar arquivo:', e);
+    return [];
+  }
 }
 
 module.exports = {
