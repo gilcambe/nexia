@@ -28,6 +28,12 @@ export default function Hyrox() {
     t.current = window.setInterval(() => setAgora(Date.now()), 250);
     return () => { if (t.current) clearInterval(t.current); };
   }, [inicio, fim]);
+  // Modo treino: esconde a barra de baixo do app durante o simulado, para o vídeo do exercício ocupar a tela.
+  useEffect(() => {
+    if (inicio == null || fim) { delete document.body.dataset.treinando; return undefined; }
+    document.body.dataset.treinando = '1';
+    return () => { delete document.body.dataset.treinando; };
+  }, [inicio, fim]);
 
   const passo = marcas.length;
   const ultimo = marcas[marcas.length - 1] ?? inicio ?? 0;
@@ -74,9 +80,9 @@ export default function Hyrox() {
               <p className="font-heading text-2xl font-extrabold text-foreground-950">{TRECHOS[passo]?.nome}</p>
               {TRECHOS[passo]?.tipo === 'estacao' && <p className="text-xs text-foreground-500">{ESTACOES[Math.floor(passo / 2)].alvo} · sem o aparelho: {ESTACOES[Math.floor(passo / 2)].adaptar}</p>}
               {visAtual && (visAtual.tipo === 'video'
-                ? <AvatarVideo movimento={visAtual.clipe} className="mx-auto mt-3 aspect-[9/16] w-full max-w-[11rem]" />
-                : <DemoExecucao id={visAtual.id} nome={TRECHOS[passo]?.nome ?? ''} className="mx-auto mt-3 h-44 w-full max-w-[16rem] rounded-2xl" />)}
-              <p className="mt-3 font-heading text-6xl font-extrabold tabular-nums text-primary-500">{fmt((agora - ultimo) / 1000)}</p>
+                ? <AvatarVideo movimento={visAtual.clipe} className="mx-auto mt-3 h-[42vh] max-h-[24rem] min-h-[14rem] w-auto aspect-[9/16]" />
+                : <DemoExecucao id={visAtual.id} nome={TRECHOS[passo]?.nome ?? ''} className="mx-auto mt-3 h-48 w-full max-w-[18rem] rounded-2xl" />)}
+              <p className="mt-3 font-heading text-5xl font-extrabold tabular-nums text-primary-500">{fmt((agora - ultimo) / 1000)}</p>
               <p className="text-sm text-foreground-600">Total {fmt((agora - inicio) / 1000)}</p>
               <div className="mt-3 flex justify-center gap-1">{TRECHOS.map((x, i) => <span key={i} className={`h-1.5 w-4 rounded-full ${i < passo ? 'bg-primary-500' : i === passo ? 'bg-primary-300' : 'bg-background-200'}`} />)}</div>
               <button type="button" onClick={proximo} className="mt-4 w-full rounded-2xl bg-primary-500 py-5 text-lg font-extrabold text-background-50 active:scale-[0.98]" data-testid="hyrox-proximo">Próximo <i className="ri-arrow-right-line"></i></button>
