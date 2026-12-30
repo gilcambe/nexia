@@ -184,18 +184,17 @@ function porContraparte(movimentacoes = []) {
   return Object.values(grupos);
 }
 
-// Importação do módulo de importação unificado
-// Em ambiente Node puro para testes, usamos require. 
-// Em ambiente de browser (React), a importação deve ser adaptada conforme o ambiente.
-// Aqui garantimos que lerArquivoExtrato esteja disponível.
+// Módulo de importação unificado
+import { lerArquivoExtrato as importarArquivo } from './importar.js';
 
-let lerArquivoExtrato;
-try {
-  const imp = require('./importar.js');
-  lerArquivoExtrato = imp.lerArquivoExtrato || imp.default || imp;
-} catch (e) {
-  // Fallback se não encontrar o módulo
-  lerArquivoExtrato = async () => ({ erro: 'Módulo de importação não disponível' });
+/**
+ * Ponto único para leitura de extratos via arquivo ou texto.
+ */
+async function lerArquivoExtrato(arquivoOuTexto, formato = 'csv') {
+  if (typeof arquivoOuTexto === 'string') {
+    return lerExtrato(arquivoOuTexto, formato);
+  }
+  return await importarArquivo(arquivoOuTexto);
 }
 
 module.exports = {
