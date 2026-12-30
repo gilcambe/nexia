@@ -86,6 +86,7 @@ const Capsula = carregar(() => import('./Capsula'));
 const Publicar = carregar(() => import('./Publicar'));
 const Conexoes = carregar(() => import('./Conexoes'));
 const Radio = carregar(() => import('./Radio'));
+const Parcerias = carregar(() => import('./Parcerias'));
 
 // Ferramentas extras do Body Coach, todas grátis e feitas no próprio aparelho.
 export const FERRAMENTAS = [
@@ -100,6 +101,7 @@ export const FERRAMENTAS = [
   { id: 'hyrox', grupo: 'Treino', nome: 'Simulado Hyrox', desc: 'Simulado cronometrado, a prova explicada e plano de 8 semanas', icone: 'ri-fire-line', el: Hyrox },
   { id: 'idade-corpo', grupo: 'Evolução', nome: 'Idade do corpo', desc: 'Quantos anos tem o seu corpo e como rejuvenescer', icone: 'ri-hourglass-2-line', el: IdadeCorpo },
   { id: 'personais', grupo: 'Loja e comunidade', nome: 'Encontre um personal', desc: 'Escolha um profissional e peça para treinar com ele', icone: 'ri-user-search-line', el: Personais },
+  { id: 'parcerias', grupo: 'Loja e comunidade', nome: 'Parcerias e descontos', desc: 'Empresas parceiras com cupons só para quem é do Body Coach', icone: 'ri-shake-hands-line', el: Parcerias },
   { id: 'minha-semana', grupo: 'Treino', nome: 'Minha semana', desc: 'Treino, dieta e aulas de cada dia; remarcar, pausar e contagem para uma data', icone: 'ri-calendar-2-line', el: MinhaSemana },
   { id: 'consulta', grupo: 'Nutrição', nome: 'Resumo para a consulta', desc: '30 dias em PDF para nutricionista ou médico, com as suas dúvidas', icone: 'ri-file-text-line', el: ResumoConsulta },
   { id: 'caneta', grupo: 'Saúde', nome: 'Uso caneta emagrecedora', desc: 'Como não perder músculo: proteína, força e água', icone: 'ri-shield-cross-line', el: Caneta },
