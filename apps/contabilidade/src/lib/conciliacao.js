@@ -185,7 +185,18 @@ function porContraparte(movimentacoes = []) {
 }
 
 // Importação do módulo de importação unificado
-const { lerArquivoExtrato } = require('./importar.js');
+// Em ambiente Node puro para testes, usamos require. 
+// Em ambiente de browser (React), a importação deve ser adaptada conforme o ambiente.
+// Aqui garantimos que lerArquivoExtrato esteja disponível.
+
+let lerArquivoExtrato;
+try {
+  const imp = require('./importar.js');
+  lerArquivoExtrato = imp.lerArquivoExtrato || imp.default || imp;
+} catch (e) {
+  // Fallback se não encontrar o módulo
+  lerArquivoExtrato = async () => ({ erro: 'Módulo de importação não disponível' });
+}
 
 module.exports = {
   lerExtrato,
