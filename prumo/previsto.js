@@ -43,7 +43,8 @@
       } else if (b.dataset.prv === 'apagar') {
         const acao = { lancamentos: 'lanc_apagar', pagamentos: 'pagamento_apagar' }[b.dataset.colecao];
         b.onclick = () => {
-          if (!acao || !confirm('Tem certeza que quer apagar este item?')) return;
+          if (!acao) return;
+          if (!confirm('Tem certeza que quer apagar este item?')) return;
           MB.api(acao, { id: b.dataset.id }).then(() => {
             if (ui.ok) ui.ok('🗑️ Apagado.');
             if (ui.recarregar) ui.recarregar();
