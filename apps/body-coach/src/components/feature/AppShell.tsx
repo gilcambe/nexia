@@ -33,6 +33,7 @@ import AbasDoGrupo from './AbasDoGrupo';
 import { grupoDaTela, TELAS_DE_GRUPO } from '@/lib/gruposTelas';
 import TourGuiado from './TourGuiado';
 import DicaDoApp from './DicaDoApp';
+import PopupParceiro from './PopupParceiro';
 import { guardarUltimaTela, telaParaVoltar } from '@/lib/ultimaTela';
 import { nomeCompleto } from '@/lib/nome';
 import { useTemPersonal } from '@/lib/temPersonal';
@@ -535,6 +536,7 @@ function Shell() {
       <CoachPanel />
       <TourGuiado />
       <DicaDoApp />
+      <PopupParceiro />
     </div>
   );
 }
