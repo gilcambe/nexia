@@ -1,93 +1,78 @@
-import React, { useState, useRef } from 'react';
+import React, { useState } from 'react';
 import { lerArquivoExtrato } from '../lib/importar';
-import { filaExcecoes } from '../apps/contabilidade/src/lib/conciliacao';
+import { lerExtrato } from '../../apps/contabilidade/src/lib/conciliacao';
 
 export default function Conciliacao() {
-  const [extratoTexto, setExtratoTexto] = useState('');
-  const [resultado, setResultado] = useState<any>(null);
-  const [erro, setErro] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [extrato, setExtrato] = useState('');
+  const [movimentacoes, setMovimentacoes] = useState([]);
 
   const processarTexto = () => {
-    try {
-      const movimentos = lerArquivoExtrato(extratoTexto);
-      const excecoes = filaExcecoes(movimentos);
-      setResultado(excecoes);
-      setErro(null);
-    } catch (e) {
-      setErro('Erro ao processar texto: ' + (e instanceof Error ? e.message : String(e)));
-    }
+    const movs = lerExtrato(extrato);
+    setMovimentacoes(movs);
   };
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const subirArquivo = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    try {
-      const res = await lerArquivoExtrato(file as any);
-      if (!res.ok) {
-        setErro(res.erro || 'Erro ao importar arquivo');
-        return;
-      }
-      const excecoes = filaExcecoes(res);
-      setResultado(excecoes);
-      setErro(null);
-    } catch (e) {
-      setErro('Erro ao importar arquivo: ' + (e instanceof Error ? e.message : String(e)));
+    const resultado = await lerArquivoExtrato(file);
+    if (resultado.ok) {
+      setMovimentacoes(resultado);
+    } else {
+      alert(resultado.erro || 'Erro ao importar arquivo');
     }
   };
 
   return (
-    <div className=\"p-6 max-w-4xl mx-auto\">
-      <h1 className=\"text-2xl font-bold mb-6\">Conciliação Bancária</h1>
+    <div className="p-6 max-w-4xl mx-auto">
+      <h1 className="text-2xl font-bold mb-6">Conciliação Bancária</h1>
       
-      <div className=\"bg-white p-6 rounded shadow mb-6\">
-        <div className=\"mb-4\">
-          <label className=\"block font-semibold mb-2\">Colar Extrato (CSV/OFX):</label>
-          <textarea 
-            className=\"w-full h-32 border p-2 rounded\"
-            value={extratoTexto}
-            onChange={(e) => setExtratoTexto(e.target.value)}
-          />
-        </div>
-        
-        <div className=\"flex gap-4\">
-          <button 
-            className=\"bg-blue-600 text-white px-4 py-2 rounded\"
-            onClick={processarTexto}
-          >
-            Processar Texto
-          </button>
-          
-          <button 
-            className=\"bg-gray-600 text-white px-4 py-2 rounded\"
-            onClick={() => fileInputRef.current?.click()}
-          >
-            Subir Arquivo (XLSX/CSV/PDF)
-          </button>
+      <div className="mb-6 p-4 border rounded shadow-sm">
+        <h2 className="text-lg font-semibold mb-2">Importar Extrato</h2>
+        <div className="flex gap-4">
           <input 
-            type=\"file\" 
-            ref={fileInputRef} 
-            className=\"hidden\" 
-            accept=\".csv,.xlsx,.xls,.pdf,.ofx\"
-            onChange={handleFileUpload} 
+            type="file" 
+            accept=".csv,.xlsx,.ofx,.pdf" 
+            onChange={subirArquivo}
+            className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
           />
         </div>
+        <p className="mt-4 text-sm text-gray-600">Ou cole o texto do extrato abaixo:</p>
+        <textarea
+          value={extrato}
+          onChange={(e) => setExtrato(e.target.value)}
+          className="w-full h-32 mt-2 p-2 border rounded"
+          placeholder="Cole aqui o conteúdo do extrato (CSV ou OFX)..."
+        />
+        <button 
+          onClick={processarTexto}
+          className="mt-2 bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
+        >
+          Processar texto
+        </button>
       </div>
 
-      {erro && <div className=\"bg-red-100 text-red-800 p-4 rounded mb-4\">{erro}</div>}
-
-      {resultado && (
-        <div className=\"bg-white p-6 rounded shadow\">
-          <h2 className=\"text-xl font-semibold mb-4\">Resultado da Conciliação ({resultado.length} pendências)</h2>
-          {resultado.map((ex: any, i: number) => (
-            <div key={i} className=\"border-b py-2\">
-              {ex.movimentacao.data} - {ex.movimentacao.descricao} - R$ {ex.movimentacao.valor.toFixed(2)}
-              <span className=\"ml-2 text-sm text-gray-500\">({ex.status})</span>
-            </div>
-          ))}
-        </div>
-      )}
+      <div>
+        <h2 className="text-lg font-semibold mb-2">Movimentações ({movimentacoes.length})</h2>
+        <table className="w-full border-collapse">
+          <thead>
+            <tr className="border-b">
+              <th className="text-left py-2">Data</th>
+              <th className="text-left py-2">Descrição</th>
+              <th className="text-right py-2">Valor</th>
+            </tr>
+          </thead>
+          <tbody>
+            {movimentacoes.map((m: any) => (
+              <tr key={m.id} className="border-b hover:bg-gray-50">
+                <td className="py-2">{m.data}</td>
+                <td className="py-2">{m.descricao}</td>
+                <td className="text-right py-2">{Number(m.valor).toFixed(2)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
