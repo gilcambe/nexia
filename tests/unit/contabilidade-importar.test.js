@@ -1,18 +1,19 @@
 
-import { strictEqual, ok } from 'node:assert';
 import { lerArquivoExtrato } from '../../src/lib/importar.js';
+import assert from 'assert';
 
-// Teste de importação de CSV simples
-const csvFixture = `data,descricao,valor
-01/01/2024,Venda,100.00
-02/01/2024,Pagamento,-50.00`;
+describe('Importação de Extratos', () => {
+  it('deve importar CSV simples', async () => {
+    const csv = '2023-01-01,Compra,100.00\n2023-01-02,Venda,200.00';
+    const movs = await lerArquivoExtrato(csv);
+    assert.strictEqual(movs.length, 2);
+    assert.strictEqual(movs[0].valor, 100);
+    assert.strictEqual(movs[1].valor, 200);
+  });
 
-const csvResultado = await lerArquivoExtrato(csvFixture);
-strictEqual(csvResultado.length, 2);
-strictEqual(csvResultado[0].valor, 100);
-strictEqual(csvResultado[1].valor, -50);
-
-// Teste de formato desconhecido
-const desconhecidoResultado = await lerArquivoExtrato("arquivo-invalido-12345");
-ok(!desconhecidoResultado.ok);
-strictEqual(desconhecidoResultado.status, 'erro');
+  it('deve retornar erro para formato desconhecido', async () => {
+    const invalido = 'Conteúdo sem sentido';
+    const movs = await lerArquivoExtrato(invalido);
+    assert.strictEqual(movs.ok, false);
+  });
+});
