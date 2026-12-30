@@ -20,6 +20,7 @@ export interface Parceiro {
   cor?: string;                // cor de fundo do logo/destaque (hex)
   instagram?: string;          // https://instagram.com/...
   whatsapp?: string;           // https://wa.me/55...
+  msgWhatsapp?: string;        // mensagem que já vem escrita ao abrir o WhatsApp (senão, uma padrão)
   site?: string;
   cupom?: Cupom;
   ativo?: boolean;             // aparece na tela de Parcerias
@@ -81,6 +82,7 @@ export function parceiroLimpo(p: unknown): Parceiro | null {
     cor: /^#[0-9a-fA-F]{6}$/.test(String(o.cor || '')) ? String(o.cor) : undefined,
     instagram: https(o.instagram) || undefined,
     whatsapp: https(o.whatsapp) || undefined,
+    msgWhatsapp: texto(o.msgWhatsapp, 300) || undefined,
     site: https(o.site) || undefined,
     cupom,
     ativo: o.ativo !== false,
@@ -93,6 +95,15 @@ export function mesclar(doServidor: Parceiro[]): Parceiro[] {
   const limpos = doServidor.map(parceiroLimpo).filter((p): p is Parceiro => !!p);
   const ids = new Set(limpos.map((p) => p.id));
   return [...limpos, ...PARCEIROS_SEED.filter((p) => !ids.has(p.id))];
+}
+
+// Link do WhatsApp já com a mensagem escrita ("Vim pelo app Body Coach…"), para a empresa saber que veio por aqui.
+export function linkWhatsapp(p: Parceiro): string | undefined {
+  if (!p.whatsapp) return undefined;
+  if (p.whatsapp.includes('?')) return p.whatsapp; // o dono já colou um link com texto/parâmetro próprio
+  const padrao = `Olá! Vim pelo app Body Coach e gostaria de marcar uma consulta.${p.cupom?.desconto ? ` Quero aproveitar: ${p.cupom.desconto} para quem vem pelo Body Coach.` : ''}`;
+  const msg = (p.msgWhatsapp && p.msgWhatsapp.trim()) || padrao;
+  return `${p.whatsapp}?text=${encodeURIComponent(msg)}`;
 }
 
 const CACHE = 'bc_parceiros_cache';

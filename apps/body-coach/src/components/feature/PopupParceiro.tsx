@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from './AuthContext';
-import { listarParceiros, parceiroDoDia, desligarPopupParceiros, popupDesligado, type Parceiro } from '@/lib/parcerias/parceiros';
+import { listarParceiros, parceiroDoDia, desligarPopupParceiros, popupDesligado, linkWhatsapp, type Parceiro } from '@/lib/parcerias/parceiros';
 
 // Telas onde o pop-up atrapalharia (no meio do treino, conversando, nas perguntas iniciais).
 const SEM_POPUP = [/^\/workout/, /^\/chat/, /^\/onboarding/, /^\/auth/, /^\/anamnese/, /^\/ferramentas\/(contador|corrida|hyrox|dupla|personagem|avatar|treinos-prontos)/];
@@ -57,15 +57,15 @@ export default function PopupParceiro() {
               {p.cupom.regra && <p className="mt-0.5 text-xs text-emerald-800/80 dark:text-emerald-300/80">{p.cupom.regra}</p>}
             </div>
           )}
-          <div className="mt-4 flex flex-wrap gap-2">
+          <div className="mt-4 space-y-2">
             {p.whatsapp && (
-              <a href={p.whatsapp} target="_blank" rel="noopener noreferrer" onClick={fechar} className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[#25D366] px-3 py-3 text-sm font-bold text-white">
-                <i className="ri-whatsapp-line text-lg"></i>Marcar no WhatsApp
+              <a href={linkWhatsapp(p)} target="_blank" rel="noopener noreferrer" onClick={fechar} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#25D366] py-3 text-center text-sm font-bold text-white">
+                <i className="ri-whatsapp-line text-lg"></i><span>Marcar no WhatsApp</span>
               </a>
             )}
             {p.instagram && (
-              <a href={p.instagram} target="_blank" rel="noopener noreferrer" onClick={fechar} className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-gradient-to-tr from-[#f58529] via-[#dd2a7b] to-[#8134af] px-3 py-3 text-sm font-bold text-white">
-                <i className="ri-instagram-line text-lg"></i>Instagram
+              <a href={p.instagram} target="_blank" rel="noopener noreferrer" onClick={fechar} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-tr from-[#f58529] via-[#dd2a7b] to-[#8134af] py-3 text-center text-sm font-bold text-white">
+                <i className="ri-instagram-line text-lg"></i><span>Instagram</span>
               </a>
             )}
           </div>

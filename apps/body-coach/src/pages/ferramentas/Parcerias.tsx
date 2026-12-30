@@ -3,7 +3,7 @@ import Card from '@/components/base/Card';
 import { ehDonoGuardado } from '@/lib/verComo';
 import { avisar } from '@/lib/dialogo';
 import {
-  listarParceiros, listarTodosParceiros, salvarParceiros, parceiroLimpo,
+  listarParceiros, listarTodosParceiros, salvarParceiros, parceiroLimpo, linkWhatsapp,
   type Parceiro,
 } from '@/lib/parcerias/parceiros';
 
@@ -55,21 +55,25 @@ export function CartaoParceiro({ p }: { p: Parceiro }) {
         </div>
       )}
 
-      <div className="mt-3 flex flex-wrap gap-2">
+      <div className="mt-3 space-y-2">
         {p.whatsapp && (
-          <a href={p.whatsapp} target="_blank" rel="noopener noreferrer" className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#25D366] px-3 py-2.5 text-sm font-bold text-white">
-            <i className="ri-whatsapp-line text-lg"></i>Marcar no WhatsApp
+          <a href={linkWhatsapp(p)} target="_blank" rel="noopener noreferrer" className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#25D366] py-3 text-center text-sm font-bold text-white">
+            <i className="ri-whatsapp-line text-lg"></i><span>Marcar no WhatsApp</span>
           </a>
         )}
-        {p.instagram && (
-          <a href={p.instagram} target="_blank" rel="noopener noreferrer" className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-tr from-[#f58529] via-[#dd2a7b] to-[#8134af] px-3 py-2.5 text-sm font-bold text-white">
-            <i className="ri-instagram-line text-lg"></i>Instagram
-          </a>
-        )}
-        {p.site && (
-          <a href={p.site} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 rounded-xl border border-background-300 px-3 py-2.5 text-sm font-semibold text-foreground-700">
-            <i className="ri-global-line text-lg"></i>Site
-          </a>
+        {(p.instagram || p.site) && (
+          <div className="flex gap-2">
+            {p.instagram && (
+              <a href={p.instagram} target="_blank" rel="noopener noreferrer" className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-tr from-[#f58529] via-[#dd2a7b] to-[#8134af] py-2.5 text-center text-sm font-bold text-white">
+                <i className="ri-instagram-line text-lg"></i><span>Instagram</span>
+              </a>
+            )}
+            {p.site && (
+              <a href={p.site} target="_blank" rel="noopener noreferrer" className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-background-300 py-2.5 text-center text-sm font-semibold text-foreground-700">
+                <i className="ri-global-line text-lg"></i><span>Site</span>
+              </a>
+            )}
+          </div>
         )}
       </div>
     </Card>
@@ -111,6 +115,7 @@ function EditorParceiro({ p, onChange, onRemover }: { p: Parceiro; onChange: (p:
       </div>
       <input className={inp} placeholder="WhatsApp (https://wa.me/55...)" value={p.whatsapp || ''} onChange={(e) => campo('whatsapp', e.target.value)} />
       <input className={inp} placeholder="Instagram (https://instagram.com/...)" value={p.instagram || ''} onChange={(e) => campo('instagram', e.target.value)} />
+      <input className={inp} placeholder="Mensagem pronta do WhatsApp (deixe vazio p/ a padrão: &quot;Vim pelo app Body Coach…&quot;)" value={p.msgWhatsapp || ''} onChange={(e) => campo('msgWhatsapp', e.target.value)} />
       <div className="rounded-lg bg-background-100 p-2">
         <p className="mb-1 text-xs font-semibold text-foreground-600"><i className="ri-coupon-3-line mr-1"></i>Cupom de desconto</p>
         <input className={inp} placeholder="Desconto (ex.: R$ 100 de desconto)" value={p.cupom?.desconto || ''} onChange={(e) => cupom('desconto', e.target.value)} />

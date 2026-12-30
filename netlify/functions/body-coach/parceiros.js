@@ -31,6 +31,7 @@ function limpo(p) {
     cor: /^#[0-9a-fA-F]{6}$/.test(String(p.cor || '')) ? String(p.cor) : undefined,
     instagram: https(p.instagram) || undefined,
     whatsapp: https(p.whatsapp) || undefined,
+    msgWhatsapp: texto(p.msgWhatsapp, 300) || undefined,
     site: https(p.site) || undefined,
     cupom,
     ativo: p.ativo !== false,

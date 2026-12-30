@@ -59,3 +59,18 @@ test('o servidor encaminha as ações de parcerias', () => {
   const chat = ler('netlify/functions/body-coach-chat.js');
   assert.match(chat, /acao\.startsWith\('parceiros_'\)/);
 });
+
+test('backend guarda a mensagem do WhatsApp do parceiro', () => {
+  const p = limpo({ nome: 'X', descricao: 'y', logo: 'x.png', whatsapp: 'https://wa.me/55', msgWhatsapp: 'Vim pelo app Body Coach' });
+  assert.strictEqual(p.msgWhatsapp, 'Vim pelo app Body Coach');
+});
+
+test('o link do WhatsApp já vem com a mensagem "Vim pelo app Body Coach"', () => {
+  const src = ler('apps/body-coach/src/lib/parcerias/parceiros.ts');
+  assert.match(src, /export function linkWhatsapp/);
+  assert.match(src, /Vim pelo app Body Coach/);
+  assert.match(src, /encodeURIComponent/);
+  // o botão do WhatsApp ocupa a linha toda (centralizado) na tela e no pop-up
+  assert.match(ler('apps/body-coach/src/pages/ferramentas/Parcerias.tsx'), /linkWhatsapp\(p\)[^]*?w-full/);
+  assert.match(ler('apps/body-coach/src/components/feature/PopupParceiro.tsx'), /linkWhatsapp\(p\)[^]*?w-full/);
+});
