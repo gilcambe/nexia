@@ -57,7 +57,7 @@ test('o pop-up de parceiro está montado no app', () => {
 
 test('o servidor encaminha as ações de parcerias', () => {
   const chat = ler('netlify/functions/body-coach-chat.js');
-  assert.match(chat, /acao\.startsWith\('parceiros_'\)/);
+  assert.match(chat, /acao\.startsWith\('parcerias_'\)/);
 });
 
 test('backend guarda a mensagem do WhatsApp do parceiro', () => {

@@ -318,7 +318,7 @@ async function executar(body, uid, db, ctx = {}) {
   if (acao === 'loja_ofertas') return [200, await require('./body-coach/ofertas').lojaOfertas()];
   if (acao === 'loja_fotos') return [200, await require('./body-coach/ofertas').lojaFotos()];
   // Parcerias (empresas com cupom para os alunos): ler é grátis para todos; só o dono edita. Antes do bloqueio para aparecer sempre.
-  if (typeof acao === 'string' && acao.startsWith('parceiros_')) {
+  if (typeof acao === 'string' && acao.startsWith('parcerias_')) {
     const r = await require('./body-coach/parceiros').parceirosAcoes(body, uid, db, ctx);
     if (r) return r;
   }

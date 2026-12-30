@@ -46,17 +46,17 @@ async function parceirosAcoes(body, uid, db, ctx) {
   const acao = body.acao;
   const doc = db.collection('bc_config').doc('parceiros');
 
-  if (acao === 'parceiros_listar') {
+  if (acao === 'parcerias_listar') {
     const c = (await doc.get()).data?.() || {};
     const lista = (Array.isArray(c.lista) ? c.lista.map(limpo).filter(Boolean) : []).filter((p) => p.ativo !== false);
     return [200, { parceiros: lista }];
   }
-  if (acao === 'parceiros_todos') {
+  if (acao === 'parcerias_todos') {
     if (!ehDonoDoApp(ctx)) return [403, { error: 'Só o dono vê a lista completa.' }];
     const c = (await doc.get()).data?.() || {};
     return [200, { parceiros: Array.isArray(c.lista) ? c.lista.map(limpo).filter(Boolean) : [] }];
   }
-  if (acao === 'parceiros_salvar') {
+  if (acao === 'parcerias_salvar') {
     if (!ehDonoDoApp(ctx)) return [403, { error: 'Só o dono mexe nas parcerias.' }];
     const lista = Array.isArray(body.lista) ? body.lista.map(limpo).filter(Boolean).slice(0, 50) : [];
     await doc.set({ lista });

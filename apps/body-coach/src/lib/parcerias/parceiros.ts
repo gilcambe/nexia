@@ -116,7 +116,7 @@ export async function listarParceiros(): Promise<Parceiro[]> {
     if (Array.isArray(cache)) base = mesclar(cache);
   } catch { /* sem cache */ }
   try {
-    const r = await chatApi<{ parceiros?: unknown[] }>({ acao: 'parceiros_listar' });
+    const r = await chatApi<{ parceiros?: unknown[] }>({ acao: 'parcerias_listar' });
     const lista = Array.isArray(r.parceiros) ? r.parceiros : [];
     try { localStorage.setItem(CACHE, JSON.stringify(lista)); } catch { /* sem armazenamento */ }
     return mesclar(lista as Parceiro[]).filter((p) => p.ativo !== false);
@@ -128,7 +128,7 @@ export async function listarParceiros(): Promise<Parceiro[]> {
 // Painel do dono: lista completa (ativos e desligados) e salvar.
 export async function listarTodosParceiros(): Promise<Parceiro[]> {
   try {
-    const r = await chatApi<{ parceiros?: unknown[] }>({ acao: 'parceiros_todos' });
+    const r = await chatApi<{ parceiros?: unknown[] }>({ acao: 'parcerias_todos' });
     const lista = Array.isArray(r.parceiros) ? r.parceiros : [];
     return mesclar(lista as Parceiro[]);
   } catch {
@@ -139,7 +139,7 @@ export async function listarTodosParceiros(): Promise<Parceiro[]> {
 export async function salvarParceiros(lista: Parceiro[]): Promise<{ ok: boolean; erro?: string }> {
   const limpos = lista.map(parceiroLimpo).filter((p): p is Parceiro => !!p);
   try {
-    await chatApi({ acao: 'parceiros_salvar', lista: limpos });
+    await chatApi({ acao: 'parcerias_salvar', lista: limpos });
     try { localStorage.setItem(CACHE, JSON.stringify(limpos)); } catch { /* sem armazenamento */ }
     return { ok: true };
   } catch (e) {
