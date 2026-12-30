@@ -12,21 +12,28 @@ async function fatura_gravar(dados, { usuarioId }) {
   // Validação básica e persistência (adaptar conforme esquema do firestore/D1)
   if (!dados || !dados.valor || !dados.vencimento) throw new Error('Dados incompletos da fatura');
   
-  // Exemplo de estrutura gravada com status "conferir"
-  const fatura = {
+  // Gravação no Firestore (identificador único para evitar duplicados)
+  const base = (global.base && typeof global.base.collection === 'function') 
+    ? global.base 
+    : (global.db && typeof global.db.collection === 'function' ? global.db : null);
+  
+  if (!base) throw new Error('Banco de dados não configurado');
+
+  const faturaId = dados.id_unico || `${dados.valor}-${dados.vencimento}-${usuarioId}`;
+  const ref = base.collection('lancamentos').doc(faturaId);
+  const doc = await ref.get();
+  
+  if (doc.exists) return { success: true, id: doc.id, ignorado: true };
+
+  const lancamento = {
     ...dados,
-    status: 'conferir',
+    status: 'pendente',
+    conferir: true,
     criado_em: new Date().toISOString(),
     usuarioId
   };
 
-  // Gravação no Firestore (exemplo)
-  const collection = (global.db && typeof global.db.collection === 'function') 
-    ? global.db.collection('faturas') 
-    : (global.base && typeof global.base.collection === 'function' ? global.base.collection('faturas') : null);
-    
-  if (!collection) throw new Error('Banco de dados não configurado');
-  const ref = await collection.add(fatura);
+  await ref.set(lancamento);
   return { success: true, id: ref.id };
 }
 
@@ -55,9 +62,7 @@ async function processarEmailFatura(emailRaw, usuarioId) {
         throw new Error('Não foi possível extrair valor ou vencimento da fatura.');
     }
 
-    // Evitar duplicação: checar se já existe fatura com hash ou identificador similar
-    // Esta parte requer acesso ao banco, faremos dentro de fatura_gravar ou aqui se houver um serviço de "já existe"
-    
+    // O ID único para evitar duplicados pode vir de dados bancários/fatura extraídos pelo doc_ler
     await fatura_gravar(doc, { usuarioId });
   } catch (e) {
     console.error('Erro no processamento da fatura:', e.message);
