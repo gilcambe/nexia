@@ -195,7 +195,7 @@ async function lerArquivoExtrato(arquivoOuTexto, formato = 'csv') {
   
   // Delega para o módulo especializado de importação (xlsx/pdf/csv)
   try {
-    const { lerArquivoExtrato: importarArquivo } = require('./importar.js');
+    const { lerArquivoExtrato: importarArquivo } = await import('./importar.js');
     return await importarArquivo(arquivoOuTexto);
   } catch (e) {
     console.error('Erro ao importar arquivo:', e);
