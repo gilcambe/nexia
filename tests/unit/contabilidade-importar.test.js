@@ -1,24 +1,29 @@
-import { lerArquivoExtrato } from '../../src/lib/importar.js';
-import assert from 'assert';
+const { lerArquivoExtrato } = require('./importar');
+const assert = require('assert');
 
-// Fixture: extrato CSV simples
-const csvConteudo = `data,descricao,valor,contraparte
-2023-10-01,Compra Loja,100.00,Loja Exemplo
-2023-10-02,Pagamento,50.00,Serviço X`;
+// Fixture: simples CSV
+const csvSimples = `data,descricao,valor,contraparte
+2023-10-01,Compra de material,100.00,Fornecedor A
+2023-10-02,Pagamento fatura,-250.50,Energia Eletrica`;
 
-try {
-  // Teste: Ler CSV
-  const movs = await lerArquivoExtrato(csvConteudo);
-  assert.strictEqual(movs.length, 2, 'Deve ler 2 movimentos do CSV');
-  assert.strictEqual(movs[0].valor, 100, 'Valor deve ser 100');
-  assert.strictEqual(movs[0].descricao, 'Compra Loja', 'Descrição deve ser Compra Loja');
+async function testarImportacao() {
+  console.log('Testando importação de CSV...');
+  // Nota: lerArquivoExtrato chama lerExtrato internamente
+  const movs = lerArquivoExtrato({ name: 'teste.csv', content: csvSimples });
+  assert.strictEqual(movs.length, 2);
+  assert.strictEqual(movs[0].valor, 100.00);
+  assert.strictEqual(movs[1].tipo, 'saida');
+  console.log('CSV ok.');
 
-  // Teste: Formato desconhecido
-  const erro = await lerArquivoExtrato('conteudo sem formato identificavel');
-  assert.strictEqual(erro.ok, false, 'Formato desconhecido deve retornar erro');
-  
-  console.log('Testes de contabilidade-importar passaram!');
-} catch (e) {
-  console.error('Teste falhou:', e);
-  process.exit(1);
+  console.log('Testando formato desconhecido...');
+  try {
+    const res = lerArquivoExtrato({ name: 'teste.xyz', content: 'qualquer' });
+    assert.strictEqual(res, 'precisa de conferência');
+    console.log('Formato desconhecido ok.');
+  } catch (e) {
+    console.error('Falha no formato desconhecido:', e);
+    process.exit(1);
+  }
 }
+
+testarImportacao().then(() => console.log('Testes OK.'));
