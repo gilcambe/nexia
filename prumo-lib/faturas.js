@@ -23,7 +23,7 @@ async function fatura_gravar(dados, { usuarioId }) {
   const ref = base.collection('lancamentos').doc(faturaId);
   const doc = await ref.get();
   
-  // Evitar duplicação: mesmo valor/data para o mesmo usuário
+  // Evitar duplicação: verifica se já existe uma entrada com esse identificador único
   if (doc.exists) return { success: true, id: doc.id, duplicado: true };
 
   const lancamento = {
