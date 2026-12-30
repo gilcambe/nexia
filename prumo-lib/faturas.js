@@ -19,11 +19,12 @@ async function fatura_gravar(dados, { usuarioId }) {
   
   if (!base) throw new Error('Banco de dados não configurado');
 
-  const faturaId = dados.id_unico || `${dados.valor}-${dados.vencimento}-${usuarioId}`;
+      const faturaId = dados.id_unico || `${dados.valor}-${dados.vencimento}-${usuarioId}`;
   const ref = base.collection('lancamentos').doc(faturaId);
   const doc = await ref.get();
   
-  if (doc.exists) return { success: true, id: doc.id, ignorado: true };
+  // Evitar duplicação: mesmo valor/data para o mesmo usuário
+  if (doc.exists) return { success: true, id: doc.id, duplicado: true };
 
       const lancamento = {
     ...dados,
