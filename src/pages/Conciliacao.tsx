@@ -4,22 +4,24 @@ import { lerExtrato } from '../../apps/contabilidade/src/lib/conciliacao';
 
 export default function Conciliacao() {
   const [extrato, setExtrato] = useState('');
-  const [movimentacoes, setMovimentacoes] = useState([]);
+  const [movimentacoes, setMovimentacoes] = useState<any[]>([]);
 
   const processarTexto = () => {
     const movs = lerExtrato(extrato);
     setMovimentacoes(movs);
   };
 
-  const subirArquivo = async (e) => {
+  const subirArquivo = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
     const resultado = await lerArquivoExtrato(file);
-    if (resultado.ok) {
+    if (Array.isArray(resultado)) {
       setMovimentacoes(resultado);
+    } else if (resultado && typeof resultado === 'object' && resultado.movimentacoes) {
+      setMovimentacoes(resultado.movimentacoes);
     } else {
-      alert(resultado.erro || 'Erro ao importar arquivo');
+      alert(resultado.erro || 'Erro ao processar arquivo. Verifique se o formato é suportado.');
     }
   };
 
