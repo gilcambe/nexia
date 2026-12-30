@@ -25,10 +25,11 @@ async function fatura_gravar(dados, { usuarioId }) {
   
   if (doc.exists) return { success: true, id: doc.id, ignorado: true };
 
-  const lancamento = {
+      const lancamento = {
     ...dados,
     status: 'pendente',
     conferir: true,
+    metodo_entrada: 'email',
     criado_em: new Date().toISOString(),
     usuarioId
   };
