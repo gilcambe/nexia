@@ -184,6 +184,7 @@ function porContraparte(movimentacoes = []) {
   return Object.values(grupos);
 }
 
+// Importação do módulo de importação unificado
 const { lerArquivoExtrato } = require('./importar.js');
 
 module.exports = {
