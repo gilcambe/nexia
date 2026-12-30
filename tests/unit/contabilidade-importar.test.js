@@ -1,20 +1,33 @@
+const { lerArquivoExtrato } = require('./conciliacao.js');
+const assert = require('assert');
 
-const { lerArquivoExtrato } = require('./importar.js');
+async function testarImportacao() {
+  console.log('Iniciando testes de importação...');
 
-const fixtureCsv = `data,descricao,valor,contraparte
-2023-10-01,Compra de material,150.00,Fornecedor A
-2023-10-02,Serviço recebido,-50.00,Cliente B`;
+  // Fixture: CSV simples simulado
+  const csvSimples = `data,descricao,valor,contraparte
+2023-10-01,Pagamento Aluguel,-1500.00,Imobiliaria X
+2023-10-05,Receita Venda,3000.00,Cliente Y`;
 
-test('lerArquivoExtrato processa CSV corretamente', () => {
-  const movs = lerArquivoExtrato(fixtureCsv);
-  console.log('Movs:', movs);
-  // O motor deve processar os movimentos baseados no lerCsv que já é chamado internamente
-  expect(movs.length).toBe(2);
-  expect(movs[0].valor).toBe(150.00);
-});
+  const resultado = await lerArquivoExtrato(csvSimples);
+  
+  assert.strictEqual(resultado.length, 2, 'Deve ler 2 movimentos do CSV');
+  assert.strictEqual(resultado[0].descricao, 'Pagamento Aluguel');
+  assert.strictEqual(resultado[0].valor, 1500);
+  assert.strictEqual(resultado[0].tipo, 'saida');
 
-test('lerArquivoExtrato retorna erro para formato desconhecido', async () => {
-  const resultado = await lerArquivoExtrato('texto_sem_formato_valido');
-  expect(resultado.ok).toBe(false);
-  expect(resultado.status).toBe('erro');
+  console.log('Teste de CSV passou!');
+
+  // Fixture: formato desconhecido
+  const resultadoErro = await lerArquivoExtrato('conteudo qualquer que não é CSV nem OFX');
+  assert.strictEqual(resultadoErro.length, 0, 'Resultado deve ser vazio para formato desconhecido');
+  assert.strictEqual(resultadoErro.status, 'erro', 'Status deve ser erro');
+  
+  console.log('Teste de erro passou!');
+  console.log('Todos os testes de importação passaram com sucesso.');
+}
+
+testarImportacao().catch(err => {
+  console.error('Falha nos testes:', err);
+  process.exit(1);
 });
