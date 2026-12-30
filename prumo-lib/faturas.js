@@ -24,7 +24,10 @@ async function fatura_gravar(dados, { usuarioId }) {
   const doc = await ref.get();
   
   // Evitar duplicação: verifica se já existe uma entrada com esse identificador único
-  if (doc.exists) return { success: true, id: doc.id, duplicado: true };
+  if (doc.exists) {
+    console.log('Fatura duplicada detectada, ignorando:', faturaId);
+    return { success: true, id: doc.id, duplicado: true };
+  }
 
   const lancamento = {
     ...dados,
