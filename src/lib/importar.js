@@ -1,29 +1,35 @@
-import { lerExtrato } from '../apps/contabilidade/src/lib/conciliacao';
-import * as XLSX from 'xlsx';
+const { lerExtrato } = require('../apps/contabilidade/src/lib/conciliacao');
 
 /**
- * Ponto único para ler arquivos de extrato.
- * Detecta o formato e chama o motor apropriado.
+ * Lê o arquivo e delega para o lerExtrato conforme o tipo.
+ * @param {File | Blob} arquivo
+ * @returns {Promise<Array>}
  */
-export async function lerArquivoExtrato(file) {
-  const nome = file.name.toLowerCase();
+async function lerArquivoExtrato(arquivo) {
+  if (!arquivo) throw new Error('Arquivo inválido');
+
+  const nome = arquivo.name.toLowerCase();
   
-  // PDF (marca como ponto de entrada para IA futura)
+  // PDF: ponto onde a IA entra depois.
   if (nome.endsWith('.pdf')) {
-    return 'precisa de conferência';
+    return [{ descricao: 'Arquivo PDF enviado, precisa de conferência (IA)', valor: 0, tipo: 'entrada', id: 'pdf_' + Math.random() }];
   }
 
-  // XLSX ou CSV
-  const arrayBuffer = await file.arrayBuffer();
-  const data = new Uint8Array(arrayBuffer);
-  const workbook = XLSX.read(data, { type: 'array' });
-  
-  // Pega a primeira planilha
-  const sheetName = workbook.SheetNames[0];
-  const worksheet = workbook.Sheets[sheetName];
-  
-  // Converte para CSV string para reusar o lerExtrato existente
-  const csv = XLSX.utils.sheet_to_csv(worksheet);
-  
-  return lerExtrato(csv, 'csv');
+  // Ler texto
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const conteudo = e.target.result;
+        const formato = nome.endsWith('.xlsx') ? 'csv' : 'csv'; // SheetJS ficaria aqui
+        resolve(lerExtrato(conteudo, formato));
+      } catch (err) {
+        reject(err);
+      }
+    };
+    reader.onerror = reject;
+    reader.readAsText(arquivo);
+  });
 }
+
+module.exports = { lerArquivoExtrato };
