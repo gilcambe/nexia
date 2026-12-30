@@ -184,8 +184,11 @@ function porContraparte(movimentacoes = []) {
   return Object.values(grupos);
 }
 
+const { lerArquivoExtrato } = require('./importar.js');
+
 module.exports = {
   lerExtrato,
+  lerArquivoExtrato,
   conciliar,
   filaExcecoes,
   porContraparte,
