@@ -1,18 +1,18 @@
 {
   "spec": {
     "kind": "system",
-    "name": "KERNEX MCP Conector",
-    "tagline": "Conecte sua IA à Prumo Finance e Body Coach",
+    "name": "KERNEX MCP Gateway",
+    "tagline": "Conecte sua inteligência artificial aos apps da KERNEX",
     "photo_theme": "",
-    "description": "Conecte sua IA à Prumo Finance e Body Coach",
+    "description": "Conecte sua inteligência artificial aos apps da KERNEX",
     "folder": "sites/kernex-mcp",
     "fonts": {
-      "heading": "Plus Jakarta Sans",
-      "body": "Inter"
+      "heading": "Space Grotesk",
+      "body": "Plus Jakarta Sans"
     },
     "palette": {
-      "primary": "#4f46e5",
-      "accent": "#22c55e",
+      "primary": "#2563eb",
+      "accent": "#0ea5e9",
       "bg": "#fbfaf7",
       "surface": "#ffffff",
       "text": "#1d2426",
@@ -22,8 +22,8 @@
     "style": "modern",
     "contact": {
       "whatsapp": "",
-      "phone": "",
-      "email": "suporte@cortex.kernex.com.br",
+      "phone": "(11) 99999-8888",
+      "email": "dev@kernex.com.br",
       "address": "",
       "city": "",
       "hours": "",
@@ -44,27 +44,10 @@
     "leads_origem": "",
     "entities": [
       {
-        "key": "tools",
-        "label": "Ferramentas MCP",
-        "singular": "Tool",
+        "key": "finance_prumo",
+        "label": "Financeiro (Prumo)",
+        "singular": "Lançamento Financeiro",
         "fields": [
-          {
-            "key": "nome",
-            "label": "Nome da Tool",
-            "type": "text",
-            "options": [],
-            "required": true
-          },
-          {
-            "key": "modulo",
-            "label": "Módulo",
-            "type": "select",
-            "options": [
-              "Finance Prumo",
-              "Body Coach"
-            ],
-            "required": true
-          },
           {
             "key": "descricao",
             "label": "Descrição",
@@ -73,9 +56,28 @@
             "required": true
           },
           {
-            "key": "parametros",
-            "label": "Parâmetros",
-            "type": "text",
+            "key": "valor",
+            "label": "Valor (R$)",
+            "type": "money",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "categoria",
+            "label": "Categoria",
+            "type": "select",
+            "options": [
+              "Alimentação",
+              "Moradia",
+              "Lazer",
+              "Investimentos"
+            ],
+            "required": true
+          },
+          {
+            "key": "data",
+            "label": "Data",
+            "type": "date",
             "options": [],
             "required": true
           },
@@ -84,148 +86,115 @@
             "label": "Status",
             "type": "select",
             "options": [
-              "Ativa",
-              "Pausada",
-              "Testando"
+              "Conferir",
+              "Pago"
             ],
-            "required": true
-          },
-          {
-            "key": "ultima_chamada",
-            "label": "Última Chamada",
-            "type": "date",
-            "options": [],
             "required": true
           }
         ],
         "sample": [
           {
-            "nome": "finance_resumo_mes",
-            "modulo": "Finance Prumo",
-            "descricao": "Exibe total de receitas e despesas do mês",
-            "parametros": "mes (opcional)",
-            "status": "Ativa",
-            "ultima_chamada": "2026-05-20"
+            "descricao": "Supermercado Mensal",
+            "valor": "850.00",
+            "categoria": "Alimentação",
+            "data": "2023-10-01",
+            "status": "Pago"
           },
           {
-            "nome": "finance_lancar_gasto",
-            "modulo": "Finance Prumo",
-            "descricao": "Registra novo gasto com marca de conferência",
-            "parametros": "valor, descricao, categoria",
-            "status": "Ativa",
-            "ultima_chamada": "2026-05-21"
+            "descricao": "Aluguel",
+            "valor": "2200.00",
+            "categoria": "Moradia",
+            "data": "2023-10-05",
+            "status": "Pago"
           },
           {
-            "nome": "bodycoach_resumo",
-            "modulo": "Body Coach",
-            "descricao": "Resumo do progresso físico atual",
-            "parametros": "nenhum",
-            "status": "Ativa",
-            "ultima_chamada": "2026-05-22"
+            "descricao": "Assinatura Streaming",
+            "valor": "55.90",
+            "categoria": "Lazer",
+            "data": "2023-10-10",
+            "status": "Conferir"
           },
           {
-            "nome": "bodycoach_treino_feito",
-            "modulo": "Body Coach",
-            "descricao": "Registra conclusão de treino",
-            "parametros": "exercicios, tempo",
-            "status": "Testando",
-            "ultima_chamada": "2026-05-23"
+            "descricao": "Aporte Nubank",
+            "valor": "500.00",
+            "categoria": "Investimentos",
+            "data": "2023-10-12",
+            "status": "Conferir"
           }
         ]
       },
       {
-        "key": "tokens",
-        "label": "Tokens OAuth",
-        "singular": "Token",
+        "key": "body_coach",
+        "label": "Body Coach",
+        "singular": "Registro de Performance",
         "fields": [
           {
-            "key": "cliente",
-            "label": "Cliente IA",
-            "type": "text",
-            "options": [],
-            "required": true
-          },
-          {
-            "key": "uid",
-            "label": "UID Proprietário",
-            "type": "text",
-            "options": [],
-            "required": true
-          },
-          {
-            "key": "hash_acesso",
-            "label": "Hash Acesso (D1)",
-            "type": "text",
-            "options": [],
-            "required": true
-          },
-          {
-            "key": "validade",
-            "label": "Validade (dias)",
-            "type": "number",
-            "options": [],
-            "required": true
-          },
-          {
-            "key": "scopos",
-            "label": "Scopos",
-            "type": "text",
-            "options": [],
-            "required": true
-          },
-          {
-            "key": "status",
-            "label": "Status",
+            "key": "tipo",
+            "label": "Tipo de Registro",
             "type": "select",
             "options": [
-              "Válido",
-              "Renovar",
-              "Revogado"
+              "Treino",
+              "Peso",
+              "Dieta",
+              "Evolução"
             ],
+            "required": true
+          },
+          {
+            "key": "valor_medida",
+            "label": "Valor/Nota",
+            "type": "text",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "data",
+            "label": "Data",
+            "type": "date",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "observacao",
+            "label": "Observações",
+            "type": "textarea",
+            "options": [],
             "required": true
           }
         ],
         "sample": [
           {
-            "cliente": "Meta Muse",
-            "uid": "user_789",
-            "hash_acesso": "a1b2c3d4...",
-            "validade": "30",
-            "scopos": "finance:read, body:read",
-            "status": "Válido"
+            "tipo": "Treino",
+            "valor_medida": "Musculação 60min",
+            "data": "2023-10-13",
+            "observacao": "Foco em peito e tríceps."
           },
           {
-            "cliente": "Claude",
-            "uid": "user_123",
-            "hash_acesso": "e5f6g7h8...",
-            "validade": "28",
-            "scopos": "finance:write, body:write",
-            "status": "Válido"
+            "tipo": "Peso",
+            "valor_medida": "78.4kg",
+            "data": "2023-10-13",
+            "observacao": "Jejeum matinal."
           },
           {
-            "cliente": "ChatGPT",
-            "uid": "user_456",
-            "hash_acesso": "i9j0k1l2...",
-            "validade": "5",
-            "scopos": "all",
-            "status": "Renovar"
+            "tipo": "Dieta",
+            "valor_medida": "2200kcal",
+            "data": "2023-10-12",
+            "observacao": "Bati as proteínas."
           },
           {
-            "cliente": "Teste Local",
-            "uid": "user_000",
-            "hash_acesso": "m3n4o5p6...",
-            "validade": "0",
-            "scopos": "none",
-            "status": "Revogado"
+            "tipo": "Evolução",
+            "valor_medida": "Foto",
+            "data": "2023-10-01",
+            "observacao": "Comparativo mensal."
           }
         ]
       }
     ],
     "modules": [
-      "Conectores",
-      "Tokens OAuth",
-      "Auditoria",
-      "Status de Ferramentas"
+      "Conector MCP",
+      "OAuth Config",
+      "Auditoria de Acesso",
+      "Integração IA"
     ]
   },
   "media": {}
