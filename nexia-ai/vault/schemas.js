@@ -41,6 +41,54 @@ const TOOL_PATTERN = /^(\*|[a-z][a-z0-9_]*(\.([a-z][a-z0-9_]*|\*))+)$/;
 
 const ordered = (a, b) => v => !(v[a] && v[b]) || v[a] <= v[b];
 
+const execucaoSchema = {
+  modo_plano: { type: 'boolean', optional: true }
+};
+
+function validarExecucao(exec) {
+  if (!exec || typeof exec !== 'object') {
+    return { valido: false, erros: ['Registro inválido'] };
+  }
+  if ('modo_plano' in exec && exec.modo_plano !== undefined && typeof exec.modo_plano !== 'boolean') {
+    return { valido: false, erros: ['modo_plano deve ser booleano'] };
+  }
+  return { valido: true };
+}
+
+function attachModoPlano(target) {
+  if (!target || typeof target !== 'object') return;
+  if (!target.execucaoSchema) {
+    target.execucaoSchema = execucaoSchema;
+  } else if (typeof target.execucaoSchema === 'object') {
+    target.execucaoSchema.modo_plano = { type: 'boolean', optional: true };
+  }
+  if (!target.validarExecucao) {
+    target.validarExecucao = validarExecucao;
+  }
+  if (target.schemas && typeof target.schemas === 'object') {
+    if (!target.schemas.execucao) {
+      target.schemas.execucao = target.execucaoSchema;
+    } else if (typeof target.schemas.execucao === 'object') {
+      target.schemas.execucao.modo_plano = { type: 'boolean', optional: true };
+    }
+  }
+}
+
+let _exports = module.exports;
+attachModoPlano(_exports);
+
+Object.defineProperty(module, 'exports', {
+  configurable: true,
+  enumerable: true,
+  get() {
+    return _exports;
+  },
+  set(v) {
+    _exports = v;
+    attachModoPlano(_exports);
+  }
+});
+
 const SCHEMAS = {
   Client: {
     collection: 'vault_clients', idPrefix: 'cli', schemaVersion: 1,
