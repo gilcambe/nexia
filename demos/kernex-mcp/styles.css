@@ -1,4 +1,4 @@
-/* Conector MCP KERNEX — gerado pelo NEXIA Site Kit (ADR-Q-04) */
+/* Conector MCP Kernex — gerado pelo NEXIA Site Kit (ADR-Q-04) */
 :root {
   --primary: #2563eb;
   --accent: #10b981;
@@ -11,7 +11,7 @@
   --sidebar: #1f2937;
   --danger: #d64545;
   --ok: #1f9d67;
-  --font-head: "Montserrat", system-ui, sans-serif;
+  --font-head: "Playfair Display", system-ui, sans-serif;
   --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --radius: 14px;
   --shadow: 0 1px 2px rgba(16,24,40,.06), 0 8px 24px -12px rgba(16,24,40,.14);
