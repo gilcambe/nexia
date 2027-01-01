@@ -9,11 +9,16 @@ export default function Conciliacao() {
   const [erro, setErro] = useState('');
   const fileInputRef = useRef(null);
 
-  const processarTexto = (conteudo) => {
+  const processarTexto = async (conteudo) => {
     try {
-      const movs = lerExtrato(conteudo);
-      setMovimentacoes(movs);
-      setErro('');
+      // Tenta ler como arquivo (se o conteudo for texto, ele lida bem)
+      const resultado = await lerArquivoExtrato(conteudo);
+      if (!resultado.ok) {
+        setErro(resultado.erro || 'Erro ao processar texto.');
+      } else {
+        setMovimentacoes(resultado as any);
+        setErro('');
+      }
     } catch (e) {
       setErro('Erro ao processar o texto colado.');
     }
