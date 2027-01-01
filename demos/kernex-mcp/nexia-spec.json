@@ -1,13 +1,13 @@
 {
   "spec": {
     "kind": "system",
-    "name": "Conector MCP KERNEX",
-    "tagline": "Integração única para assistentes de IA acessarem Financeiro e Body Coach",
-    "photo_theme": "",
-    "description": "Integração única para assistentes de IA acessarem Financeiro e Body Coach",
+    "name": "Conector MCP Kernex",
+    "tagline": "Porta única para assistentes de IA acessarem Finance e Body Coach da Kernex",
+    "photo_theme": "technology interface",
+    "description": "Porta única para assistentes de IA acessarem Finance e Body Coach da Kernex",
     "folder": "demos/kernex-mcp",
     "fonts": {
-      "heading": "Montserrat",
+      "heading": "Playfair Display",
       "body": "Inter"
     },
     "palette": {
@@ -21,7 +21,7 @@
     },
     "style": "modern",
     "contact": {
-      "whatsapp": "",
+      "whatsapp": "11988887777",
       "phone": "(11) 90000-0000",
       "email": "suporte@kernex.com.br",
       "address": "",
@@ -44,7 +44,7 @@
     "leads_origem": "",
     "entities": [
       {
-        "key": "financeiro",
+        "key": "finance",
         "label": "Financeiro",
         "singular": "Lançamento",
         "fields": [
@@ -98,43 +98,44 @@
             "type": "select",
             "options": [
               "Pendente",
-              "Conferido"
+              "Confirmado",
+              "Conferir"
             ],
             "required": true
           }
         ],
         "sample": [
           {
-            "data": "2026-11-01",
+            "data": "2024-11-02",
             "descricao": "Supermercado",
             "categoria": "Alimentação",
-            "valor": "320.50",
+            "valor": "350.00",
             "tipo": "Despesa",
-            "status": "Conferido"
+            "status": "Confirmado"
           },
           {
-            "data": "2026-11-03",
+            "data": "2024-11-03",
             "descricao": "Salário Mensal",
             "categoria": "Renda",
             "valor": "8500.00",
             "tipo": "Receita",
-            "status": "Conferido"
+            "status": "Confirmado"
           },
           {
-            "data": "2026-11-05",
+            "data": "2024-11-04",
             "descricao": "Posto de Gasolina",
             "categoria": "Transporte",
-            "valor": "210.75",
+            "valor": "180.50",
             "tipo": "Despesa",
-            "status": "Pendente"
+            "status": "Conferir"
           },
           {
-            "data": "2026-11-07",
-            "descricao": "Academia",
+            "data": "2024-11-05",
+            "descricao": "Consulta Médica",
             "categoria": "Saúde",
-            "valor": "120.00",
+            "valor": "420.00",
             "tipo": "Despesa",
-            "status": "Conferido"
+            "status": "Pendente"
           }
         ]
       },
@@ -151,12 +152,12 @@
             "required": true
           },
           {
-            "key": "tipo_treino",
+            "key": "tipo",
             "label": "Tipo de Treino",
             "type": "select",
             "options": [
+              "Musculação",
               "Cardio",
-              "Força",
               "Flexibilidade",
               "HIIT"
             ],
@@ -186,32 +187,32 @@
         ],
         "sample": [
           {
-            "data": "2026-11-02",
-            "tipo_treino": "Cardio",
-            "duracao": "45",
-            "calorias": "380",
-            "observacoes": "Corrida ao ar livre, ritmo moderado"
-          },
-          {
-            "data": "2026-11-04",
-            "tipo_treino": "Força",
+            "data": "2024-11-01",
+            "tipo": "Musculação",
             "duracao": "60",
-            "calorias": "500",
-            "observacoes": "Treino de musculação – foco em membros inferiores"
+            "calorias": "550",
+            "observacoes": "Foco em membros superiores"
           },
           {
-            "data": "2026-11-06",
-            "tipo_treino": "HIIT",
+            "data": "2024-11-02",
+            "tipo": "Cardio",
+            "duracao": "45",
+            "calorias": "400",
+            "observacoes": "Corrida ao ar livre"
+          },
+          {
+            "data": "2024-11-03",
+            "tipo": "HIIT",
             "duracao": "30",
             "calorias": "350",
-            "observacoes": "Sessão intensa, intervalo de 15s"
+            "observacoes": "Intervalos de alta intensidade"
           },
           {
-            "data": "2026-11-08",
-            "tipo_treino": "Flexibilidade",
+            "data": "2024-11-04",
+            "tipo": "Flexibilidade",
             "duracao": "40",
             "calorias": "200",
-            "observacoes": "Yoga para melhorar mobilidade"
+            "observacoes": "Alongamento completo"
           }
         ]
       }
@@ -219,8 +220,8 @@
     "modules": [
       "Financeiro",
       "Body Coach",
-      "Auth",
-      "MCP API"
+      "OAuth",
+      "API MCP"
     ]
   },
   "media": {}
