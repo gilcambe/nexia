@@ -8,10 +8,70 @@
  */
 const COLECOES = ['auditoria', 'conversa', 'mei', 'notas', 'mei_receitas', 'mei_das', 'vales', 'lotes', 'carteira', 'cartoes', 'cofres', 'cotacoes', 'conexoes', 'config', 'contas', 'dividas', 'dividendos', 'gastos', 'historico', 'holerites',
   'lancamentos', 'lancamentos_arquivados', 'limites', 'listas', 'milhas_compras', 'milhas_promos', 'objetivos', 'orcamento', 'pontos', 'mensagens', 'auditoria',
-  'documentos', 'investimentos', 'familia', 'impostos', 'alertas', 'bancos', 'milhas', 'pagamentos', 'folhas_ponto', 'viagens', 'robos', 'robos_disparos', 'aposentadoria', 'scores', 'cortes_status', 'lixeira', 'horas_clientes', 'horas_sessoes', 'carteira_evolucao', 'leiloes', 'leiloes_vendidos', 'cofres_moeda', 'cashback_regras', 'cupons', 'promos_cartao', 'afiliado_cliques', 'vendas_itens', 'desafios', 'voos_rotas'];
+  'documentos', 'investimentos', 'familia', 'impostos', 'alertas', 'bancos', 'milhas', 'pagamentos', 'folhas_ponto', 'viagens', 'robos', 'robos_disparos', 'aposentadoria', 'scores', 'cortes_status', 'lixeira', 'horas_clientes', 'horas_sessoes', 'carteira_evolucao', 'leiloes', 'leiloes_vendidos', 'cofres_moeda', 'cashback_regras', 'cupons', 'promos_cartao', 'afiliado_cliques', 'vendas_itens', 'desafios', 'voos_rotas', 'receitas'];
 const PLANOS = { gratis: 60, pro: 600, master: Infinity };
 const texto = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
 const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+/**
+ * Registra um lançamento de receita prevista de provento (dividendo/rendimento de FII etc.).
+ * - Id determinístico = `${ativo.id}-${dataPagamento}` para não duplicar em execuções repetidas.
+ * - Valor = quantidade na carteira x valor por cota.
+ * - Categoria "Proventos", origem "provento", flag automatico: true.
+ * - Sem fonte de provento: grava com fonte "sem dado de provento" (não inventa dado).
+ * - Entrada inválida: lança Error com mensagem contendo 'Inválido'.
+ */
+function validarProvento(ativo) {
+  if (!ativo || typeof ativo !== 'object') {
+    throw new Error('Inválido: ativo deve ser um objeto.');
+  }
+  if (!ativo.id) {
+    throw new Error('Inválido: ativo deve ter id.');
+  }
+  if (!ativo.provento || typeof ativo.provento !== 'object') {
+    throw new Error('Inválido: ativo deve ter provento.');
+  }
+  if (!ativo.provento.dataPagamento) {
+    throw new Error('Inválido: provento deve ter data de pagamento.');
+  }
+  if (ativo.provento.valorPorCota == null) {
+    throw new Error('Inválido: provento deve ter valor por cota.');
+  }
+}
+
+async function registrarProventoPrevisto({ db, ativo } = {}) {
+  if (!db || typeof db.colecao !== 'function') {
+    throw new Error('Inválido: db deve expor colecao(nome).');
+  }
+  validarProvento(ativo);
+
+  const p = ativo.provento;
+  const qtd = Number(ativo.cotas ?? ativo.qtd) || 0;
+  const valorPorCota = Number(p.valorPorCota) || 0;
+  const valor = Math.round((qtd * valorPorCota) * 100) / 100;
+
+  const item = {
+    id: `${ativo.id}-${p.dataPagamento}`,
+    ativo: ativo.id,
+    nome: ativo.nome || null,
+    data: p.dataPagamento,
+    valor,
+    categoria: 'Proventos',
+    origem: 'provento',
+    automatico: true,
+    descricao: `Provento de ${ativo.nome || ativo.id}`,
+    fonte: p.fonte || 'sem dado de provento'
+  };
+
+  const colecao = db.colecao('receitas');
+  const existente = await colecao.buscar((r) => r.id === item.id);
+  if (existente && existente.length) {
+    return existente[0];
+  }
+
+  await colecao.inserir(item);
+  return item;
+}
 
 /** Conta uma leitura (doc_ler/ler_print) no mês; recusa se passou do limite do plano. */
 async function contarLeitura(base, agoraIso, n = 1, master = false) {
@@ -83,4 +143,4 @@ async function agirAjuda(acao, body, c) {
   }
   return null;
 }
-module.exports = { agirAjuda, contarLeitura, msgLimite, COLECOES, PLANOS };
+module.exports = { agirAjuda, contarLeitura, msgLimite, COLECOES, PLANOS, registrarProventoPrevisto, validarProvento };
