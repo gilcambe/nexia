@@ -9,16 +9,23 @@ export default function Conciliacao() {
   const [erro, setErro] = useState('');
   const fileInputRef = useRef(null);
 
+  const processar = (resultado) => {
+    if (!resultado.ok) {
+      setErro(resultado.erro || 'Erro ao processar arquivo.');
+      setMovimentacoes([]);
+    } else if (resultado.precisaConferencia) {
+      setErro('O arquivo foi carregado, mas precisa de conferência manual (formato complexo ou PDF).');
+      setMovimentacoes(resultado.movimentacoes || []);
+    } else {
+      setMovimentacoes(resultado.movimentacoes || []);
+      setErro('');
+    }
+  };
+
   const processarTexto = async (conteudo) => {
     try {
-      // Tenta ler como arquivo (se o conteudo for texto, ele lida bem)
       const resultado = await lerArquivoExtrato(conteudo);
-      if (!resultado.ok) {
-        setErro(resultado.erro || 'Erro ao processar texto.');
-      } else {
-        setMovimentacoes(resultado as any);
-        setErro('');
-      }
+      processar(resultado);
     } catch (e) {
       setErro('Erro ao processar o texto colado.');
     }
@@ -30,14 +37,7 @@ export default function Conciliacao() {
 
     try {
       const resultado = await lerArquivoExtrato(file);
-      if (!resultado.ok) {
-        setErro(resultado.erro || 'Erro ao importar arquivo.');
-      } else if (resultado.precisaConferencia) {
-        setErro('O arquivo foi carregado, mas precisa de conferência manual (formato complexo ou PDF escaneado).');
-      } else {
-        setMovimentacoes(resultado as any);
-        setErro('');
-      }
+      processar(resultado);
     } catch (e) {
       setErro('Erro inesperado ao importar o arquivo.');
     }
