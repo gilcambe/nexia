@@ -1,7 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { lerArquivoExtrato } from '../lib/importar';
 import { lerExtrato } from '../apps/contabilidade/src/lib/conciliacao';
-import { Marca } from '../src/components/Marca';
+import { Marca } from '../components/Marca';
 
 export default function Conciliacao() {
   const [texto, setTexto] = useState('');
