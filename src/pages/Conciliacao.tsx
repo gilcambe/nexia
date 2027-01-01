@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
-import { lerArquivoExtrato } from './lib/importar';
-import { lerExtrato, porContraparte, filaExcecoes } from '../apps/contabilidade/src/lib/conciliacao';
+import { lerArquivoExtrato } from '../src/lib/importar';
+import { lerExtrato } from '../apps/contabilidade/src/lib/conciliacao';
 import { Marca } from '../src/components/Marca';
 
 export default function Conciliacao() {
