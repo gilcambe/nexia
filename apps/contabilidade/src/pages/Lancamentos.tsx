@@ -67,7 +67,7 @@ export default function Lancamentos() {
             ))}
           </select>
 
-          {portalId && (
+          {portalId && portalId !== 'todas' && (
             <button
               type="button"
               onClick={() => navigate(`/portal/${portalId}`)}
