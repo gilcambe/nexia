@@ -30,7 +30,7 @@ export default function Conciliacao() {
       } else if (resultado.precisaConferencia) {
         setErro('O arquivo foi carregado, mas precisa de conferência manual (formato complexo ou PDF escaneado).');
       } else {
-        setMovimentacoes(resultado);
+        setMovimentacoes(resultado as any);
         setErro('');
       }
     } catch (e) {
