@@ -113,7 +113,6 @@ export default function Lancamentos() {
 
             <div>
               <label className="block text-xs font-medium text-foreground-700 mb-1">Descrição</label>
-              type="text"
               <input
                 type="text"
                 className="w-full rounded-lg border border-foreground-200 px-3 py-2 text-sm text-foreground-900"
