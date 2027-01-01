@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>KERNEX MCP Conector — Conecte sua IA à Prumo Finance e Body Coach</title>
-  <meta name="description" content="Conecte sua IA à Prumo Finance e Body Coach">
-  <meta name="theme-color" content="#4f46e5">
+  <title>KERNEX MCP Gateway — Conecte sua inteligência artificial aos apps da KERNEX</title>
+  <meta name="description" content="Conecte sua inteligência artificial aos apps da KERNEX">
+  <meta name="theme-color" content="#2563eb">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700;800&amp;family=Plus+Jakarta+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <script>try{if(localStorage.getItem('nexia-theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
 </head>
@@ -18,15 +18,15 @@
     <aside class="sidebar" id="sidebar" aria-label="Menu do sistema">
       <div class="sidebar__brand">
         <span class="logo" aria-hidden="true">K</span>
-        <span>KERNEX MCP Conector</span>
+        <span>KERNEX MCP Gateway</span>
       </div>
       <nav class="sidebar__nav" aria-label="Seções">
         <a href="#/painel" data-route="painel"><svg class="i" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg><span>Painel</span></a>
-        <a href="#/tools" data-route="tools"><svg class="i" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Ferramentas MCP</span></a>
-        <a href="#/tokens" data-route="tokens"><svg class="i" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Tokens OAuth</span></a>
+        <a href="#/finance_prumo" data-route="finance_prumo"><svg class="i" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Financeiro (Prumo)</span></a>
+        <a href="#/body_coach" data-route="body_coach"><svg class="i" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Body Coach</span></a>
       </nav>
       <div class="sidebar__foot">
-        <p>Suporte: suporte@cortex.kernex.com.br</p>
+        <p>Suporte: dev@kernex.com.br</p>
         <p>Dados salvos neste navegador.</p>
       </div>
     </aside>
@@ -36,7 +36,7 @@
         <button class="icon-btn menu-btn" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="sidebar"><svg class="i" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
         <div class="topbar__title">
           <h1 id="view-title">Painel</h1>
-          <p id="view-sub">Conecte sua IA à Prumo Finance e Body Coach</p>
+          <p id="view-sub">Conecte sua inteligência artificial aos apps da KERNEX</p>
         </div>
         <label class="search">
           <span class="sr-only">Buscar</span>
@@ -100,7 +100,7 @@
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script type="application/json" id="app-config">{"key":"nexia-app:sites/kernex-mcp","name":"KERNEX MCP Conector","entities":[{"key":"tools","label":"Ferramentas MCP","singular":"Tool","fields":[{"key":"nome","label":"Nome da Tool","type":"text","options":[],"required":true},{"key":"modulo","label":"Módulo","type":"select","options":["Finance Prumo","Body Coach"],"required":true},{"key":"descricao","label":"Descrição","type":"text","options":[],"required":true},{"key":"parametros","label":"Parâmetros","type":"text","options":[],"required":true},{"key":"status","label":"Status","type":"select","options":["Ativa","Pausada","Testando"],"required":true},{"key":"ultima_chamada","label":"Última Chamada","type":"date","options":[],"required":true}],"sample":[{"nome":"finance_resumo_mes","modulo":"Finance Prumo","descricao":"Exibe total de receitas e despesas do mês","parametros":"mes (opcional)","status":"Ativa","ultima_chamada":"2026-05-20"},{"nome":"finance_lancar_gasto","modulo":"Finance Prumo","descricao":"Registra novo gasto com marca de conferência","parametros":"valor, descricao, categoria","status":"Ativa","ultima_chamada":"2026-05-21"},{"nome":"bodycoach_resumo","modulo":"Body Coach","descricao":"Resumo do progresso físico atual","parametros":"nenhum","status":"Ativa","ultima_chamada":"2026-05-22"},{"nome":"bodycoach_treino_feito","modulo":"Body Coach","descricao":"Registra conclusão de treino","parametros":"exercicios, tempo","status":"Testando","ultima_chamada":"2026-05-23"}]},{"key":"tokens","label":"Tokens OAuth","singular":"Token","fields":[{"key":"cliente","label":"Cliente IA","type":"text","options":[],"required":true},{"key":"uid","label":"UID Proprietário","type":"text","options":[],"required":true},{"key":"hash_acesso","label":"Hash Acesso (D1)","type":"text","options":[],"required":true},{"key":"validade","label":"Validade (dias)","type":"number","options":[],"required":true},{"key":"scopos","label":"Scopos","type":"text","options":[],"required":true},{"key":"status","label":"Status","type":"select","options":["Válido","Renovar","Revogado"],"required":true}],"sample":[{"cliente":"Meta Muse","uid":"user_789","hash_acesso":"a1b2c3d4...","validade":"30","scopos":"finance:read, body:read","status":"Válido"},{"cliente":"Claude","uid":"user_123","hash_acesso":"e5f6g7h8...","validade":"28","scopos":"finance:write, body:write","status":"Válido"},{"cliente":"ChatGPT","uid":"user_456","hash_acesso":"i9j0k1l2...","validade":"5","scopos":"all","status":"Renovar"},{"cliente":"Teste Local","uid":"user_000","hash_acesso":"m3n4o5p6...","validade":"0","scopos":"none","status":"Revogado"}]}]}</script>
+  <script type="application/json" id="app-config">{"key":"nexia-app:sites/kernex-mcp","name":"KERNEX MCP Gateway","entities":[{"key":"finance_prumo","label":"Financeiro (Prumo)","singular":"Lançamento Financeiro","fields":[{"key":"descricao","label":"Descrição","type":"text","options":[],"required":true},{"key":"valor","label":"Valor (R$)","type":"money","options":[],"required":true},{"key":"categoria","label":"Categoria","type":"select","options":["Alimentação","Moradia","Lazer","Investimentos"],"required":true},{"key":"data","label":"Data","type":"date","options":[],"required":true},{"key":"status","label":"Status","type":"select","options":["Conferir","Pago"],"required":true}],"sample":[{"descricao":"Supermercado Mensal","valor":"850.00","categoria":"Alimentação","data":"2023-10-01","status":"Pago"},{"descricao":"Aluguel","valor":"2200.00","categoria":"Moradia","data":"2023-10-05","status":"Pago"},{"descricao":"Assinatura Streaming","valor":"55.90","categoria":"Lazer","data":"2023-10-10","status":"Conferir"},{"descricao":"Aporte Nubank","valor":"500.00","categoria":"Investimentos","data":"2023-10-12","status":"Conferir"}]},{"key":"body_coach","label":"Body Coach","singular":"Registro de Performance","fields":[{"key":"tipo","label":"Tipo de Registro","type":"select","options":["Treino","Peso","Dieta","Evolução"],"required":true},{"key":"valor_medida","label":"Valor/Nota","type":"text","options":[],"required":true},{"key":"data","label":"Data","type":"date","options":[],"required":true},{"key":"observacao","label":"Observações","type":"textarea","options":[],"required":true}],"sample":[{"tipo":"Treino","valor_medida":"Musculação 60min","data":"2023-10-13","observacao":"Foco em peito e tríceps."},{"tipo":"Peso","valor_medida":"78.4kg","data":"2023-10-13","observacao":"Jejeum matinal."},{"tipo":"Dieta","valor_medida":"2200kcal","data":"2023-10-12","observacao":"Bati as proteínas."},{"tipo":"Evolução","valor_medida":"Foto","data":"2023-10-01","observacao":"Comparativo mensal."}]}]}</script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.js" defer></script>
   <script src="app.js" defer></script>
 </body>
