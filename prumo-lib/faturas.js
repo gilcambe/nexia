@@ -3,7 +3,8 @@
 /**
  * Kernex Finance — Leitor e processador de faturas de cartão de crédito (prumo-lib/faturas.js).
  * Suporta leitura a partir de texto (e-mails, OCR, PDFs) e converte em conta a pagar / lançamento futuro.
- * Todas as faturas gravadas automaticamente recebem conferir: true e status: "pendente".
+  * Todas as faturas gravadas automaticamente recebem conferir: true e status: "pendente".
+ * Suporta integração via Email Routing com endereços personalizados.
  */
 
 (function (raiz) {
