@@ -1,0 +1,228 @@
+{
+  "spec": {
+    "kind": "system",
+    "name": "Conector MCP Kernex",
+    "tagline": "Porta única para assistentes de IA acessarem Finance e Body Coach da Kernex",
+    "photo_theme": "technology interface",
+    "description": "Porta única para assistentes de IA acessarem Finance e Body Coach da Kernex",
+    "folder": "demos/kernex-mcp",
+    "fonts": {
+      "heading": "Playfair Display",
+      "body": "Inter"
+    },
+    "palette": {
+      "primary": "#2563eb",
+      "accent": "#10b981",
+      "bg": "#fbfaf7",
+      "surface": "#ffffff",
+      "text": "#1d2426",
+      "muted": "#5d6b6e",
+      "dark": "#1f2937"
+    },
+    "style": "modern",
+    "contact": {
+      "whatsapp": "11988887777",
+      "phone": "(11) 90000-0000",
+      "email": "suporte@kernex.com.br",
+      "address": "",
+      "city": "",
+      "hours": "",
+      "instagram": "",
+      "facebook": "",
+      "youtube": "",
+      "tiktok": "",
+      "linkedin": ""
+    },
+    "logo": "",
+    "logo_scrolled": "",
+    "favicon": "",
+    "brand_text": false,
+    "selo": {
+      "label": "Feito com Kernex",
+      "url": "https://kernex.com.br/?utm_source=kernex-mcp&utm_medium=selo&utm_campaign=clientes"
+    },
+    "leads_origem": "",
+    "entities": [
+      {
+        "key": "finance",
+        "label": "Financeiro",
+        "singular": "Lançamento",
+        "fields": [
+          {
+            "key": "data",
+            "label": "Data",
+            "type": "date",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "descricao",
+            "label": "Descrição",
+            "type": "text",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "categoria",
+            "label": "Categoria",
+            "type": "select",
+            "options": [
+              "Alimentação",
+              "Transporte",
+              "Saúde",
+              "Lazer",
+              "Renda"
+            ],
+            "required": true
+          },
+          {
+            "key": "valor",
+            "label": "Valor",
+            "type": "money",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "tipo",
+            "label": "Tipo",
+            "type": "select",
+            "options": [
+              "Despesa",
+              "Receita"
+            ],
+            "required": true
+          },
+          {
+            "key": "status",
+            "label": "Status",
+            "type": "select",
+            "options": [
+              "Pendente",
+              "Confirmado",
+              "Conferir"
+            ],
+            "required": true
+          }
+        ],
+        "sample": [
+          {
+            "data": "2024-11-02",
+            "descricao": "Supermercado",
+            "categoria": "Alimentação",
+            "valor": "350.00",
+            "tipo": "Despesa",
+            "status": "Confirmado"
+          },
+          {
+            "data": "2024-11-03",
+            "descricao": "Salário Mensal",
+            "categoria": "Renda",
+            "valor": "8500.00",
+            "tipo": "Receita",
+            "status": "Confirmado"
+          },
+          {
+            "data": "2024-11-04",
+            "descricao": "Posto de Gasolina",
+            "categoria": "Transporte",
+            "valor": "180.50",
+            "tipo": "Despesa",
+            "status": "Conferir"
+          },
+          {
+            "data": "2024-11-05",
+            "descricao": "Consulta Médica",
+            "categoria": "Saúde",
+            "valor": "420.00",
+            "tipo": "Despesa",
+            "status": "Pendente"
+          }
+        ]
+      },
+      {
+        "key": "bodycoach",
+        "label": "Body Coach",
+        "singular": "Treino",
+        "fields": [
+          {
+            "key": "data",
+            "label": "Data",
+            "type": "date",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "tipo",
+            "label": "Tipo de Treino",
+            "type": "select",
+            "options": [
+              "Musculação",
+              "Cardio",
+              "Flexibilidade",
+              "HIIT"
+            ],
+            "required": true
+          },
+          {
+            "key": "duracao",
+            "label": "Duração (min)",
+            "type": "number",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "calorias",
+            "label": "Calorias Queimadas",
+            "type": "number",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "observacoes",
+            "label": "Observações",
+            "type": "textarea",
+            "options": [],
+            "required": false
+          }
+        ],
+        "sample": [
+          {
+            "data": "2024-11-01",
+            "tipo": "Musculação",
+            "duracao": "60",
+            "calorias": "550",
+            "observacoes": "Foco em membros superiores"
+          },
+          {
+            "data": "2024-11-02",
+            "tipo": "Cardio",
+            "duracao": "45",
+            "calorias": "400",
+            "observacoes": "Corrida ao ar livre"
+          },
+          {
+            "data": "2024-11-03",
+            "tipo": "HIIT",
+            "duracao": "30",
+            "calorias": "350",
+            "observacoes": "Intervalos de alta intensidade"
+          },
+          {
+            "data": "2024-11-04",
+            "tipo": "Flexibilidade",
+            "duracao": "40",
+            "calorias": "200",
+            "observacoes": "Alongamento completo"
+          }
+        ]
+      }
+    ],
+    "modules": [
+      "Financeiro",
+      "Body Coach",
+      "OAuth",
+      "API MCP"
+    ]
+  },
+  "media": {}
+}

@@ -1,0 +1,201 @@
+{
+  "spec": {
+    "kind": "system",
+    "name": "KERNEX MCP Gateway",
+    "tagline": "Conecte sua inteligência artificial aos apps da KERNEX",
+    "photo_theme": "",
+    "description": "Conecte sua inteligência artificial aos apps da KERNEX",
+    "folder": "sites/kernex-mcp",
+    "fonts": {
+      "heading": "Space Grotesk",
+      "body": "Plus Jakarta Sans"
+    },
+    "palette": {
+      "primary": "#2563eb",
+      "accent": "#0ea5e9",
+      "bg": "#fbfaf7",
+      "surface": "#ffffff",
+      "text": "#1d2426",
+      "muted": "#5d6b6e",
+      "dark": "#0f172a"
+    },
+    "style": "modern",
+    "contact": {
+      "whatsapp": "",
+      "phone": "(11) 99999-8888",
+      "email": "dev@kernex.com.br",
+      "address": "",
+      "city": "",
+      "hours": "",
+      "instagram": "",
+      "facebook": "",
+      "youtube": "",
+      "tiktok": "",
+      "linkedin": ""
+    },
+    "logo": "",
+    "logo_scrolled": "",
+    "favicon": "",
+    "brand_text": false,
+    "selo": {
+      "label": "Feito com Kernex",
+      "url": "https://kernex.com.br/?utm_source=kernex-mcp&utm_medium=selo&utm_campaign=clientes"
+    },
+    "leads_origem": "",
+    "entities": [
+      {
+        "key": "finance_prumo",
+        "label": "Financeiro (Prumo)",
+        "singular": "Lançamento Financeiro",
+        "fields": [
+          {
+            "key": "descricao",
+            "label": "Descrição",
+            "type": "text",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "valor",
+            "label": "Valor (R$)",
+            "type": "money",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "categoria",
+            "label": "Categoria",
+            "type": "select",
+            "options": [
+              "Alimentação",
+              "Moradia",
+              "Lazer",
+              "Investimentos"
+            ],
+            "required": true
+          },
+          {
+            "key": "data",
+            "label": "Data",
+            "type": "date",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "status",
+            "label": "Status",
+            "type": "select",
+            "options": [
+              "Conferir",
+              "Pago"
+            ],
+            "required": true
+          }
+        ],
+        "sample": [
+          {
+            "descricao": "Supermercado Mensal",
+            "valor": "850.00",
+            "categoria": "Alimentação",
+            "data": "2023-10-01",
+            "status": "Pago"
+          },
+          {
+            "descricao": "Aluguel",
+            "valor": "2200.00",
+            "categoria": "Moradia",
+            "data": "2023-10-05",
+            "status": "Pago"
+          },
+          {
+            "descricao": "Assinatura Streaming",
+            "valor": "55.90",
+            "categoria": "Lazer",
+            "data": "2023-10-10",
+            "status": "Conferir"
+          },
+          {
+            "descricao": "Aporte Nubank",
+            "valor": "500.00",
+            "categoria": "Investimentos",
+            "data": "2023-10-12",
+            "status": "Conferir"
+          }
+        ]
+      },
+      {
+        "key": "body_coach",
+        "label": "Body Coach",
+        "singular": "Registro de Performance",
+        "fields": [
+          {
+            "key": "tipo",
+            "label": "Tipo de Registro",
+            "type": "select",
+            "options": [
+              "Treino",
+              "Peso",
+              "Dieta",
+              "Evolução"
+            ],
+            "required": true
+          },
+          {
+            "key": "valor_medida",
+            "label": "Valor/Nota",
+            "type": "text",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "data",
+            "label": "Data",
+            "type": "date",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "observacao",
+            "label": "Observações",
+            "type": "textarea",
+            "options": [],
+            "required": true
+          }
+        ],
+        "sample": [
+          {
+            "tipo": "Treino",
+            "valor_medida": "Musculação 60min",
+            "data": "2023-10-13",
+            "observacao": "Foco em peito e tríceps."
+          },
+          {
+            "tipo": "Peso",
+            "valor_medida": "78.4kg",
+            "data": "2023-10-13",
+            "observacao": "Jejeum matinal."
+          },
+          {
+            "tipo": "Dieta",
+            "valor_medida": "2200kcal",
+            "data": "2023-10-12",
+            "observacao": "Bati as proteínas."
+          },
+          {
+            "tipo": "Evolução",
+            "valor_medida": "Foto",
+            "data": "2023-10-01",
+            "observacao": "Comparativo mensal."
+          }
+        ]
+      }
+    ],
+    "modules": [
+      "Conector MCP",
+      "OAuth Config",
+      "Auditoria de Acesso",
+      "Integração IA"
+    ]
+  },
+  "media": {}
+}
