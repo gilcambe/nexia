@@ -25,6 +25,7 @@ const SEMENTES = {
   'bodycoach_users/aluno/medical_exams/e1': { title: 'Hemograma', taken_at: '2026-10-01' },
   'bodycoach_users/aluno/progress_entries/p1': { taken_at: '2026-10-01', weight_kg: 80, image_url: 'data:image/jpeg;base64,AAAA' },
   'bodycoach_users/aluno/profile/main': { full_name: 'Aluno', email: 'aluno@x.com' },
+  'contabilidade_users/aluno/estado/atual': { perfil: { nome: 'Aluno', papel: 'contador' }, dados: { empresas: [] } },
   'tenants/tenant-a': { slug: 'tenant-a', plan: 'free', name: 'A' },
   'tenants/tenant-b': { slug: 'tenant-b', plan: 'pro', name: 'B' },
   'tenants/tenant-a/members/membro': { role: 'user' },
@@ -89,6 +90,13 @@ const MATRIZ = [
   L('bodycoach_users/aluno/profile/main', 'update', ['aluno'], { dados: { full_name: 'Outro nome' } }),
   L('bodycoach_users/aluno/meals/m3', 'create', [], { dados: { ...refeicao, user_id: 'coach' }, nota: 'user_id de outra pessoa' }),
   L('bodycoach_users/aluno/segredos/x', 'create', [], { nota: 'coleção fora da lista' }),
+
+  // KERNEX Contabilidade: cada conta (contador/cliente) só mexe no próprio escritório.
+  L('contabilidade_users/aluno/estado/atual', 'read', ['aluno']),
+  L('contabilidade_users/aluno/estado', 'list', ['aluno']),
+  L('contabilidade_users/aluno/estado/novo', 'create', ['aluno'], { dados: { dados: { empresas: [] } } }),
+  L('contabilidade_users/aluno/estado/atual', 'update', ['aluno'], { dados: { em: '2027-01-02' } }),
+  L('contabilidade_users/aluno/estado/atual', 'delete', ['aluno']),
 
   // Tenant (cliente da NEXIA) e subcoleções
   L('tenants/tenant-a', 'read', ['membro', 'admin', 'dono']),
