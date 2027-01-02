@@ -64,7 +64,7 @@
   "preco_antigo": 161.13,
   "desconto": 38,
   "nota": 4.9,
-  "vendas": 3481,
+  "vendas": 3430,
   "comissao": 0.28,
   "imagem": "https://cf.shopee.com.br/file/br-11134207-820lu-mw0bpqvwlaf5e9",
   "vendedor": "Dark Lab Oficial",
@@ -72,8 +72,8 @@
   "link_produto": "https://shopee.com.br/product/1242044379/22392993399",
   "categoria": "suplementos",
   "desde": 1791985654341,
-  "visto": 1798821898808,
-  "pontos": 131.3
+  "visto": 1798903414208,
+  "pontos": 131.1
  },
  {
   "id": "shopee-23197485445",
@@ -102,7 +102,7 @@
   "preco_antigo": 179.39,
   "desconto": 51,
   "nota": 4.9,
-  "vendas": 2814,
+  "vendas": 2696,
   "comissao": 0.28,
   "imagem": "https://cf.shopee.com.br/file/br-11134207-820m6-ms0du9lcp7ut42",
   "vendedor": "Dark Lab Oficial",
@@ -110,8 +110,8 @@
   "link_produto": "https://shopee.com.br/product/1242044379/23297485141",
   "categoria": "suplementos",
   "desde": 1798821898808,
-  "visto": 1798821898808,
-  "pontos": 123.2
+  "visto": 1798903414208,
+  "pontos": 122.5
  },
  {
   "id": "shopee-23094334327",
@@ -167,7 +167,7 @@
   "link_produto": "https://shopee.com.br/product/347988064/58265232307",
   "categoria": "suplementos",
   "desde": 1798786939205,
-  "visto": 1798871551826,
+  "visto": 1798903414208,
   "pontos": 91.9
  },
  {
@@ -197,7 +197,7 @@
   "preco_antigo": 120.64,
   "desconto": 53,
   "nota": 4.9,
-  "vendas": 2359,
+  "vendas": 2171,
   "comissao": 0.28,
   "imagem": "https://cf.shopee.com.br/file/br-11134207-820lz-ms0d4wq8sj5x7b",
   "vendedor": "Dark Lab Oficial",
@@ -205,8 +205,8 @@
   "link_produto": "https://shopee.com.br/product/1242044379/20399323829",
   "categoria": "suplementos",
   "desde": 1798821898808,
-  "visto": 1798821898808,
-  "pontos": 78.7
+  "visto": 1798903414208,
+  "pontos": 77.9
  },
  {
   "id": "shopee-23699413977",
@@ -216,7 +216,7 @@
   "preco_antigo": null,
   "desconto": 0,
   "nota": 4.9,
-  "vendas": 2489,
+  "vendas": 2470,
   "comissao": 0.13,
   "imagem": "https://cf.shopee.com.br/file/br-11134207-820m6-mlcg25r3e2o7e6",
   "vendedor": "Soufit_",
@@ -224,8 +224,8 @@
   "link_produto": "https://shopee.com.br/product/1778532130/23699413977",
   "categoria": "suplementos",
   "desde": 1798821898808,
-  "visto": 1798821898808,
-  "pontos": 76.4
+  "visto": 1798903414208,
+  "pontos": 76.3
  },
  {
   "id": "shopee-55816802474",
@@ -330,7 +330,7 @@
   "preco_antigo": 75.28,
   "desconto": 47,
   "nota": 4.9,
-  "vendas": 3952,
+  "vendas": 3881,
   "comissao": 0.28,
   "imagem": "https://cf.shopee.com.br/file/br-11134207-820l8-ms0du9lcw8p1d3",
   "vendedor": "Dark Lab Oficial",
@@ -338,8 +338,8 @@
   "link_produto": "https://shopee.com.br/product/1242044379/18699254225",
   "categoria": "suplementos",
   "desde": 1798821898808,
-  "visto": 1798821898808,
-  "pontos": 56.7
+  "visto": 1798903414208,
+  "pontos": 56.6
  },
  {
   "id": "shopee-22092998564",
@@ -349,7 +349,7 @@
   "preco_antigo": 71.19,
   "desconto": 58,
   "nota": 4.9,
-  "vendas": 8877,
+  "vendas": 8582,
   "comissao": 0.28,
   "imagem": "https://cf.shopee.com.br/file/br-11134207-820ld-ms0e8jfsnb45e1",
   "vendedor": "Dark Lab Oficial",
@@ -357,8 +357,8 @@
   "link_produto": "https://shopee.com.br/product/1242044379/22092998564",
   "categoria": "suplementos",
   "desde": 1798821898808,
-  "visto": 1798821898808,
-  "pontos": 50.2
+  "visto": 1798903414208,
+  "pontos": 50
  },
  {
   "id": "shopee-44553066762",
@@ -395,7 +395,7 @@
   "link_produto": "https://shopee.com.br/product/446247790/58254796458",
   "categoria": "suplementos",
   "desde": 1797235203106,
-  "visto": 1798871551826,
+  "visto": 1798903414208,
   "pontos": 45.3
  },
  {
@@ -431,9 +431,9 @@
   "vendedor": "Loja do Suplemento Oficial",
   "link": "https://s.shopee.com.br/1BP97czZ4e",
   "link_produto": "https://shopee.com.br/product/446247790/23199363095",
-  "categoria": "acessorios",
+  "categoria": "suplementos",
   "desde": 1798821898808,
-  "visto": 1798847152876,
+  "visto": 1798903414208,
   "pontos": 42.2
  },
  {
@@ -482,16 +482,16 @@
   "preco_antigo": 78.96,
   "desconto": 31,
   "nota": 4.8,
-  "vendas": 1765,
+  "vendas": 1732,
   "comissao": 0.18,
   "imagem": "https://cf.shopee.com.br/file/br-11134207-820lt-mlytypzsrzes0e",
   "vendedor": "CeFEO - Fisioterapia e Saúde",
-  "link": "https://s.shopee.com.br/20yEb8jsxq",
+  "link": "https://s.shopee.com.br/4LMCOkzdqI",
   "link_produto": "https://shopee.com.br/product/380641757/20199188109",
   "categoria": "em-casa",
   "desde": 1798739754997,
-  "visto": 1798739754997,
-  "pontos": 38.5
+  "visto": 1798903414208,
+  "pontos": 38.4
  },
  {
   "id": "shopee-22093160276",
@@ -549,25 +549,6 @@
   "desde": 1798847152876,
   "visto": 1798847152876,
   "pontos": 37.7
- },
- {
-  "id": "shopee-22499056874",
-  "loja": "shopee",
-  "titulo": "Smartwatch MINI 38MM PRO Com monitor De Frequência Cardíaca Do Computador São Paulo pronta entrega",
-  "preco": 55.98,
-  "preco_antigo": 199.93,
-  "desconto": 72,
-  "nota": 4.8,
-  "vendas": 1748,
-  "comissao": 0.13,
-  "imagem": "https://cf.shopee.com.br/file/br-11134207-81z1k-mg4sqr0e5nggcd",
-  "vendedor": "Os produtos preferidos",
-  "link": "https://s.shopee.com.br/5VY4A6bbhd",
-  "link_produto": "https://shopee.com.br/product/1158053430/22499056874",
-  "categoria": "relogios",
-  "desde": 1791963784009,
-  "visto": 1798631786457,
-  "pontos": 37
  },
  {
   "id": "shopee-55114813058",
@@ -634,7 +615,7 @@
   "preco_antigo": 109.67,
   "desconto": 70,
   "nota": 4.9,
-  "vendas": 26631,
+  "vendas": 26136,
   "comissao": 0.15,
   "imagem": "https://cf.shopee.com.br/file/br-11134207-820m9-mpwm1rqctatfc5",
   "vendedor": "Soldiers Nutrition",
@@ -642,8 +623,8 @@
   "link_produto": "https://shopee.com.br/product/347988064/9212570285",
   "categoria": "suplementos",
   "desde": 1798821898808,
-  "visto": 1798821898808,
-  "pontos": 35.7
+  "visto": 1798903414208,
+  "pontos": 35.6
  },
  {
   "id": "shopee-23294741602",
@@ -767,7 +748,7 @@
   "preco_antigo": 84.29,
   "desconto": 65,
   "nota": 4.9,
-  "vendas": 1547,
+  "vendas": 1523,
   "comissao": 0.19,
   "imagem": "https://cf.shopee.com.br/file/ceafa6ecdfacf75d74fa6c9021201c8c",
   "vendedor": "G7 NutriçãoEsportiva",
@@ -775,8 +756,8 @@
   "link_produto": "https://shopee.com.br/product/813859357/18622911027",
   "categoria": "suplementos",
   "desde": 1798821898808,
-  "visto": 1798821898808,
-  "pontos": 28.4
+  "visto": 1798903414208,
+  "pontos": 28.3
  },
  {
   "id": "shopee-58203749906",
@@ -1090,7 +1071,7 @@
   "preco_antigo": 78.95,
   "desconto": 14,
   "nota": 5,
-  "vendas": 5147,
+  "vendas": 5021,
   "comissao": 0.08,
   "imagem": "https://cf.shopee.com.br/file/br-11134207-820lp-mvi3boyxil1e82",
   "vendedor": "GROWTH SUPPLEMENTS",
@@ -1098,8 +1079,8 @@
   "link_produto": "https://shopee.com.br/product/1876581966/45766835949",
   "categoria": "suplementos",
   "desde": 1798821898808,
-  "visto": 1798821898808,
-  "pontos": 23
+  "visto": 1798903414208,
+  "pontos": 22.9
  },
  {
   "id": "shopee-22099191110",
@@ -1375,7 +1356,7 @@
   "preco_antigo": 178.26,
   "desconto": 77,
   "nota": 4.9,
-  "vendas": 7253,
+  "vendas": 6856,
   "comissao": 0.07,
   "imagem": "https://cf.shopee.com.br/file/sg-11134201-22100-7b7tjvynfbivb7",
   "vendedor": "Hard Extreme",
@@ -1383,8 +1364,8 @@
   "link_produto": "https://shopee.com.br/product/338537405/9511754133",
   "categoria": "suplementos",
   "desde": 1798821898808,
-  "visto": 1798821898808,
-  "pontos": 18.1
+  "visto": 1798903414208,
+  "pontos": 18
  },
  {
   "id": "shopee-40682289936",
@@ -1459,7 +1440,7 @@
   "link_produto": "https://shopee.com.br/product/1660293952/22794788395",
   "categoria": "relogios",
   "desde": 1798102555464,
-  "visto": 1798871551826,
+  "visto": 1798903414208,
   "pontos": 16.2
  },
  {
@@ -1497,7 +1478,7 @@
   "link_produto": "https://shopee.com.br/product/1210575570/58252635606",
   "categoria": "relogios",
   "desde": 1798102555464,
-  "visto": 1798871551826,
+  "visto": 1798903414208,
   "pontos": 15.3
  },
  {
@@ -1641,16 +1622,16 @@
   "preco_antigo": 80.65,
   "desconto": 69,
   "nota": 4.8,
-  "vendas": 5976,
+  "vendas": 6251,
   "comissao": 0.09,
   "imagem": "https://cf.shopee.com.br/file/br-11134207-820la-moeclyshz4sm99",
   "vendedor": "5q_c_1vng5",
-  "link": "https://s.shopee.com.br/Lq0c4qELI",
+  "link": "https://s.shopee.com.br/3LTfCv3Rrs",
   "link_produto": "https://shopee.com.br/product/1840627515/58261885368",
   "categoria": "em-casa",
   "desde": 1798739754997,
-  "visto": 1798739754997,
-  "pontos": 13.2
+  "visto": 1798903414208,
+  "pontos": 13.3
  },
  {
   "id": "shopee-22797412872",
@@ -1668,7 +1649,7 @@
   "link_produto": "https://shopee.com.br/product/987393610/22797412872",
   "categoria": "relogios",
   "desde": 1798102555464,
-  "visto": 1798871551826,
+  "visto": 1798903414208,
   "pontos": 12.9
  },
  {
@@ -1717,7 +1698,7 @@
   "preco_antigo": null,
   "desconto": 0,
   "nota": 5,
-  "vendas": 756,
+  "vendas": 731,
   "comissao": 0.03,
   "imagem": "https://cf.shopee.com.br/file/cn-11134207-820l4-mqzx0a5ikwlea3",
   "vendedor": "crazyfox.br",
@@ -1725,7 +1706,7 @@
   "link_produto": "https://shopee.com.br/product/1705511367/48803781710",
   "categoria": "acessorios",
   "desde": 1798821898808,
-  "visto": 1798821898808,
+  "visto": 1798903414208,
   "pontos": 12.3
  },
  {
@@ -1786,25 +1767,6 @@
   "pontos": 11.7
  },
  {
-  "id": "shopee-58205032703",
-  "loja": "shopee",
-  "titulo": "Kit 5/10 Faixas Elásticas para Exercícios 100% Silicone Yoga Pilates Fisioterapia Em Casa",
-  "preco": 27.68,
-  "preco_antigo": 38.44,
-  "desconto": 28,
-  "nota": 5,
-  "vendas": 1888,
-  "comissao": 0.1,
-  "imagem": "https://cf.shopee.com.br/file/br-11134207-820m2-mv5h19jdf8xvab",
-  "vendedor": "HOMING.",
-  "link": "https://s.shopee.com.br/1LiXnumQJe",
-  "link_produto": "https://shopee.com.br/product/1449304129/58205032703",
-  "categoria": "em-casa",
-  "desde": 1798739754997,
-  "visto": 1798739754997,
-  "pontos": 11.6
- },
- {
   "id": "shopee-54166806189",
   "loja": "shopee",
   "titulo": "Creatina Monohidratada - Growth Supplements - Sem sabor em pó",
@@ -1812,7 +1774,7 @@
   "preco_antigo": 32.86,
   "desconto": 9,
   "nota": 5,
-  "vendas": 27279,
+  "vendas": 26492,
   "comissao": 0.08,
   "imagem": "https://cf.shopee.com.br/file/sg-11134201-8259o-msdjsuyzmzgod8",
   "vendedor": "GROWTH SUPPLEMENTS",
@@ -1820,8 +1782,8 @@
   "link_produto": "https://shopee.com.br/product/1876581966/54166806189",
   "categoria": "suplementos",
   "desde": 1798821898808,
-  "visto": 1798821898808,
-  "pontos": 11.6
+  "visto": 1798903414208,
+  "pontos": 11.5
  },
  {
   "id": "shopee-47855423393",
@@ -1841,6 +1803,25 @@
   "desde": 1798847152876,
   "visto": 1798847152876,
   "pontos": 11.5
+ },
+ {
+  "id": "shopee-58205032703",
+  "loja": "shopee",
+  "titulo": "Kit 5/10 Faixas Elásticas para Exercícios 100% Silicone Yoga Pilates Fisioterapia Em Casa",
+  "preco": 27.68,
+  "preco_antigo": 38.44,
+  "desconto": 28,
+  "nota": 5,
+  "vendas": 1656,
+  "comissao": 0.1,
+  "imagem": "https://cf.shopee.com.br/file/br-11134207-820m2-mv5h19jdf8xvab",
+  "vendedor": "HOMING.",
+  "link": "https://s.shopee.com.br/50btByx6UM",
+  "link_produto": "https://shopee.com.br/product/1449304129/58205032703",
+  "categoria": "em-casa",
+  "desde": 1798739754997,
+  "visto": 1798903414208,
+  "pontos": 11.4
  },
  {
   "id": "shopee-58204616969",
@@ -2033,25 +2014,6 @@
   "pontos": 9.6
  },
  {
-  "id": "shopee-22198035118",
-  "loja": "shopee",
-  "titulo": "Multivitamínico A-Z Homem Vitasay 30 Comprimidos",
-  "preco": 20.93,
-  "preco_antigo": 29.9,
-  "desconto": 30,
-  "nota": 4.9,
-  "vendas": 1049,
-  "comissao": 0.12,
-  "imagem": "https://cf.shopee.com.br/file/sg-11134201-8259d-mt9xfab3ugw652",
-  "vendedor": "Hypera Pharma",
-  "link": "https://s.shopee.com.br/5LEaab22dX",
-  "link_produto": "https://shopee.com.br/product/1392693402/22198035118",
-  "categoria": "suplementos",
-  "desde": 1797550810888,
-  "visto": 1798631786457,
-  "pontos": 9.5
- },
- {
   "id": "shopee-58262895607",
   "loja": "shopee",
   "titulo": "Smartwatch WL23 PRO(46mm)2026 3 Pulseiras inteligente GPS unisex Esportes Faz Recebe Chamada",
@@ -2128,25 +2090,6 @@
   "pontos": 8.7
  },
  {
-  "id": "shopee-58262115339",
-  "loja": "shopee",
-  "titulo": "Extensor Elástico Exercícios Academia Ginástica Tensão Forte Faixa Resistência com Corda para Puxar",
-  "preco": 16.8,
-  "preco_antigo": 60,
-  "desconto": 72,
-  "nota": 4.8,
-  "vendas": 4477,
-  "comissao": 0.09,
-  "imagem": "https://cf.shopee.com.br/file/sg-11134201-823p4-mp82s047s5580f",
-  "vendedor": "Vida Verde Variados",
-  "link": "https://s.shopee.com.br/qmHCzoKKV",
-  "link_produto": "https://shopee.com.br/product/1829370324/58262115339",
-  "categoria": "em-casa",
-  "desde": 1798739754997,
-  "visto": 1798739754997,
-  "pontos": 8.7
- },
- {
   "id": "shopee-58209819679",
   "loja": "shopee",
   "titulo": "Back Field Par Strap Gancho Aço Garras Munhequeira Reforçado 2a Geração Alta Qualidade Treino Musculação Academia",
@@ -2164,6 +2107,25 @@
   "desde": 1798786939205,
   "visto": 1798871551826,
   "pontos": 8.7
+ },
+ {
+  "id": "shopee-58262115339",
+  "loja": "shopee",
+  "titulo": "Extensor Elástico Exercícios Academia Ginástica Tensão Forte Faixa Resistência com Corda para Puxar",
+  "preco": 16.8,
+  "preco_antigo": 60,
+  "desconto": 72,
+  "nota": 4.8,
+  "vendas": 4388,
+  "comissao": 0.09,
+  "imagem": "https://cf.shopee.com.br/file/sg-11134201-823p4-mp82s047s5580f",
+  "vendedor": "Vida Verde Variados",
+  "link": "https://s.shopee.com.br/3BAF0c45Cx",
+  "link_produto": "https://shopee.com.br/product/1829370324/58262115339",
+  "categoria": "em-casa",
+  "desde": 1798739754997,
+  "visto": 1798903414208,
+  "pontos": 8.6
  },
  {
   "id": "shopee-57008381938",
@@ -2211,15 +2173,15 @@
   "preco_antigo": 19.37,
   "desconto": 35,
   "nota": 4.9,
-  "vendas": 377,
+  "vendas": 361,
   "comissao": 0.19,
   "imagem": "https://cf.shopee.com.br/file/sg-11134201-8258d-mux1ps8nlouha9",
   "vendedor": "REAL MO",
-  "link": "https://s.shopee.com.br/1gLOCWl9dg",
+  "link": "https://s.shopee.com.br/4fz2nMyNAG",
   "link_produto": "https://shopee.com.br/product/807581166/17280330186",
   "categoria": "em-casa",
   "desde": 1798739754997,
-  "visto": 1798739754997,
+  "visto": 1798903414208,
   "pontos": 8
  },
  {
@@ -2230,7 +2192,7 @@
   "preco_antigo": 59.96,
   "desconto": 75,
   "nota": 4.9,
-  "vendas": 285,
+  "vendas": 272,
   "comissao": 0.13,
   "imagem": "https://cf.shopee.com.br/file/br-11134207-820m5-mwiuhcyja8e800",
   "vendedor": "Shop Frajola",
@@ -2238,8 +2200,8 @@
   "link_produto": "https://shopee.com.br/product/1085770008/22098945621",
   "categoria": "acessorios",
   "desde": 1798821898808,
-  "visto": 1798821898808,
-  "pontos": 7.9
+  "visto": 1798903414208,
+  "pontos": 7.8
  },
  {
   "id": "shopee-21098771059",
@@ -2318,25 +2280,6 @@
   "pontos": 7.2
  },
  {
-  "id": "shopee-23498724368",
-  "loja": "shopee",
-  "titulo": "Extensor Tensão Forte Faixa Elástica 2 Elásticos Exercícios Treino Academia Ginástica",
-  "preco": 21.99,
-  "preco_antigo": 48.87,
-  "desconto": 55,
-  "nota": 4.8,
-  "vendas": 322,
-  "comissao": 0.09,
-  "imagem": "https://cf.shopee.com.br/file/br-11134207-7r98o-ma8wb28hljg683",
-  "vendedor": "Lordear OFICIAL",
-  "link": "https://s.shopee.com.br/1BP7bbn3eX",
-  "link_produto": "https://shopee.com.br/product/1584860755/23498724368",
-  "categoria": "em-casa",
-  "desde": 1798739754997,
-  "visto": 1798739754997,
-  "pontos": 7.1
- },
- {
   "id": "shopee-21498326018",
   "loja": "shopee",
   "titulo": "Calça Legging Canelada Premium de Cintura Alta Sem Costura Academia Feminina Elástica e Fitness",
@@ -2353,25 +2296,6 @@
   "categoria": "roupas",
   "desde": 1798243598902,
   "visto": 1798679125795,
-  "pontos": 6.9
- },
- {
-  "id": "shopee-14146303395",
-  "loja": "shopee",
-  "titulo": "Luva Par De Treino Academia Unissex Crossfit Bike Confortável Para Peso",
-  "preco": 20.03,
-  "preco_antigo": 29.9,
-  "desconto": 33,
-  "nota": 4.8,
-  "vendas": 208,
-  "comissao": 0.12,
-  "imagem": "https://cf.shopee.com.br/file/bbe5a9119f82abf588c40e33e02927f2",
-  "vendedor": "Lays.Campos",
-  "link": "https://s.shopee.com.br/AAJxqAitwd",
-  "link_produto": "https://shopee.com.br/product/530652848/14146303395",
-  "categoria": "acessorios",
-  "desde": 1798821898808,
-  "visto": 1798821898808,
   "pontos": 6.9
  },
  {
@@ -2392,6 +2316,25 @@
   "desde": 1798871551826,
   "visto": 1798871551826,
   "pontos": 6.9
+ },
+ {
+  "id": "shopee-14146303395",
+  "loja": "shopee",
+  "titulo": "Luva Par De Treino Academia Unissex Crossfit Bike Confortável Para Peso",
+  "preco": 20.03,
+  "preco_antigo": 29.9,
+  "desconto": 33,
+  "nota": 4.8,
+  "vendas": 197,
+  "comissao": 0.12,
+  "imagem": "https://cf.shopee.com.br/file/bbe5a9119f82abf588c40e33e02927f2",
+  "vendedor": "Lays.Campos",
+  "link": "https://s.shopee.com.br/AAJxqAitwd",
+  "link_produto": "https://shopee.com.br/product/530652848/14146303395",
+  "categoria": "acessorios",
+  "desde": 1798821898808,
+  "visto": 1798903414208,
+  "pontos": 6.8
  },
  {
   "id": "shopee-18099964867",
@@ -2428,8 +2371,27 @@
   "link_produto": "https://shopee.com.br/product/1589354133/48267854291",
   "categoria": "relogios",
   "desde": 1798102555464,
-  "visto": 1798871551826,
+  "visto": 1798903414208,
   "pontos": 6.8
+ },
+ {
+  "id": "shopee-23498724368",
+  "loja": "shopee",
+  "titulo": "Extensor Tensão Forte Faixa Elástica 2 Elásticos Exercícios Treino Academia Ginástica",
+  "preco": 21.99,
+  "preco_antigo": 48.87,
+  "desconto": 55,
+  "nota": 4.8,
+  "vendas": 229,
+  "comissao": 0.09,
+  "imagem": "https://cf.shopee.com.br/file/br-11134207-7r98o-ma8wb28hljg683",
+  "vendedor": "Lordear OFICIAL",
+  "link": "https://s.shopee.com.br/2qXOc05Lsr",
+  "link_produto": "https://shopee.com.br/product/1584860755/23498724368",
+  "categoria": "em-casa",
+  "desde": 1798739754997,
+  "visto": 1798903414208,
+  "pontos": 6.7
  },
  {
   "id": "shopee-58216145574",
@@ -2477,15 +2439,15 @@
   "preco_antigo": 69.04,
   "desconto": 77,
   "nota": 4.8,
-  "vendas": 624,
+  "vendas": 641,
   "comissao": 0.09,
   "imagem": "https://cf.shopee.com.br/file/sg-11134201-823q1-mp87z59k99fx55",
   "vendedor": "muli3c0wi7",
-  "link": "https://s.shopee.com.br/gSr0goxfS",
+  "link": "https://s.shopee.com.br/30qooJ4iXu",
   "link_produto": "https://shopee.com.br/product/1845603046/58262125231",
   "categoria": "em-casa",
   "desde": 1798739754997,
-  "visto": 1798739754997,
+  "visto": 1798903414208,
   "pontos": 6.3
  },
  {
@@ -2523,7 +2485,7 @@
   "link_produto": "https://shopee.com.br/product/222975446/22394186914",
   "categoria": "relogios",
   "desde": 1798102555464,
-  "visto": 1798871551826,
+  "visto": 1798903414208,
   "pontos": 6.1
  },
  {
@@ -2561,7 +2523,7 @@
   "link_produto": "https://shopee.com.br/product/943206066/27975990756",
   "categoria": "relogios",
   "desde": 1798679125795,
-  "visto": 1798871551826,
+  "visto": 1798903414208,
   "pontos": 5.7
  },
  {
@@ -2618,27 +2580,8 @@
   "link_produto": "https://shopee.com.br/product/1801731753/58222347246",
   "categoria": "relogios",
   "desde": 1798102555464,
-  "visto": 1798871551826,
+  "visto": 1798903414208,
   "pontos": 5.6
- },
- {
-  "id": "shopee-57818872279",
-  "loja": "shopee",
-  "titulo": "Elástico Extensor de Exercícios Pull Reducer Multi Função Academia Em Casa Uso Profissional",
-  "preco": 21.99,
-  "preco_antigo": 30.12,
-  "desconto": 27,
-  "nota": 4.9,
-  "vendas": 736,
-  "comissao": 0.07,
-  "imagem": "https://cf.shopee.com.br/file/sg-11134201-825a1-mu1aemlvh3pge8",
-  "vendedor": "Welian GL",
-  "link": "https://s.shopee.com.br/W9QoNpb0L",
-  "link_produto": "https://shopee.com.br/product/388412677/57818872279",
-  "categoria": "em-casa",
-  "desde": 1798739754997,
-  "visto": 1798739754997,
-  "pontos": 5.4
  },
  {
   "id": "shopee-22894428476",
@@ -2675,8 +2618,27 @@
   "link_produto": "https://shopee.com.br/product/943206066/18999497678",
   "categoria": "relogios",
   "desde": 1798679125795,
-  "visto": 1798871551826,
+  "visto": 1798903414208,
   "pontos": 5.2
+ },
+ {
+  "id": "shopee-57818872279",
+  "loja": "shopee",
+  "titulo": "Elástico Extensor de Exercícios Pull Reducer Multi Função Academia Em Casa Uso Profissional",
+  "preco": 21.99,
+  "preco_antigo": 30.12,
+  "desconto": 27,
+  "nota": 4.9,
+  "vendas": 441,
+  "comissao": 0.07,
+  "imagem": "https://cf.shopee.com.br/file/sg-11134201-825a1-mu1aemlvh3pge8",
+  "vendedor": "Welian GL",
+  "link": "https://s.shopee.com.br/3Vn5PE2oWv",
+  "link_produto": "https://shopee.com.br/product/388412677/57818872279",
+  "categoria": "em-casa",
+  "desde": 1798739754997,
+  "visto": 1798903414208,
+  "pontos": 5
  },
  {
   "id": "shopee-22998825429",
@@ -2686,7 +2648,7 @@
   "preco_antigo": 35.98,
   "desconto": 50,
   "nota": 4.8,
-  "vendas": 344,
+  "vendas": 330,
   "comissao": 0.08,
   "imagem": "https://cf.shopee.com.br/file/br-11134207-820lm-mw5wae7d5la9db",
   "vendedor": "Flex Sports e Importados",
@@ -2694,8 +2656,8 @@
   "link_produto": "https://shopee.com.br/product/1101829743/22998825429",
   "categoria": "acessorios",
   "desde": 1798821898808,
-  "visto": 1798821898808,
-  "pontos": 5.1
+  "visto": 1798903414208,
+  "pontos": 5
  },
  {
   "id": "shopee-15634188025",
@@ -2808,7 +2770,7 @@
   "link_produto": "https://shopee.com.br/product/375201738/21163105419",
   "categoria": "relogios",
   "desde": 1798102555464,
-  "visto": 1798871551826,
+  "visto": 1798903414208,
   "pontos": 4.7
  },
  {
@@ -2838,7 +2800,7 @@
   "preco_antigo": 21.73,
   "desconto": 17,
   "nota": 4.8,
-  "vendas": 1830,
+  "vendas": 1797,
   "comissao": 0.07,
   "imagem": "https://cf.shopee.com.br/file/br-11134207-820lc-mx4oa94sjcw238",
   "vendedor": "Flex Sports e Importados",
@@ -2846,7 +2808,7 @@
   "link_produto": "https://shopee.com.br/product/1101829743/23597089065",
   "categoria": "acessorios",
   "desde": 1798821898808,
-  "visto": 1798821898808,
+  "visto": 1798903414208,
   "pontos": 4.4
  },
  {
@@ -2914,15 +2876,15 @@
   "preco_antigo": 32.45,
   "desconto": 60,
   "nota": 4.7,
-  "vendas": 1659,
+  "vendas": 1603,
   "comissao": 0.07,
   "imagem": "https://cf.shopee.com.br/file/sg-11134201-7rdx0-mc3e4voqn0187b",
   "vendedor": "lojamegas",
-  "link": "https://s.shopee.com.br/115hPIngzU",
+  "link": "https://s.shopee.com.br/2gDyPh5zDo",
   "link_produto": "https://shopee.com.br/product/872424585/22294236740",
   "categoria": "em-casa",
   "desde": 1798739754997,
-  "visto": 1798739754997,
+  "visto": 1798903414208,
   "pontos": 4.1
  },
  {
@@ -2998,7 +2960,7 @@
   "link_produto": "https://shopee.com.br/product/409359479/23899286286",
   "categoria": "relogios",
   "desde": 1798102555464,
-  "visto": 1798871551826,
+  "visto": 1798903414208,
   "pontos": 3.8
  },
  {
@@ -3150,18 +3112,18 @@
   "link_produto": "https://shopee.com.br/product/1749702291/58256297823",
   "categoria": "relogios",
   "desde": 1798102555464,
-  "visto": 1798871551826,
+  "visto": 1798903414208,
   "pontos": 3.4
  },
  {
   "id": "shopee-43684764598",
   "loja": "shopee",
   "titulo": "Creatina Monohidratada 100% Pura 150g  importada  KRON",
-  "preco": 22.98,
-  "preco_antigo": 48.89,
-  "desconto": 53,
+  "preco": 21.98,
+  "preco_antigo": 48.84,
+  "desconto": 55,
   "nota": 4.9,
-  "vendas": 2074,
+  "vendas": 2066,
   "comissao": 0.03,
   "imagem": "https://cf.shopee.com.br/file/br-11134207-820m1-mvpalk9f4mwzc0",
   "vendedor": "Essencevital",
@@ -3169,8 +3131,8 @@
   "link_produto": "https://shopee.com.br/product/1798950723/43684764598",
   "categoria": "suplementos",
   "desde": 1798821898808,
-  "visto": 1798821898808,
-  "pontos": 3.4
+  "visto": 1798903414208,
+  "pontos": 3.3
  },
  {
   "id": "shopee-58218654727",
@@ -3188,7 +3150,7 @@
   "link_produto": "https://shopee.com.br/product/1165620003/58218654727",
   "categoria": "relogios",
   "desde": 1798102555464,
-  "visto": 1798871551826,
+  "visto": 1798903414208,
   "pontos": 3.3
  },
  {
@@ -3397,7 +3359,7 @@
   "link_produto": "https://shopee.com.br/product/294533515/23299675344",
   "categoria": "relogios",
   "desde": 1798102555464,
-  "visto": 1798871551826,
+  "visto": 1798903414208,
   "pontos": 3
  },
  {
@@ -3522,7 +3484,7 @@
   "preco_antigo": 20,
   "desconto": 35,
   "nota": 4.8,
-  "vendas": 384,
+  "vendas": 366,
   "comissao": 0.07,
   "imagem": "https://cf.shopee.com.br/file/br-11134207-81z1k-mhje4sgaxbsy5c",
   "vendedor": "FENG .",
@@ -3530,7 +3492,7 @@
   "link_produto": "https://shopee.com.br/product/728534865/58201087340",
   "categoria": "acessorios",
   "desde": 1798821898808,
-  "visto": 1798821898808,
+  "visto": 1798903414208,
   "pontos": 2.9
  },
  {
@@ -3579,15 +3541,15 @@
   "preco_antigo": 69.13,
   "desconto": 77,
   "nota": 4.8,
-  "vendas": 3526,
+  "vendas": 3666,
   "comissao": 0.03,
   "imagem": "https://cf.shopee.com.br/file/sg-11134201-8259q-ms7wc69wowsn13",
   "vendedor": "taniamariapereirabezerra",
-  "link": "https://s.shopee.com.br/1DADSrV1G",
+  "link": "https://s.shopee.com.br/3g6VbX2BBy",
   "link_produto": "https://shopee.com.br/product/1867104152/58216771345",
   "categoria": "em-casa",
   "desde": 1798739754997,
-  "visto": 1798739754997,
+  "visto": 1798903414208,
   "pontos": 2.8
  },
  {
@@ -3598,7 +3560,7 @@
   "preco_antigo": 39.54,
   "desconto": 52,
   "nota": 4.9,
-  "vendas": 2208,
+  "vendas": 2163,
   "comissao": 0.03,
   "imagem": "https://cf.shopee.com.br/file/sg-11134201-7rfhm-m404a9wf1gzlff",
   "vendedor": "CLICK TECH BR",
@@ -3606,7 +3568,7 @@
   "link_produto": "https://shopee.com.br/product/1372008216/20497992339",
   "categoria": "acessorios",
   "desde": 1798821898808,
-  "visto": 1798821898808,
+  "visto": 1798903414208,
   "pontos": 2.8
  },
  {
@@ -3663,7 +3625,7 @@
   "link_produto": "https://shopee.com.br/product/1662955195/23794853925",
   "categoria": "relogios",
   "desde": 1798102555464,
-  "visto": 1798871551826,
+  "visto": 1798903414208,
   "pontos": 2.7
  },
  {
@@ -3693,15 +3655,15 @@
   "preco_antigo": 60.77,
   "desconto": 74,
   "nota": 4.8,
-  "vendas": 2409,
+  "vendas": 2414,
   "comissao": 0.03,
   "imagem": "https://cf.shopee.com.br/file/sg-11134201-825aa-ms7slofzncw667",
   "vendedor": "taniamariapereirabezerra",
-  "link": "https://s.shopee.com.br/BWaPlqrgJ",
+  "link": "https://s.shopee.com.br/3qPvnq1Xr1",
   "link_produto": "https://shopee.com.br/product/1867104152/58216759796",
   "categoria": "em-casa",
   "desde": 1798739754997,
-  "visto": 1798739754997,
+  "visto": 1798903414208,
   "pontos": 2.7
  },
  {
@@ -3769,7 +3731,7 @@
   "preco_antigo": 39.56,
   "desconto": 52,
   "nota": 4.9,
-  "vendas": 760,
+  "vendas": 733,
   "comissao": 0.03,
   "imagem": "https://cf.shopee.com.br/file/sg-11134201-7rdyl-mdoeh2u3u8uiaf",
   "vendedor": "SULAN SELL",
@@ -3777,7 +3739,7 @@
   "link_produto": "https://shopee.com.br/product/1599453710/23298830568",
   "categoria": "acessorios",
   "desde": 1798821898808,
-  "visto": 1798821898808,
+  "visto": 1798903414208,
   "pontos": 2.4
  },
  {
@@ -3807,15 +3769,15 @@
   "preco_antigo": 60.77,
   "desconto": 74,
   "nota": 4.8,
-  "vendas": 914,
+  "vendas": 916,
   "comissao": 0.03,
   "imagem": "https://cf.shopee.com.br/file/br-11134207-820lu-mofsct1b7xfq69",
   "vendedor": "FHISN",
-  "link": "https://s.shopee.com.br/1W1y0Dlmyh",
+  "link": "https://s.shopee.com.br/5AvJOHwT9P",
   "link_produto": "https://shopee.com.br/product/1766960904/58208895015",
   "categoria": "em-casa",
   "desde": 1798739754997,
-  "visto": 1798739754997,
+  "visto": 1798903414208,
   "pontos": 2.3
  },
  {
@@ -3826,16 +3788,16 @@
   "preco_antigo": 95.14,
   "desconto": 79,
   "nota": 4.8,
-  "vendas": 259,
+  "vendas": 187,
   "comissao": 0.03,
   "imagem": "https://cf.shopee.com.br/file/br-11134207-81z1k-mdzzj542xwcj1d",
   "vendedor": "soooi",
-  "link": "https://s.shopee.com.br/2Lb4zkicHs",
+  "link": "https://s.shopee.com.br/40jM090uWC",
   "link_produto": "https://shopee.com.br/product/1249391293/23898838124",
   "categoria": "em-casa",
   "desde": 1798739754997,
-  "visto": 1798739754997,
-  "pontos": 2.3
+  "visto": 1798903414208,
+  "pontos": 2.2
  },
  {
   "id": "shopee-21869498082",
@@ -3940,15 +3902,15 @@
   "preco_antigo": 23.76,
   "desconto": 50,
   "nota": 4.9,
-  "vendas": 916,
+  "vendas": 867,
   "comissao": 0.03,
   "imagem": "https://cf.shopee.com.br/file/br-11134207-820ll-mu92j6ikcc1t61",
   "vendedor": "FuturoFit",
-  "link": "https://s.shopee.com.br/1qeoOpkWIj",
+  "link": "https://s.shopee.com.br/4qISzfxjpJ",
   "link_produto": "https://shopee.com.br/product/1415574878/58254831867",
   "categoria": "em-casa",
   "desde": 1798739754997,
-  "visto": 1798739754997,
+  "visto": 1798903414208,
   "pontos": 2.1
  },
  {
@@ -3978,7 +3940,7 @@
   "preco_antigo": 27.48,
   "desconto": 60,
   "nota": 4.9,
-  "vendas": 496,
+  "vendas": 474,
   "comissao": 0.03,
   "imagem": "https://cf.shopee.com.br/file/sg-11134201-82609-mjk9n9nwp1j8e7",
   "vendedor": "ViraVira",
@@ -3986,7 +3948,7 @@
   "link_produto": "https://shopee.com.br/product/1424310457/58203449911",
   "categoria": "acessorios",
   "desde": 1798821898808,
-  "visto": 1798821898808,
+  "visto": 1798903414208,
   "pontos": 2.1
  },
  {
@@ -4016,7 +3978,7 @@
   "preco_antigo": 25.9,
   "desconto": 40,
   "nota": 4.9,
-  "vendas": 1073,
+  "vendas": 1064,
   "comissao": 0.03,
   "imagem": "https://cf.shopee.com.br/file/br-11134207-81z1k-mer8ajz9ee4i87",
   "vendedor": "MR.DUCK ACESSORIOS",
@@ -4024,7 +3986,7 @@
   "link_produto": "https://shopee.com.br/product/386645347/21497221662",
   "categoria": "acessorios",
   "desde": 1798821898808,
-  "visto": 1798821898808,
+  "visto": 1798903414208,
   "pontos": 2
  },
  {
@@ -4054,7 +4016,7 @@
   "preco_antigo": 21.49,
   "desconto": 26,
   "nota": 4.8,
-  "vendas": 1881,
+  "vendas": 1856,
   "comissao": 0.03,
   "imagem": "https://cf.shopee.com.br/file/sg-11134201-7rcew-ls7b25owj8ui43",
   "vendedor": "Zyoou Market",
@@ -4062,7 +4024,7 @@
   "link_produto": "https://shopee.com.br/product/343246764/22092872132",
   "categoria": "acessorios",
   "desde": 1798821898808,
-  "visto": 1798821898808,
+  "visto": 1798903414208,
   "pontos": 1.9
  },
  {
@@ -4073,7 +4035,7 @@
   "preco_antigo": 19.02,
   "desconto": 16,
   "nota": 4.8,
-  "vendas": 3188,
+  "vendas": 3113,
   "comissao": 0.03,
   "imagem": "https://cf.shopee.com.br/file/sg-11134201-7rd5w-lu8m7biu08ubfe",
   "vendedor": "Hapok",
@@ -4081,7 +4043,7 @@
   "link_produto": "https://shopee.com.br/product/1236023768/21099244519",
   "categoria": "acessorios",
   "desde": 1798821898808,
-  "visto": 1798821898808,
+  "visto": 1798903414208,
   "pontos": 1.9
  },
  {
@@ -4092,7 +4054,7 @@
   "preco_antigo": 24.98,
   "desconto": 52,
   "nota": 4.9,
-  "vendas": 255,
+  "vendas": 247,
   "comissao": 0.03,
   "imagem": "https://cf.shopee.com.br/file/sg-11134201-823ph-mozfmpw9cdfl9b",
   "vendedor": "RIven Bazar",
@@ -4100,7 +4062,7 @@
   "link_produto": "https://shopee.com.br/product/299222557/23494997093",
   "categoria": "acessorios",
   "desde": 1798821898808,
-  "visto": 1798821898808,
+  "visto": 1798903414208,
   "pontos": 1.8
  },
  {
@@ -4149,7 +4111,7 @@
   "preco_antigo": 18.93,
   "desconto": 16,
   "nota": 4.9,
-  "vendas": 693,
+  "vendas": 681,
   "comissao": 0.03,
   "imagem": "https://cf.shopee.com.br/file/6848e15174a0b5343002009c08117f23",
   "vendedor": "PlutaoSport30",
@@ -4157,7 +4119,7 @@
   "link_produto": "https://shopee.com.br/product/395089869/8830927415",
   "categoria": "acessorios",
   "desde": 1798821898808,
-  "visto": 1798821898808,
+  "visto": 1798903414208,
   "pontos": 1.6
  },
  {
@@ -4225,15 +4187,15 @@
   "preco_antigo": 20.96,
   "desconto": 19,
   "nota": 4.8,
-  "vendas": 303,
+  "vendas": 305,
   "comissao": 0.03,
   "imagem": "https://cf.shopee.com.br/file/sg-11134201-7rdxe-mdevujjveyj9b0",
   "vendedor": "WUDI SHOP",
-  "link": "https://s.shopee.com.br/2VuVC3hywv",
+  "link": "https://s.shopee.com.br/4B2mCS0HBF",
   "link_produto": "https://shopee.com.br/product/1502069336/22198836254",
   "categoria": "em-casa",
   "desde": 1798739754997,
-  "visto": 1798739754997,
+  "visto": 1798903414208,
   "pontos": 1.4
  },
  {
@@ -4263,7 +4225,7 @@
   "preco_antigo": 24.03,
   "desconto": 38,
   "nota": 4.7,
-  "vendas": 187,
+  "vendas": 171,
   "comissao": 0.03,
   "imagem": "https://cf.shopee.com.br/file/br-11134207-820l8-mulzwn4cydc05e",
   "vendedor": "A CheckMate",
@@ -4271,7 +4233,7 @@
   "link_produto": "https://shopee.com.br/product/1527316014/23698525815",
   "categoria": "acessorios",
   "desde": 1798821898808,
-  "visto": 1798821898808,
+  "visto": 1798903414208,
   "pontos": 1.4
  },
  {
