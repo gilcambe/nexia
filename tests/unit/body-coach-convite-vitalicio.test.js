@@ -79,6 +79,48 @@ test('presente vitalício: o dono presenteia vitalício existente ou pendente po
   assert.equal(acExistente.situacao, 'isento');
 });
 
+test('presente pendente com dias: dono presenteia por e-mail e aplica no primeiro login', async () => {
+  const db = fakeDb();
+  const agora = Date.now();
+  const DIA = 86400000;
+
+  // Presente com dias para quem ainda não entrou
+  const [st, res] = await executar({ acao: 'dono_presente', email: 'futuro_dias@teste.com', dias: 30 }, 'dono', db, { master: true });
+  assert.equal(st, 200);
+  assert.equal(res.pendente, true);
+  assert.equal(res.dias, 30);
+
+  // Usuário entra pela primeira vez e recebe o plano pago
+  const ac = await acessoDe(db, 'u_futuro_dias', { email: 'futuro_dias@teste.com' }, agora);
+  assert.equal(ac.situacao, 'pago');
+  assert.ok(ac.pagoAte >= agora + 29 * DIA);
+});
+
+test('isenção por e-mail: o dono isenta conta existente ou pendente via chat', async () => {
+  const db = fakeDb();
+
+  // Permissão: não admin não pode
+  assert.equal((await executar({ acao: 'dono_isentar_email', email: 'aluno@teste.com', isento: true }, 'qualquer', db, {}))[0], 403);
+
+  // Usuário pendente (ainda não logou)
+  const [stPendente, rPendente] = await executar({ acao: 'dono_isentar_email', email: 'aluno@teste.com', isento: true }, 'dono', db, { master: true });
+  assert.equal(stPendente, 200);
+  assert.equal(rPendente.pendente, true);
+
+  // Primeiro login do usuário pendente já é isento
+  const acNovo = await acessoDe(db, 'u_novo', { email: 'aluno@teste.com' });
+  assert.equal(acNovo.situacao, 'isento');
+  assert.equal(acNovo.dias, null);
+
+  // Usuário existente
+  db.dados.bc_acesso = { u_ativo: { email: 'ativo@teste.com', inicio: Date.now() } };
+  const [stExistente] = await executar({ acao: 'dono_isentar_email', email: 'ativo@teste.com', isento: true }, 'dono', db, { master: true });
+  assert.equal(stExistente, 200);
+
+  const acAtivo = await acessoDe(db, 'u_ativo', { email: 'ativo@teste.com' });
+  assert.equal(acAtivo.situacao, 'isento');
+});
+
 test('cadastro: pedidos ao mesmo tempo não apagam o convite vitalício nem os dias grátis', async () => {
   for (const [corpo, confere] of [[{ tipo: 'vitalicio' }, (a) => assert.equal(a.situacao, 'isento')], [{ tipo: 'dias', valor: 30 }, (a) => assert.ok(a.dias > 30, String(a.dias))]]) {
     const db = fakeDb(); const col = db.collection;
