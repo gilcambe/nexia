@@ -101,8 +101,9 @@ export default function Ferramentas({ cupons, fazer }: { cupons: Cupom[]; fazer:
               </button>
               {statusPresente?.dia === d && (
                 <div
+                  role="status"
                   className={`flex items-center gap-1.5 text-sm font-medium ${
-                    statusPresente.tipo === 'ok' ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'
+                    statusPresente.tipo === 'ok' ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'
                   }`}
                 >
                   <i className={statusPresente.tipo === 'ok' ? 'ri-checkbox-circle-line' : 'ri-error-warning-line'} />
@@ -113,8 +114,9 @@ export default function Ferramentas({ cupons, fazer }: { cupons: Cupom[]; fazer:
           ))}
           {statusPresente && statusPresente.dia === undefined && (
             <div
+              role="status"
               className={`flex items-center gap-1.5 text-sm font-medium ${
-                statusPresente.tipo === 'ok' ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'
+                statusPresente.tipo === 'ok' ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'
               }`}
             >
               <i className={statusPresente.tipo === 'ok' ? 'ri-checkbox-circle-line' : 'ri-error-warning-line'} />
@@ -144,8 +146,9 @@ export default function Ferramentas({ cupons, fazer }: { cupons: Cupom[]; fazer:
           {novoConvite && <button type="button" onClick={() => void enviar(novoConvite)} data-testid="enviar-vitalicio" className="rounded-lg bg-[#128C7E] px-4 py-2.5 text-sm font-semibold text-white"><i className="ri-whatsapp-line mr-1"></i>Enviar o convite</button>}
           {statusConvite && (
             <div
+              role="status"
               className={`flex items-center gap-1.5 text-sm font-medium ${
-                statusConvite.tipo === 'ok' ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'
+                statusConvite.tipo === 'ok' ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'
               }`}
             >
               <i className={statusConvite.tipo === 'ok' ? 'ri-checkbox-circle-line' : 'ri-error-warning-line'} />
