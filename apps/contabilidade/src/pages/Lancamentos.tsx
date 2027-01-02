@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { empresa, lancamentos, salvarLancamento, apagarLancamento, relatorio } from '../lib/dados.js';
+import { lancamentosParaCSV, baixarArquivo } from '../lib/exportar.js';
 import { dinheiro, dataCurta, hoje, MESES } from '../lib/formato.js';
 import { useLoja } from '../lib/usar';
 
@@ -47,9 +48,17 @@ export default function Lancamentos() {
       </div>
       <p className="text-xs text-slate-400 -mt-2">Imposto é só uma estimativa sobre o faturamento. A apuração oficial é do contador.</p>
 
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-semibold text-slate-500">Lançamentos</h2>
-        <button onClick={() => setForm(novo())} className="px-4 py-2 rounded-full bg-kernexAzul text-white text-sm font-semibold">+ Lançar</button>
+        <div className="flex items-center gap-3">
+          {ls.length > 0 && (
+            <>
+              <button onClick={() => baixarArquivo(`lancamentos-${emp.nome.replace(/\s+/g, '-').toLowerCase()}.csv`, lancamentosParaCSV(ls))} className="text-sm text-slate-500 hover:text-kernexAzul font-semibold">⬇ CSV</button>
+              <button onClick={() => window.print()} className="text-sm text-slate-500 hover:text-kernexAzul font-semibold">🖨 Imprimir</button>
+            </>
+          )}
+          <button onClick={() => setForm(novo())} className="px-4 py-2 rounded-full bg-kernexAzul text-white text-sm font-semibold">+ Lançar</button>
+        </div>
       </div>
 
       <div className="space-y-2">
