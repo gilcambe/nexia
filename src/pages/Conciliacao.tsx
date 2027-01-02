@@ -9,14 +9,15 @@ export default function Conciliacao() {
   const fileInputRef = useRef(null);
 
   const processar = (resultado) => {
-    if (!resultado.ok) {
+    const movs = resultado.movimentos || resultado || [];
+    if (!resultado.ok && !Array.isArray(resultado)) {
       setErro(resultado.erro || 'Erro ao processar arquivo.');
       setMovimentacoes([]);
     } else if (resultado.precisaConferencia) {
       setErro('O arquivo foi carregado, mas precisa de conferência manual (formato complexo ou PDF).');
-      setMovimentacoes(resultado.movimentacoes || []);
+      setMovimentacoes(movs);
     } else {
-      setMovimentacoes(resultado.movimentacoes || []);
+      setMovimentacoes(movs);
       setErro('');
     }
   };
