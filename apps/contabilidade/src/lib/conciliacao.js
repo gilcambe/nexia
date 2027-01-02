@@ -108,31 +108,8 @@ export function porContraparte(resultado) {
   return [...g.values()].sort((a, b) => b.total - a.total);
 }
 
-// Ponto único para processamento de arquivos (CSV, XLSX, PDF).
-// Detecta o formato e delega ao lerExtrato ou marca como 'precisa de conferência'.
-export async function lerArquivoExtrato(file) {
-  const nome = file.name.toLowerCase();
-  if (nome.endsWith('.pdf')) {
-    return { erro: 'precisa de conferência' }; // TODO: Integração IA para PDF
-  }
-  const reader = new FileReader();
-  return new Promise((resolve) => {
-    reader.onload = async (e) => {
-      const conteudo = e.target.result;
-      if (nome.endsWith('.xlsx')) {
-        // Exige xlsx no projeto; assume que o build resolve a dependência
-        const XLSX = await import('xlsx');
-        const workbook = XLSX.read(conteudo, { type: 'binary' });
-        const sheetName = workbook.SheetNames[0];
-        const csv = XLSX.utils.sheet_to_csv(workbook.Sheets[sheetName]);
-        resolve(lerExtrato(csv));
-      } else {
-        resolve(lerExtrato(conteudo));
-      }
-    };
-    if (nome.endsWith('.xlsx')) reader.readAsBinaryString(file);
-    else reader.readAsText(file);
-  });
-}
+// Nota: A lógica de IO (leitura de arquivos como FileReader) foi removida deste arquivo 
+// para permitir testes unitários em ambiente Node.js. 
+// Utilize src/lib/importar.js para processamento de arquivos completos.
 
 function limpo(x) { const { _i, _c, _t, _usado, _casado, ...resto } = x; return resto; }
