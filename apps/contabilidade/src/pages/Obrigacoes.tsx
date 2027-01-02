@@ -1,96 +1,62 @@
-import { useState } from 'react';
-import { empresas, obrigacaoFeita, marcarObrigacao } from '../lib/dados.js';
-import { obrigacoesDoMes, chaveObrigacao } from '../lib/obrigacoes.js';
-import { obrigacoesParaCSV, baixarArquivo } from '../lib/exportar.js';
-import { dataCurta, MESES } from '../lib/formato.js';
-import { REGIMES } from '../lib/contabilidade.js';
-import { useLoja } from '../lib/usar';
+import React, { useState, useEffect } from 'react';
+import { useLoja } from '../../../src/lib/usar';
+import { obrigacoesDoMes } from '../lib/obrigacoes';
+import { empresas } from '../../../src/lib/dados';
 
 export default function Obrigacoes() {
-  useLoja();
-  const es = empresas();
-  const agora = new Date();
-  const [ano, setAno] = useState(agora.getFullYear());
-  const [mes, setMes] = useState(agora.getMonth() + 1); // 1-based
+  const { loja, setLoja } = useLoja();
+  const [ano, setAno] = useState(new Date().getFullYear());
+  const [mes, setMes] = useState(new Date().getMonth() + 1);
+  const [listaEmpresas, setListaEmpresas] = useState([]);
+  
+  useEffect(() => {
+    setListaEmpresas(empresas());
+  }, []);
 
-  const mudarMes = (d: number) => {
-    let m = mes + d, a = ano;
-    if (m < 1) { m = 12; a -= 1; }
-    if (m > 12) { m = 1; a += 1; }
-    setMes(m); setAno(a);
+  const marcarFeito = (empId, nomeObrigacao) => {
+    const key = `kx_contabil_feito_${empId}_${ano}_${mes}_${nomeObrigacao}`;
+    setLoja(prev => ({ ...prev, [key]: new Date().toISOString() }));
   };
 
-  // Monta as linhas de todas as empresas para o mês escolhido.
-  const porEmpresa = es.map((e: any) => {
-    const itens = obrigacoesDoMes(e.regime, ano, mes).map((o) => {
-      const chave = chaveObrigacao(e.id, ano, mes, o.nome);
-      return { ...o, chave, feita: obrigacaoFeita(chave) };
-    });
-    return { empresa: e, itens };
-  });
-  const todas = porEmpresa.flatMap((g) => g.itens);
-  const pendentes = todas.filter((o) => !o.feita).length;
-
-  const exportar = () => {
-    const linhas = porEmpresa.flatMap((g) => g.itens.map((o) => ({ ...o, empresa: g.empresa.nome })));
-    baixarArquivo(`obrigacoes-${ano}-${String(mes).padStart(2, '0')}.csv`, obrigacoesParaCSV(linhas));
+  const ehFeito = (empId, nomeObrigacao) => {
+    return !!loja[`kx_contabil_feito_${empId}_${ano}_${mes}_${nomeObrigacao}`];
   };
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-extrabold text-tinta">Obrigações do mês</h1>
-          <p className="text-slate-500 text-sm">
-            {pendentes === 0 ? 'Tudo em dia neste mês. 🎉' : `${pendentes} obrigação(ões) pendente(s).`}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <button onClick={() => mudarMes(-1)} className="w-9 h-9 rounded-full border border-slate-300 text-slate-600">‹</button>
-          <span className="font-semibold text-tinta w-40 text-center capitalize">{MESES[mes - 1]} de {ano}</span>
-          <button onClick={() => mudarMes(1)} className="w-9 h-9 rounded-full border border-slate-300 text-slate-600">›</button>
-        </div>
+    <div className="p-6 max-w-4xl mx-auto">
+      <h1 className="text-2xl font-bold mb-6">Obrigações Fiscais</h1>
+      <div className="flex gap-4 mb-6">
+        <input type="number" value={ano} onChange={e => setAno(Number(e.target.value))} className="border p-2 rounded" />
+        <select value={mes} onChange={e => setMes(Number(e.target.value))} className="border p-2 rounded">
+          {[1,2,3,4,5,6,7,8,9,10,11,12].map(m => <option key={m} value={m}>{m}</option>)}
+        </select>
       </div>
 
-      {es.length === 0 && <p className="text-slate-500 text-sm">Nenhuma empresa cadastrada. Cadastre em “Empresas”.</p>}
-
-      {todas.length > 0 && (
-        <button onClick={exportar} className="text-sm text-kernexAzul font-semibold">⬇ Exportar agenda (CSV)</button>
-      )}
-
-      <div className="space-y-5">
-        {porEmpresa.map(({ empresa, itens }) => (
-          <section key={empresa.id}>
-            <h2 className="text-sm font-semibold text-slate-500 mb-2">
-              {empresa.nome} · {REGIMES[empresa.regime]}
-            </h2>
-            <div className="space-y-2">
-              {itens.map((o) => (
-                <label key={o.chave} className="bg-white rounded-2xl border border-slate-200 p-3 flex items-center gap-3 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={o.feita}
-                    onChange={(ev) => marcarObrigacao(o.chave, ev.target.checked)}
-                    className="w-5 h-5 accent-kernexAzul shrink-0"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className={'font-medium ' + (o.feita ? 'text-slate-400 line-through' : 'text-tinta')}>{o.nome}</div>
-                    <div className="text-xs text-slate-500 truncate">{o.descricao}</div>
-                  </div>
-                  <div className="text-right shrink-0">
-                    <div className="text-xs text-slate-400">vence</div>
-                    <div className={'text-sm font-semibold ' + (o.feita ? 'text-slate-400' : 'text-tinta')}>{dataCurta(o.vencimento)}</div>
-                  </div>
-                </label>
-              ))}
-            </div>
-          </section>
+      <div className="space-y-8">
+        {listaEmpresas.map(emp => (
+          <div key={emp.id} className="border rounded-lg p-4 bg-white shadow-sm">
+            <h2 className="text-lg font-semibold mb-3">{emp.nome} ({emp.regime})</h2>
+            <ul className="space-y-2">
+              {obrigacoesDoMes(emp.regime, ano, mes).map(obg => {
+                const feito = ehFeito(emp.id, obg.nome);
+                return (
+                  <li key={obg.nome} className={`flex justify-between items-center p-2 rounded ${feito ? 'bg-green-50' : 'bg-gray-50'}`}>
+                    <div>
+                      <span className="font-medium">{obg.nome}</span>
+                      <span className="text-sm text-gray-500 ml-2">{obg.vencimento}</span>
+                    </div>
+                    {!feito && (
+                      <button onClick={() => marcarFeito(emp.id, obg.nome)} className="text-sm bg-blue-600 text-white px-3 py-1 rounded hover:bg-blue-700">
+                        Marcar como feito
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
         ))}
       </div>
-
-      <p className="text-xs text-slate-400">
-        As datas são os vencimentos padrão de cada obrigação; feriados podem antecipar. A apuração e a entrega são do contador.
-      </p>
     </div>
   );
 }
