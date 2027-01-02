@@ -12,7 +12,7 @@ const ler = (k, def) => {
 const grava = (k, v) => { if (temLS) localStorage.setItem(k, JSON.stringify(v)); emitir(); };
 
 const ouvintes = new Set();
-export const assinar = (fn) => { ouvintes.add(fn); return () => ouvintes.delete(fn); };
+export const assinar = (fn) => { ouvintes.add(fn); return () => { ouvintes.delete(fn); }; };
 const emitir = () => ouvintes.forEach((fn) => { try { fn(); } catch { /* segue */ } });
 
 function semear() {

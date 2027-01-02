@@ -12,6 +12,8 @@ const ROOT = path.join(__dirname, '..');
 const DEST = path.join(ROOT, '.worker-assets');
 // ADR-CLONE-02: NEXIA Body Coach (apps/body-coach), compilado em dist/ e servido em /body-coach/.
 const BODY_COACH_DIST = path.join(ROOT, 'apps', 'body-coach', 'dist');
+// KERNEX Contabilidade (apps/contabilidade), compilado em dist/ e servido em /contabilidade/.
+const CONTABILIDADE_DIST = path.join(ROOT, 'apps', 'contabilidade', 'dist');
 
 function copyTree(src, dest) {
   let n = 0;
@@ -36,6 +38,8 @@ function build() {
   for (const dir of PUBLIC_DIRS) total += copyTree(path.join(ROOT, dir), path.join(DEST, dir));
   if (!fs.existsSync(path.join(BODY_COACH_DIST, 'index.html'))) throw new Error('apps/body-coach/dist/index.html não existe: rode "npm run build:body-coach" antes.');
   total += copyTree(BODY_COACH_DIST, path.join(DEST, 'body-coach'));
+  if (!fs.existsSync(path.join(CONTABILIDADE_DIST, 'index.html'))) throw new Error('apps/contabilidade/dist/index.html não existe: rode "npm run build:contabilidade" antes.');
+  total += copyTree(CONTABILIDADE_DIST, path.join(DEST, 'contabilidade'));
   return total;
 }
 
