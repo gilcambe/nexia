@@ -317,6 +317,11 @@ async function executar(body, uid, db, ctx = {}) {
   // Loja: ofertas fitness do robô de afiliados (só leitura de um arquivo público, com cache de 1 h).
   if (acao === 'loja_ofertas') return [200, await require('./body-coach/ofertas').lojaOfertas()];
   if (acao === 'loja_fotos') return [200, await require('./body-coach/ofertas').lojaFotos()];
+  // Parcerias (empresas com cupom para os alunos): ler é grátis para todos; só o dono edita. Antes do bloqueio para aparecer sempre.
+  if (typeof acao === 'string' && acao.startsWith('parcerias_')) {
+    const r = await require('./body-coach/parceiros').parceirosAcoes(body, uid, db, ctx);
+    if (r) return r;
+  }
   // Turma (disputas com amigos, feed, academias, personal, aula ao vivo): grátis para todos, é o que traz gente nova.
   if (typeof acao === 'string' && /^(grupo|academia|personais|aula|cidade)_/.test(acao)) {
     const r = await require('./body-coach/turma').acoesTurma(body, uid, db, eu);

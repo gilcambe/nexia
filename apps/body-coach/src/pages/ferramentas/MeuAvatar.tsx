@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Card from '@/components/base/Card';
-import AvatarAnimado from '@/components/feature/AvatarAnimado';
+import AvatarVideo from '@/components/feature/AvatarVideo';
 import { useAuth } from '@/components/feature/AuthContext';
 import { CARDIOS, infoDe, type Movimento } from '@/lib/avatar/movimentos';
 import { usePersonagem } from '@/lib/avatar/usePersonagem';
@@ -27,7 +27,7 @@ export default function MeuAvatar() {
   return (
     <div className="space-y-3" data-testid="meu-avatar">
       <div className="relative">
-        <AvatarAnimado movimento={fase === 'fim' ? 'vitoria' : fase === 'pausa' ? 'cansado' : mov} velocidade={r.v} className="h-[52vh] min-h-[320px]" />
+        <AvatarVideo movimento={fase === 'fim' ? 'vitoria' : fase === 'pausa' ? 'cansado' : mov} className="h-[52vh] min-h-[320px]" />
         {fase === 'indo' && Math.floor(seg) % 40 < 7 && <p className="absolute inset-x-4 bottom-4 rounded-2xl bg-black/70 px-4 py-2 text-center text-base font-bold text-white" data-testid="fala"><span className="block text-xs font-semibold text-primary-300">{heroi.nome}</span>{heroi.frases[Math.floor(seg / 40) % heroi.frases.length]}</p>}
         {fase === 'escolher' && <span className="absolute bottom-3 left-3 rounded-full bg-black/60 px-3 py-1.5 text-sm font-bold text-white">{heroi.nome}</span>}
         {fase !== 'escolher' && (
@@ -47,7 +47,7 @@ export default function MeuAvatar() {
             <label className="text-xs text-foreground-600">Ritmo<select value={ritmo} onChange={(e) => setRitmo(Number(e.target.value))} className="mt-1 w-full rounded-lg border border-background-200 bg-background-50 px-3 py-2.5 text-sm text-foreground-950">{RITMOS.map((x, i) => <option key={x.n} value={i}>{x.n}</option>)}</select></label>
           </div>
           <button type="button" onClick={() => { setMsg(''); zerar(); setFase('indo'); falar(`${nome}. ${meta} minutos. Vamos juntos!`); }} className="mt-3 w-full rounded-xl bg-primary-500 py-3 text-sm font-bold text-white">Começar junto</button>
-          <p className="mt-2 text-xs text-foreground-600">Arraste a imagem para girar. Para trocar o atleta ou o lugar, abra <Link to="/ferramentas/personagem" className="font-semibold text-primary-700">Meu personagem</Link>.</p>
+          <p className="mt-2 text-xs text-foreground-600">Para trocar o atleta, abra <Link to="/ferramentas/personagem" className="font-semibold text-primary-700">Meu personagem</Link>.</p>
         </Card>
       ) : fase === 'fim' ? (
         <Card padding="p-4"><p className="font-heading text-lg font-bold text-foreground-950">Meta batida! 🎉</p><p className="text-sm text-foreground-700">{nome}: {Math.round(seg / 60)} minutos, cerca de {kcal} kcal.</p><button type="button" onClick={() => void salvar()} className="mt-3 w-full rounded-xl bg-primary-500 py-3 text-sm font-bold text-white">Salvar cardio</button></Card>
