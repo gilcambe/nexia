@@ -13,7 +13,23 @@ obrigações fiscais. Vite + React + Tailwind. Servido pelo Worker em `/contabil
   (CSV/OFX/TXT), casa os movimentos, mostra a fila de exceções e deixa lançar o que faltou
   já com a categoria sugerida.
 - `Obrigacoes.tsx` — agenda de obrigações do mês por empresa, com marcar "feito" e exportar.
-- `Ajustes.tsx` — cópia de segurança: baixar e restaurar os dados (engrenagem, fora do menu).
+- `Entrar.tsx` — login/cadastro (e-mail e senha) de **contador** ou **cliente**.
+- `Ajustes.tsx` — conta (entrar/sair, nuvem), cópia de segurança e restaurar (engrenagem, fora do menu).
+
+## Conta e nuvem (`src/lib`)
+
+Login e sincronização reaproveitam o Firebase GRÁTIS do KERNEX (mesmo projeto do Body Coach):
+a configuração pública vem do Worker em `/api/firebase-config` (nenhuma chave no código).
+
+- `nuvem.ts` — cliente Firebase (Auth + Firestore), singleton; devolve `null` sem backend
+  (prévia local), e aí o app segue só no aparelho.
+- `conta.tsx` — `ContaProvider`/`useConta`: `entrar`, `criar(nome, email, senha, papel)`, `sair`.
+- `sincronizar.ts` — cada conta guarda TODO o escritório num único documento
+  `contabilidade_users/{uid}/estado/atual`; puxa ao entrar e envia (com atraso) a cada mudança.
+  Uso mínimo do plano grátis: 1 leitura ao entrar, 1 gravação por alteração.
+
+Regras do Firestore em `firestore.rules` (`contabilidade_users/{uid}`): cada conta só lê/grava o
+que é seu. Publicação das regras é **manual** (workflow `publicar-regras`).
 
 ## Regras puras (`src/lib`) — sem tela nem banco, testáveis no node
 
