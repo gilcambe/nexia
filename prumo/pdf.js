@@ -5,7 +5,27 @@
   const MAX = 5;
   const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
   const WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-  const ehPdf = (a) => !!a && (a.type === 'application/pdf' || /\.pdf$/i.test(a.name || ''));
+  const ehPdf = (a) => !!a && (a.type === 'application/pdf' || /\.pdf$/i.test(a.name || '') || (typeof a === 'string' && (a.startsWith('data:application/pdf') || /\.pdf(\?.*)?$/i.test(a))));
+
+  /** Detecta se o arquivo, buffer ou mensagem indica PDF protegido por senha. */
+  function detectarSenhaPdf(entrada) {
+    if (!entrada) return false;
+    if (typeof entrada === 'object') {
+      if (entrada.comSenha || entrada.com_senha || entrada.protegido || entrada.password || entrada.encrypted) return true;
+      if (entrada.name === 'PasswordException' || /password|senha/i.test(entrada.message || '')) return true;
+      if (entrada instanceof Uint8Array || (typeof Buffer !== 'undefined' && Buffer.isBuffer && Buffer.isBuffer(entrada))) {
+        const str = String.fromCharCode.apply(null, entrada.subarray(0, Math.min(entrada.length, 2048)));
+        return /\/Encrypt\b/i.test(str);
+      }
+      entrada = entrada.texto || entrada.corpo || entrada.mensagem || entrada.erro || '';
+    }
+    if (typeof entrada !== 'string') return false;
+    return (
+      /\/Encrypt\b/i.test(entrada) ||
+      /senha|password|protegid[oa]|criptografad[oa]|encrypted|digite\s+os\s+(?:primeiros|últimos|\d+)?\s*dígitos|insira\s+a\s+senha|informe\s+(?:a\s+)?senha/i.test(entrada)
+    );
+  }
+
   /** Quantas páginas ler de cada arquivo sem passar de MAX imagens no total. */
   function planejar(arquivos, max = MAX) {
     let resta = max; const plano = []; let cortou = false;
@@ -21,6 +41,11 @@
   function carregarPdfJs() {
     if (raiz.pdfjsLib) return Promise.resolve(raiz.pdfjsLib);
     if (!carregando) carregando = new Promise((ok, falha) => {
+      if (typeof document === 'undefined') {
+        carregando = null;
+        falha(new Error('pdf.js não disponível neste ambiente sem DOM'));
+        return;
+      }
       const s = document.createElement('script'); s.src = PDFJS;
       s.onload = () => { raiz.pdfjsLib.GlobalWorkerOptions.workerSrc = WORKER; ok(raiz.pdfjsLib); };
       s.onerror = () => { carregando = null; falha(new Error('Não consegui abrir o leitor de PDF. Confira a internet ou mande um print.')); };
@@ -32,7 +57,17 @@
     const lib = await carregarPdfJs();
     // 17/11: no celular do dono o PDF do holerite 'não abria' sem dizer por quê. Agora a mensagem traz o motivo (código curto).
     let bytes;
-    try { bytes = new Uint8Array(await arquivo.arrayBuffer()); } catch (e) {
+    try {
+      if (arquivo instanceof Uint8Array) {
+        bytes = arquivo;
+      } else if (typeof Buffer !== 'undefined' && Buffer.isBuffer && Buffer.isBuffer(arquivo)) {
+        bytes = new Uint8Array(arquivo);
+      } else if (arquivo && typeof arquivo.arrayBuffer === 'function') {
+        bytes = new Uint8Array(await arquivo.arrayBuffer());
+      } else {
+        throw new Error('Formato não suportado');
+      }
+    } catch (e) {
       throw new Error('O celular não entregou o arquivo (' + ((e && e.name) || 'erro') + '). Baixe o PDF para o aparelho e escolha de novo, ou tire um print.');
     }
     if (!bytes.length) throw new Error('O arquivo veio vazio. Baixe o PDF para o aparelho e escolha de novo, ou tire um print.');
@@ -53,6 +88,42 @@
     await p.render({ canvasContext: ctx, viewport: vp }).promise;
     return c.toDataURL('image/jpeg', 0.8);
   }
+
+  /** Extrai texto completo de todas as páginas do documento aberto pelo pdfjs. */
+  async function extrairTextoDoc(doc, maxPaginas = 10) {
+    if (!doc || typeof doc.getPage !== 'function') return '';
+    const total = Math.min(doc.numPages || 1, maxPaginas);
+    const partes = [];
+    for (let i = 1; i <= total; i++) {
+      try {
+        const p = await doc.getPage(i);
+        const conteudo = await p.getTextContent();
+        const textoPagina = (conteudo.items || []).map((it) => (it && it.str) || '').join(' ');
+        partes.push(textoPagina);
+      } catch (_) {
+        // Segue para a próxima página em caso de erro pontual
+      }
+    }
+    return partes.join('\n');
+  }
+
+  /** Abre o PDF e extrai o texto diretamente, útil para leitura de faturas e boletos em anexos. */
+  async function extrairTextoPdf(arquivoOuBuffer, maxPaginas = 10) {
+    if (!arquivoOuBuffer) return '';
+    if (detectarSenhaPdf(arquivoOuBuffer)) {
+      throw new Error('Este PDF tem senha. Abra no app do banco e tire um print da página.');
+    }
+    try {
+      const doc = await abrir(arquivoOuBuffer);
+      return await extrairTextoDoc(doc, maxPaginas);
+    } catch (err) {
+      if (detectarSenhaPdf(err)) {
+        throw new Error('Este PDF tem senha. Abra no app do banco e tire um print da página.');
+      }
+      throw err;
+    }
+  }
+
   /** Fotos e PDFs → lista de imagens (data-URL), no máximo 5. `reduzir` é o mesmo das fotos. */
   /** PDF inteiro como data URL (o servidor lê). 18/11: renderizar no celular do dono falhava. */
   async function pdfCru(a) {
@@ -84,7 +155,19 @@
     }
     return { imagens, cortou };
   }
-  const api = { ehPdf, planejar, paraImagens, paraImagensAntigo, pdfCru, MAX };
+  const api = {
+    ehPdf,
+    planejar,
+    paraImagens,
+    paraImagensAntigo,
+    pdfCru,
+    abrir,
+    pagina,
+    detectarSenhaPdf,
+    extrairTextoDoc,
+    extrairTextoPdf,
+    MAX
+  };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else { raiz.MB = raiz.MB || {}; raiz.MB.pdf = api; }
 })(typeof window !== 'undefined' ? window : globalThis);
