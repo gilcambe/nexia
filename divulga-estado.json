@@ -10,25 +10,6 @@
   ],
   "historico": [
     {
-      "quando": "2026-11-27T19:28:49.490Z",
-      "id": null,
-      "cliente": "body-coach",
-      "resultados": [
-        {
-          "canal": "facebook",
-          "ok": true,
-          "ref": "1380111745183159_122115181485518156"
-        },
-        {
-          "canal": "instagram",
-          "ok": true,
-          "ref": "18116332895619819"
-        }
-      ],
-      "formato": "foto",
-      "serie": "mito-verdade"
-    },
-    {
       "quando": "2026-11-28T03:56:18.023Z",
       "id": null,
       "cliente": "body-coach",
@@ -1148,6 +1129,25 @@
       ],
       "formato": "reel",
       "serie": "mito-verdade"
+    },
+    {
+      "quando": "2027-01-02T16:54:51.625Z",
+      "id": null,
+      "cliente": "body-coach",
+      "resultados": [
+        {
+          "canal": "facebook",
+          "ok": false,
+          "erro": "Facebook: Error validating access token: The session has been invalidated because the user changed their password or Facebook has changed the session for security reasons."
+        },
+        {
+          "canal": "instagram",
+          "ok": false,
+          "erro": "Instagram mídia: Error validating access token: The session has been invalidated because the user changed their password or Facebook has changed the session for security reasons."
+        }
+      ],
+      "formato": "foto",
+      "serie": "bastidores"
     }
   ],
   "seguidores": [
