@@ -108,4 +108,8 @@ export function porContraparte(resultado) {
   return [...g.values()].sort((a, b) => b.total - a.total);
 }
 
+// Nota: A lógica de IO (leitura de arquivos como FileReader) foi removida deste arquivo 
+// para permitir testes unitários em ambiente Node.js. 
+// Utilize src/lib/importar.js para processamento de arquivos completos.
+
 function limpo(x) { const { _i, _c, _t, _usado, _casado, ...resto } = x; return resto; }
