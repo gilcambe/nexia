@@ -1,194 +1,111 @@
-// apps/contabilidade/src/lib/conciliacao.js
-// Motor de conciliação bancária puro: lê extratos (CSV/OFX simulados ou parseados),
-// concilia com lançamentos contábeis, gera fila de exceções e agrupa por contraparte.
-// Integrado com o classificador contábil inteligente.
+// Coração do KERNEX Contabilidade: conciliação banco × sistema, feita em CÓDIGO (conta exata, sem limite de IA).
+// A IA entra só depois, para ler PDF difícil e sugerir classificação — aqui é tudo determinístico e testável.
 
-import { sugerirConta, aprender } from './classificacao.js';
+const cent = (v) => Math.round((Number(v) || 0) * 100);
+const reais = (c) => Math.round(c) / 100;
 
-function normalizarTexto(texto) {
-  if (texto == null) return '';
-  return String(texto)
-    .trim()
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '');
+// Lê um valor em real escrito de vários jeitos: "1.234,56", "1234.56", "R$ 1.234,56", "-50,00".
+export function lerValor(txt) {
+  if (typeof txt === 'number') return txt;
+  let s = String(txt).trim().replace(/r\$|\s/gi, '');
+  const neg = /^-/.test(s) || /\)$/.test(s);
+  s = s.replace(/[()]/g, '').replace(/^-/, '');
+  if (s.includes(',') && s.includes('.')) s = s.replace(/\./g, '').replace(',', '.'); // 1.234,56
+  else if (s.includes(',')) s = s.replace(',', '.'); // 1234,56
+  const n = parseFloat(s);
+  if (!Number.isFinite(n)) return NaN;
+  return neg ? -n : n;
 }
 
-function parsearData(str) {
-  if (!str) return new Date().toISOString().slice(0, 10);
-  const s = String(str).trim();
-  // Formato AAAA-MM-DD
-  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
-  // Formato DD/MM/AAAA
-  const partes = s.split('/');
-  if (partes.length === 3) {
-    return `${partes[2]}-${partes[1].padStart(2, '0')}-${partes[0].padStart(2, '0')}`;
-  }
-  return s;
-}
-
-/**
- * Lê extrato em formato texto (CSV simples ou OFX simplificado)
- * e devolve array de movimentações padronizadas.
- */
-function lerExtrato(conteudoTexto, formato = 'csv') {
-  if (!conteudoTexto || typeof conteudoTexto !== 'string') return [];
-  const linhas = conteudoTexto.split(/\r?\n/);
-  const movimentacoes = [];
-
-  if (formato.toLowerCase() === 'ofx') {
-    // Parser OFX básico simplificado para testes e uso leve
-    let dataAtual = '';
-    let valorAtual = 0;
-    let descAtual = '';
-    let docAtual = '';
-
-    for (const linha of linhas) {
-      const l = linha.trim();
-      if (l.startsWith('<DTPOSTED>')) {
-        const raw = l.replace('<DTPOSTED>', '').replace('</DTPOSTED>', '').trim();
-        if (raw.length >= 8) {
-          dataAtual = `${raw.slice(0, 4)}-${raw.slice(4, 6)}-${raw.slice(6, 8)}`;
-        }
-      } else if (l.startsWith('<TRNAMT>')) {
-        valorAtual = parseFloat(l.replace('<TRNAMT>', '').replace('</TRNAMT>', '').trim()) || 0;
-      } else if (l.startsWith('<MEMO>') || l.startsWith('<NAME>')) {
-        const tag = l.startsWith('<MEMO>') ? 'MEMO' : 'NAME';
-        descAtual = l.replace(`<${tag}>`, '').replace(`</${tag}>`, '').trim();
-      } else if (l.startsWith('</STMTTRN>')) {
-        if (dataAtual || valorAtual !== 0) {
-          movimentacoes.push({
-            id: 'mov_' + Math.random().toString(36).slice(2, 9),
-            data: parsearData(dataAtual),
-            descricao: descAtual || 'Transação OFX',
-            contraparte: descAtual || 'Desconhecido',
-            valor: Math.abs(valorAtual),
-            tipo: valorAtual < 0 ? 'saida' : 'entrada',
-            documento: docAtual,
-          });
-        }
-        dataAtual = '';
-        valorAtual = 0;
-        descAtual = '';
-        docAtual = '';
-      }
-    }
-    return movimentacoes;
-  }
-
-  // Padrão CSV: data,descricao,valor,contraparte (com ou sem cabeçalho)
-  let primeira = true;
-  for (const linha of linhas) {
-    if (!linha.trim()) continue;
-    const colunas = linha.split(',').map((c) => c.trim().replace(/^["']|["']$/g, ''));
-    
-    if (primeira && (normalizarTexto(colunas[0]).includes('data') || normalizarTexto(colunas[1]).includes('desc'))) {
-      primeira = false;
-      continue;
-    }
-    primeira = false;
-
-    if (colunas.length >= 3) {
-      const data = parsearData(colunas[0]);
-      const descricao = colunas[1] || '';
-      const valorNum = parseFloat(String(colunas[2]).replace(',', '.')) || 0;
-      const contraparte = colunas[3] || descricao || 'Diversos';
-
-      movimentacoes.push({
-        id: 'mov_' + Math.random().toString(36).slice(2, 9),
-        data,
-        descricao,
-        contraparte,
-        valor: Math.abs(valorNum),
-        tipo: valorNum < 0 ? 'saida' : 'entrada',
-      });
-    }
-  }
-
-  return movimentacoes;
-}
-
-/**
- * Realiza a conciliação entre movimentações de extrato e lançamentos contábeis já existentes.
- */
-function conciliar(movimentacoes = [], lancamentosExistentes = [], historico = {}, regras = {}) {
- movimentacoes = Array.isArray(movimentacoes) ? movimentacoes : [];
- lancamentosExistentes = Array.isArray(lancamentosExistentes) ? lancamentosExistentes : [];
-
- const conciliados = [];
- const excecoes = [];
-
- const mapaLancamentos = new Map();
- for (const l of lancamentosExistentes) {
-   if (!l) continue;
-   const chave = `${String(l.data).slice(0, 10)}_${Math.round(Number(l.valor || 0) * 100)}`;
-   if (!mapaLancamentos.has(chave)) {
-     mapaLancamentos.set(chave, []);
-   }
-   mapaLancamentos.get(chave).push(l);
- }
-
- for (const mov of movimentacoes) {
-   const chaveMov = `${String(mov.data).slice(0, 10)}_${Math.round(Number(mov.valor || 0) * 100)}`;
-   const candidatos = mapaLancamentos.get(chaveMov);
-
-   if (candidatos && candidatos.length > 0) {
-     const lancamentoMatch = candidatos.shift();
-     conciliados.push({
-       movimentacao: mov,
-       lancamento: lancamentoMatch,
-       status: 'conciliado',
-     });
-   } else {
-     // Sem match direto: vai para a fila de exceções com sugestão inteligente de conta
-     const sugestao = sugerirConta(mov, historico, regras);
-     excecoes.push({
-       movimentacao: mov,
-       sugestao,
-       status: 'pendente',
-     });
-   }
- }
-
- return {
-   conciliados,
-   excecoes,
-   totalMovimentacoes: movimentacoes.length,
-   totalConciliados: conciliados.length,
-   totalExcecoes: excecoes.length,
- };
-}
-
-/**
- * Retorna itens da fila de exceções.
- */
-function filaExcecoes(movimentacoes = [], lancamentosExistentes = [], historico = {}, regras = {}) {
-  const resultado = conciliar(movimentacoes, lancamentosExistentes, historico, regras);
-  return resultado.excecoes;
-}
-
-/**
- * Agrupa movimentações por contraparte para facilitar análise em lote.
- */
-function porContraparte(movimentacoes = []) {
-  const grupos = {};
-  for (const mov of movimentacoes) {
-    if (!mov) continue;
-    const cp = mov.contraparte || 'Diversos';
-    if (!grupos[cp]) {
-      grupos[cp] = { contraparte: cp, movimentacoes: [], total: 0 };
-    }
-    grupos[cp].movimentacoes.push(mov);
-    grupos[cp].total += Number(mov.valor || 0);
-  }
-  return Object.values(grupos);
-}
-
-module.exports = {
-  lerExtrato,
-  conciliar,
-  filaExcecoes,
-  porContraparte,
-  sugerirConta,
-  aprender,
+const umaData = (txt) => {
+  const s = String(txt).trim();
+  let m = /(\d{4})-(\d{2})-(\d{2})/.exec(s); if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+  m = /(\d{2})\/(\d{2})\/(\d{4})/.exec(s); if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+  m = /^(\d{4})(\d{2})(\d{2})/.exec(s); if (m) return `${m[1]}-${m[2]}-${m[3]}`; // OFX AAAAMMDD
+  return null;
 };
+
+// Lê o extrato do banco de texto: OFX simples, ou CSV "data;descrição;valor" (; ou , ou tab).
+// Entrada no banco = valor positivo; saída = negativo.
+export function lerExtrato(texto) {
+  const t = String(texto || '');
+  const movs = [];
+  if (/<STMTTRN>/i.test(t)) {
+    for (const bloco of t.split(/<STMTTRN>/i).slice(1)) {
+      const data = umaData((/<DTPOSTED>([^<\n]+)/i.exec(bloco) || [])[1] || '');
+      const valor = lerValor((/<TRNAMT>([^<\n]+)/i.exec(bloco) || [])[1] || 'NaN');
+      const memo = ((/<(?:MEMO|NAME)>([^<\n]+)/i.exec(bloco) || [])[1] || '').trim();
+      if (data && Number.isFinite(valor)) movs.push(mov(data, valor, memo));
+    }
+    return movs;
+  }
+  for (const linha of t.split(/\r?\n/)) {
+    if (!linha.trim()) continue;
+    // Extrato BR usa ';' (porque a vírgula é o decimal). Só cai no ',' se não houver ';'/tab.
+    let col = linha.split(/[;\t]/).map((x) => x.trim().replace(/^"|"$/g, ''));
+    if (col.length < 2) col = linha.split(',').map((x) => x.trim().replace(/^"|"$/g, ''));
+    if (col.length < 2) continue;
+    const data = umaData(col[0]); if (!data) continue;
+    const valor = lerValor(col[col.length - 1]);
+    if (!Number.isFinite(valor)) continue;
+    movs.push(mov(data, valor, col.slice(1, -1).join(' ').trim()));
+  }
+  return movs;
+}
+
+const mov = (data, valor, descricao) => ({ data, valor: reais(cent(valor)), descricao: descricao || '', tipo: valor >= 0 ? 'entrada' : 'saida' });
+
+const diasEntre = (a, b) => Math.abs((new Date(a) - new Date(b)) / 86400000);
+
+// Concilia os movimentos do extrato com os lançamentos do sistema (razão/livro-caixa).
+// Casa por valor igual + mesmo tipo + data próxima (janela em dias). Guloso pela data mais perto.
+export function conciliar(extrato, lancamentos, { janelaDias = 3 } = {}) {
+  const movs = (extrato || []).map((m, i) => ({ ...m, _i: i, _c: cent(Math.abs(m.valor)), _t: m.tipo }));
+  const lans = (lancamentos || []).map((l, i) => ({ ...l, _i: i, _c: cent(Math.abs(l.valor)), _t: l.tipo, _usado: false }));
+  const casados = [];
+  for (const mv of movs) {
+    let melhor = null, melhorD = Infinity;
+    for (const l of lans) {
+      if (l._usado || l._c !== mv._c || l._t !== mv._t) continue;
+      const d = diasEntre(mv.data, l.data);
+      if (d <= janelaDias && d < melhorD) { melhor = l; melhorD = d; }
+    }
+    if (melhor) { melhor._usado = true; mv._casado = true; casados.push({ extrato: limpo(mv), lancamento: limpo(melhor), dias: melhorD }); }
+  }
+  const soNoBanco = movs.filter((m) => !m._casado).map(limpo);        // no banco, sem lançamento (ex.: pagamento sem nota)
+  const soNoSistema = lans.filter((l) => !l._usado).map(limpo);       // lançado, mas não achou no extrato
+  const saldoExtrato = reais((extrato || []).reduce((s, m) => s + cent(m.valor), 0));
+  const saldoSistema = reais((lancamentos || []).reduce((s, l) => s + cent(l.tipo === 'saida' ? -Math.abs(l.valor) : Math.abs(l.valor)), 0));
+  return {
+    casados,
+    soNoBanco,
+    soNoSistema,
+    saldoExtrato,
+    saldoSistema,
+    diferenca: reais(cent(saldoExtrato) - cent(saldoSistema)),
+    bate: cent(saldoExtrato) === cent(saldoSistema),
+    taxa: movs.length ? Math.round((casados.length / movs.length) * 100) : 0,
+  };
+}
+
+// Fila de exceções: o que o contador precisa olhar, com um motivo sugerido.
+export function filaExcecoes(resultado) {
+  const fila = [];
+  for (const m of resultado.soNoBanco) fila.push({ ...m, origem: 'banco', motivo: m.tipo === 'saida' ? 'saída sem lançamento (pagamento sem nota?)' : 'entrada sem lançamento (cliente ou sócio?)' });
+  for (const l of resultado.soNoSistema) fila.push({ ...l, origem: 'sistema', motivo: 'lançado, mas não achei no extrato' });
+  return fila;
+}
+
+// Agrupa os casados por contraparte (categoria/descrição) — o efeito das "377 abas", sem virar 377 abas.
+export function porContraparte(resultado) {
+  const g = new Map();
+  for (const c of resultado.casados) {
+    const nome = (c.lancamento.categoria || c.lancamento.descricao || c.extrato.descricao || 'Sem nome').trim();
+    const at = g.get(nome) || { contraparte: nome, itens: 0, total: 0 };
+    at.itens += 1; at.total = reais(cent(at.total) + cent(Math.abs(c.lancamento.valor)));
+    g.set(nome, at);
+  }
+  return [...g.values()].sort((a, b) => b.total - a.total);
+}
+
+function limpo(x) { const { _i, _c, _t, _usado, _casado, ...resto } = x; return resto; }

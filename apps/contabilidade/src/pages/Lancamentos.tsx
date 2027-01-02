@@ -1,246 +1,115 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import useLoja from '../../../../src/lib/usar.ts';
-import { dinheiro, dataCurta, hoje } from '../../../../src/lib/formato.js';
+import { useState } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { empresa, lancamentos, salvarLancamento, apagarLancamento, relatorio } from '../lib/dados.js';
+import { dinheiro, dataCurta, hoje, MESES } from '../lib/formato.js';
+import { useLoja } from '../lib/usar';
 
 export default function Lancamentos() {
-  const navigate = useNavigate();
-  const { empresas, lancamentos, salvarLancamento, apagarLancamento } = useLoja();
-  const listaEmpresas = empresas();
+  useLoja();
+  const { id } = useParams();
+  const nav = useNavigate();
+  const emp = empresa(id!);
+  const [form, setForm] = useState<any | null>(null);
 
-  const [empresaId, setEmpresaId] = useState(listaEmpresas[0]?.id || 'todas');
-  const [tipo, setTipo] = useState('receita');
-  const [descricao, setDescricao] = useState('');
-  const [valor, setValor] = useState('');
-  const [data, setData] = useState(hoje());
-  const [categoria, setCategoria] = useState('geral');
-  const [busca, setBusca] = useState('');
+  if (!emp) {
+    return (
+      <div className="space-y-3">
+        <p className="text-slate-500">Empresa não encontrada.</p>
+        <button onClick={() => nav('/empresas')} className="text-kernexAzul font-semibold">← Empresas</button>
+      </div>
+    );
+  }
 
-  const listaLancs = lancamentos(empresaId);
+  const agora = new Date();
+  const rel = relatorio(emp.id, agora.getFullYear(), agora.getMonth());
+  const ls = lancamentos(emp.id);
+  const novo = () => ({ id: '', empresaId: emp.id, tipo: 'entrada', data: hoje(), valor: '', categoria: '', descricao: '' });
 
-  const lancaFiltro = listaLancs.filter((l: any) => {
-    if (!busca) return true;
-    const txt = `${l.descricao} ${l.categoria}`.toLowerCase();
-    return txt.includes(busca.toLowerCase());
-  });
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!descricao.trim() || !valor) return;
-    const targetEmpresaId = empresaId === 'todas' ? listaEmpresas[0]?.id : empresaId;
-    if (!targetEmpresaId) return;
-
-    salvarLancamento({
-      empresaId: targetEmpresaId,
-      tipo,
-      descricao: descricao.trim(),
-      valor: Number(valor),
-      data,
-      categoria,
-    });
-
-    setDescricao('');
-    setValor('');
+  const guardar = () => {
+    if (!form.data || !(Number(form.valor) > 0)) return;
+    salvarLancamento({ ...form, valor: Number(form.valor) });
+    setForm(null);
   };
 
-  const portalId = empresaId === 'todas' ? listaEmpresas[0]?.id : empresaId;
-
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground-950">Lançamentos Fiscais</h1>
-          <p className="text-sm text-foreground-500">Controle de receitas e despesas por empresa.</p>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <select
-            className="rounded-lg border border-foreground-200 bg-background px-3 py-2 text-sm text-foreground-900"
-            value={empresaId}
-            onChange={(e) => setEmpresaId(e.target.value)}
-          >
-            <option value="todas">Todas as Empresas</option>
-            {listaEmpresas.map((e: any) => (
-              <option key={e.id} value={e.id}>
-                {e.nome}
-              </option>
-            ))}
-          </select>
-
-          {portalId && portalId !== 'todas' && (
-            <button
-              type="button"
-              onClick={() => navigate(`/portal/${portalId}`)}
-              className="inline-flex items-center gap-2 rounded-lg bg-foreground-900 px-4 py-2 text-sm font-medium text-background hover:bg-foreground-800 transition-colors"
-            >
-              Abrir portal do cliente
-            </button>
-          )}
-        </div>
+    <div className="space-y-5">
+      <button onClick={() => nav('/empresas')} className="text-sm text-slate-500 hover:text-kernexAzul">← Empresas</button>
+      <div>
+        <h1 className="text-2xl font-extrabold text-tinta">{emp.nome}</h1>
+        <p className="text-slate-500 text-sm">{emp.regime === 'presumido' ? 'Lucro Presumido' : 'Simples Nacional'} · livro-caixa de {MESES[agora.getMonth()]}</p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="bg-background border border-foreground-200 rounded-xl p-5 shadow-xs">
-          <h2 className="text-lg font-semibold text-foreground-950 mb-4">Novo Lançamento</h2>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label className="block text-xs font-medium text-foreground-700 mb-1">Tipo</label>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setTipo('receita')}
-                  className={`py-2 text-sm font-medium rounded-lg border transition-colors ${
-                    tipo === 'receita'
-                      ? 'bg-emerald-50 border-emerald-500 text-emerald-700'
-                      : 'border-foreground-200 text-foreground-700 hover:bg-background-50'
-                  }`}
-                >
-                  Receita
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTipo('despesa')}
-                  className={`py-2 text-sm font-medium rounded-lg border transition-colors ${
-                    tipo === 'despesa'
-                      ? 'bg-rose-50 border-rose-500 text-rose-700'
-                      : 'border-foreground-200 text-foreground-700 hover:bg-background-50'
-                  }`}
-                >
-                  Despesa
-                </button>
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-foreground-700 mb-1">Descrição</label>
-              <input
-                type="text"
-                className="w-full rounded-lg border border-foreground-200 px-3 py-2 text-sm text-foreground-900"
-                placeholder="Ex: Venda de software, Aluguel..."
-                value={descricao}
-                onChange={(e) => setDescricao(e.target.value)}
-                required
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-medium text-foreground-700 mb-1">Valor (R$)</label>
-                <input
-                  type="number"
-                  step="0.01"
-                  className="w-full rounded-lg border border-foreground-200 px-3 py-2 text-sm text-foreground-900"
-                  placeholder="0,00"
-                  value={valor}
-                  onChange={(e) => setValor(e.target.value)}
-                  required
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-foreground-700 mb-1">Data</label>
-                <input
-                  type="date"
-                  className="w-full rounded-lg border border-foreground-200 px-3 py-2 text-sm text-foreground-900"
-                  value={data}
-                  onChange={(e) => setData(e.target.value)}
-                  required
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-foreground-700 mb-1">Categoria</label>
-              <select
-                className="w-full rounded-lg border border-foreground-200 px-3 py-2 text-sm text-foreground-900"
-                value={categoria}
-                onChange={(e) => setCategoria(e.target.value)}
-              >
-                <option value="geral">Geral</option>
-                <option value="vendas">Vendas / Faturamento</option>
-                <option value="servicos">Prestação de Serviços</option>
-                <option value="operacional">Despesas Operacionais</option>
-                <option value="impostos">Impostos e Taxas</option>
-                <option value="pessoal">Pessoal / Pró-labore</option>
-              </select>
-            </div>
-
-            <button
-              type="submit"
-              className="w-full rounded-lg bg-foreground-900 py-2.5 text-sm font-medium text-background hover:bg-foreground-800 transition-colors"
-            >
-              Adicionar Lançamento
-            </button>
-          </form>
-        </div>
-
-        <div className="lg:col-span-2 bg-background border border-foreground-200 rounded-xl p-5 shadow-xs flex flex-col">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
-            <h2 className="text-lg font-semibold text-foreground-950">Histórico</h2>
-            <input
-              type="text"
-              placeholder="Buscar lançamento..."
-              className="rounded-lg border border-foreground-200 px-3 py-1.5 text-sm text-foreground-900 w-full sm:w-60"
-              value={busca}
-              onChange={(e) => setBusca(e.target.value)}
-            />
-          </div>
-
-          <div className="flex-1 overflow-x-auto">
-            {lancaFiltro.length === 0 ? (
-              <div className="text-center py-12 text-foreground-400 text-sm">
-                Nenhum lançamento encontrado.
-              </div>
-            ) : (
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-foreground-200 text-xs font-semibold text-foreground-500">
-                    <th className="py-2.5 px-3">Data</th>
-                    <th className="py-2.5 px-3">Empresa</th>
-                    <th className="py-2.5 px-3">Descrição</th>
-                    <th className="py-2.5 px-3">Categoria</th>
-                    <th className="py-2.5 px-3 text-right">Valor</th>
-                    <th className="py-2.5 px-3 text-center">Ações</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-foreground-100 text-sm">
-                  {lancaFiltro.map((l: any) => {
-                    const empObj = listaEmpresas.find((e: any) => e.id === l.empresaId);
-                    return (
-                      <tr key={l.id} className="hover:bg-background-50 transition-colors">
-                        <td className="py-3 px-3 text-foreground-600 whitespace-nowrap">
-                          {dataCurta(l.data)}
-                        </td>
-                        <td className="py-3 px-3 font-medium text-foreground-900 truncate max-w-[120px]">
-                          {empObj ? empObj.nome : l.empresaId}
-                        </td>
-                        <td className="py-3 px-3 text-foreground-900">{l.descricao}</td>
-                        <td className="py-3 px-3 text-foreground-500 capitalize">{l.categoria}</td>
-                        <td
-                          className={`py-3 px-3 text-right font-semibold whitespace-nowrap ${
-                            l.tipo === 'despesa' ? 'text-rose-600' : 'text-emerald-600'
-                          }`}
-                        >
-                          {l.tipo === 'despesa' ? '-' : '+'}
-                          {dinheiro(l.valor)}
-                        </td>
-                        <td className="py-3 px-3 text-center whitespace-nowrap">
-                          <button
-                            type="button"
-                            onClick={() => apagarLancamento(l.id)}
-                            className="text-foreground-400 hover:text-rose-600 transition-colors text-xs font-medium"
-                          >
-                            Excluir
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            )}
-          </div>
-        </div>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <Mini titulo="Entradas" valor={dinheiro(rel.entradas)} cor="text-emerald-600" />
+        <Mini titulo="Saídas" valor={dinheiro(rel.saidas)} cor="text-rose-600" />
+        <Mini titulo="Resultado" valor={dinheiro(rel.resultado)} cor={rel.resultado >= 0 ? 'text-emerald-600' : 'text-rose-600'} />
+        <Mini titulo={`Imposto estimado (${Math.round(rel.aliquota * 100)}%)`} valor={dinheiro(rel.impostoEstimado)} cor="text-tinta" />
       </div>
+      <p className="text-xs text-slate-400 -mt-2">Imposto é só uma estimativa sobre o faturamento. A apuração oficial é do contador.</p>
+
+      <div className="flex items-center justify-between">
+        <h2 className="text-sm font-semibold text-slate-500">Lançamentos</h2>
+        <button onClick={() => setForm(novo())} className="px-4 py-2 rounded-full bg-kernexAzul text-white text-sm font-semibold">+ Lançar</button>
+      </div>
+
+      <div className="space-y-2">
+        {ls.length === 0 && <p className="text-slate-500 text-sm">Nenhum lançamento neste mês.</p>}
+        {ls.map((l) => (
+          <div key={l.id} className="bg-white rounded-2xl border border-slate-200 p-3 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <span className={'w-2 h-2 rounded-full ' + (l.tipo === 'entrada' ? 'bg-emerald-500' : 'bg-rose-500')} />
+              <div className="min-w-0">
+                <div className="font-medium text-tinta truncate">{l.categoria || (l.tipo === 'entrada' ? 'Entrada' : 'Saída')}</div>
+                <div className="text-xs text-slate-500 truncate">{dataCurta(l.data)} · {l.descricao || '—'}</div>
+              </div>
+            </div>
+            <div className="flex items-center gap-3">
+              <span className={'font-semibold ' + (l.tipo === 'entrada' ? 'text-emerald-600' : 'text-rose-600')}>
+                {l.tipo === 'entrada' ? '+' : '−'} {dinheiro(l.valor)}
+              </span>
+              <button onClick={() => setForm({ ...l, valor: String(l.valor) })} className="text-xs text-slate-500 hover:text-kernexAzul">Editar</button>
+              <button onClick={() => { if (confirm('Apagar este lançamento?')) apagarLancamento(l.id); }} className="text-xs text-rose-500 hover:text-rose-700">Apagar</button>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {form && (
+        <div className="fixed inset-0 z-30 bg-black/40 flex items-end sm:items-center justify-center p-4" onClick={() => setForm(null)}>
+          <div className="bg-white rounded-2xl w-full max-w-md p-5 space-y-3" onClick={(ev) => ev.stopPropagation()}>
+            <h2 className="font-bold text-lg text-tinta">{form.id ? 'Editar lançamento' : 'Novo lançamento'}</h2>
+            <div className="flex gap-2">
+              {(['entrada', 'saida'] as const).map((t) => (
+                <button key={t} onClick={() => setForm({ ...form, tipo: t })}
+                  className={'flex-1 py-2 rounded-xl text-sm font-semibold border ' + (form.tipo === t ? (t === 'entrada' ? 'bg-emerald-500 text-white border-emerald-500' : 'bg-rose-500 text-white border-rose-500') : 'border-slate-300 text-slate-600')}>
+                  {t === 'entrada' ? 'Entrada' : 'Saída'}
+                </button>
+              ))}
+            </div>
+            <label className="block"><span className="text-xs text-slate-500">Data</span>
+              <input type="date" value={form.data} onChange={(ev) => setForm({ ...form, data: ev.target.value })} className="w-full mt-1 border border-slate-300 rounded-xl px-3 py-2" /></label>
+            <label className="block"><span className="text-xs text-slate-500">Valor (R$)</span>
+              <input type="number" inputMode="decimal" value={form.valor} onChange={(ev) => setForm({ ...form, valor: ev.target.value })} className="w-full mt-1 border border-slate-300 rounded-xl px-3 py-2" /></label>
+            <label className="block"><span className="text-xs text-slate-500">Categoria</span>
+              <input value={form.categoria} onChange={(ev) => setForm({ ...form, categoria: ev.target.value })} className="w-full mt-1 border border-slate-300 rounded-xl px-3 py-2" /></label>
+            <label className="block"><span className="text-xs text-slate-500">Descrição</span>
+              <input value={form.descricao} onChange={(ev) => setForm({ ...form, descricao: ev.target.value })} className="w-full mt-1 border border-slate-300 rounded-xl px-3 py-2" /></label>
+            <div className="flex justify-end gap-2 pt-2">
+              <button onClick={() => setForm(null)} className="px-4 py-2 text-sm text-slate-500">Cancelar</button>
+              <button onClick={guardar} className="px-4 py-2 rounded-full bg-kernexAzul text-white text-sm font-semibold">Salvar</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Mini({ titulo, valor, cor }: { titulo: string; valor: string; cor: string }) {
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-white p-3">
+      <div className="text-xs text-slate-500">{titulo}</div>
+      <div className={'text-lg font-extrabold mt-1 ' + cor}>{valor}</div>
     </div>
   );
 }

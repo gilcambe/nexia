@@ -7,7 +7,7 @@ Gildivan (contato@kernex.com.br). Não é programador e escreve em português. R
 
 ## Regras que nunca mudam
 0. **Escada de trabalho (regra do dono):** primeiro o Cortex, depois as IAs grátis ajudantes (Jules, Gemini CLI), e só por último o Claude Code, que termina a tarefa e se retira. Detalhes e rótulos em `docs/ESCADA-IA.md`.
-1. **O Cortex escreve o código.** Funcionalidade nova ou correção simples vira uma issue com o rótulo `cortex-fila`. Escreva código direto só para tarefa difícil em que o Cortex já falhou, e depois devolva ao Cortex. Exceção: no Body Coach, quando o Cortex faria o dono esperar, a IA pode fazer e depois fecha a issue do Cortex.
+1. **O Cortex escreve o código.** Funcionalidade nova ou correção simples vira uma issue com o rótulo `cortex-fila`. Escreva código direto só para tarefa difícil em que o Cortex já falhou, e depois devolva ao Cortex. Exceção: no Body Coach, quando o Cortex faria o dono esperar, a IA pode fazer e depois fecha a issue do Cortex. **Produto NOVO** (app em `apps/<nome>/`): siga `docs/cortex/produto-novo.md` — a fundação é montada primeiro (parte difícil), e só depois cada módulo vira issue `cortex-fila` pequena.
 2. **Nada pago.** Use só planos grátis: Firebase sem Blaze, Cloudflare Workers grátis e GitHub Actions. Nunca ligue um provedor ou serviço que cobre.
 3. **Nunca mostre, peça ou grave segredos.** Chaves ficam só em GitHub Secrets ou nas variáveis do Cloudflare. Se precisar de uma chave nova, diga o nome do segredo, e o dono coloca.
 4. **Nada irreversível sem a palavra do dono:** publicar regras do Firestore, trocar chaves reais, reescrever o histórico do git, apagar dados e mexer em DNS ou domínios.

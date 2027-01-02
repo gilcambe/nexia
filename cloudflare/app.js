@@ -203,9 +203,11 @@ async function firebaseConfig(env, fetchImpl = (...a) => fetch(...a), request) {
 const _resetWebConfigCache = () => { webConfigCache = null; };
 
 const BODY_COACH_PREFIX = '/body-coach';
+const CONTABILIDADE_PREFIX = '/contabilidade';
 // Domínios Kernex: cada subdomínio abre o próprio app na raiz (#1180). Caminhos antigos seguem iguais.
 const HOME_POR_HOST = {
   'bodycoach.kernex.com.br': BODY_COACH_PREFIX + '/',
+  'contabilidade.kernex.com.br': CONTABILIDADE_PREFIX + '/',
   'cortex.kernex.com.br': '/cortex',
   'ces.kernex.com.br': '/ces/landing', // CES no padrão de domínio KERNEX (11/11/2026)
   'finance.kernex.com.br': '/prumo/', // Kernex Finance no domínio KERNEX (#3556, 12/11/2026)
@@ -262,6 +264,12 @@ async function serveStatic(request, url, env) {
     }
     const bc = await fromAssets(assets, url, BODY_COACH_PREFIX + '/index.html', request.method);
     return bc || notFound(404);
+  }
+  // KERNEX Contabilidade é outro SPA, montado em /contabilidade/ (apps/contabilidade).
+  // Rotas dele (ex.: /contabilidade/empresas) caem no index.html dele.
+  if (safePath === CONTABILIDADE_PREFIX || safePath.startsWith(CONTABILIDADE_PREFIX + '/')) {
+    const ct = await fromAssets(assets, url, CONTABILIDADE_PREFIX + '/index.html', request.method);
+    return ct || notFound(404);
   }
   const index = await fromAssets(assets, url, '/index.html', request.method);
   return index || notFound(404);

@@ -19,7 +19,7 @@ function fakeAssets(files) {
     return p in files ? new Response(files[p], { status: 200, headers: { 'Content-Type': 'text/html' } }) : new Response('nf', { status: 404 });
   } };
 }
-const FILES = { '/index.html': 'SPA', '/assets/app-1.js': 'js', '/ces/ces-landing.html': 'CES', '/body-coach/index.html': 'BC', '/body-coach/assets/bc-1.js': 'bcjs' };
+const FILES = { '/index.html': 'SPA', '/assets/app-1.js': 'js', '/ces/ces-landing.html': 'CES', '/body-coach/index.html': 'BC', '/body-coach/assets/bc-1.js': 'bcjs', '/contabilidade/index.html': 'CONTAB', '/contabilidade/assets/ct-1.js': 'ctjs' };
 const call = (url, init = {}, env = {}, getFunction = () => null) =>
   handleRequest(new Request('https://nexia.test' + url, init), { ASSETS: fakeAssets(FILES), ...env }, { getFunction });
 
@@ -99,6 +99,19 @@ test('CF13. Worker: /body-coach/* serve o SPA do Body Coach (ADR-CLONE-02), sem 
   assert.ok(fs.existsSync(path.join(ROOT, 'apps/body-coach/package-lock.json')), 'lock do sub-app versionado (npm ci)');
   const bc = JSON.parse(fs.readFileSync(path.join(ROOT, 'apps/body-coach/package.json'), 'utf8'));
   for (const dep of ['@supabase/supabase-js', '@stripe/react-stripe-js']) assert.ok(!bc.dependencies[dep], dep);
+});
+
+test('CF14. Worker: /contabilidade/* serve o SPA da KERNEX Contabilidade, sem tocar no SPA principal', async () => {
+  for (const p of ['/contabilidade', '/contabilidade/', '/contabilidade/empresas', '/contabilidade/empresa/x']) {
+    assert.strictEqual(await (await call(p)).text(), 'CONTAB', p);
+  }
+  assert.strictEqual(await (await call('/contabilidade/assets/ct-1.js')).text(), 'ctjs');
+  assert.strictEqual((await call('/contabilidade/assets/nao-existe.js')).status, 404);
+  assert.strictEqual(await (await call('/contabilidadex')).text(), 'SPA');
+  assert.strictEqual((await call('/contabilidade/empresas', { method: 'POST' })).status, 405);
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+  assert.match(pkg.scripts['build:worker'], /build:contabilidade/);
+  assert.ok(fs.existsSync(path.join(ROOT, 'apps/contabilidade/package-lock.json')), 'lock do sub-app versionado (npm ci)');
 });
 
 test('CF4. Worker: API vai para o handler Netlify; 404 sem função; 413 acima de 1 MB; erro sem detalhe interno', async () => {
