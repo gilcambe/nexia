@@ -3,6 +3,7 @@
 import { novaEmpresa, novoLancamento, lancamentosDaEmpresa, relatorioMes } from './contabilidade.js';
 
 const K_EMP = 'kc_empresas', K_LAN = 'kc_lancamentos', K_SEED = 'kc_semeado_v1';
+const K_OBR = 'kc_obrig_feitas', K_APR = 'kc_classif_aprendidas';
 const temLS = typeof localStorage !== 'undefined';
 
 const ler = (k, def) => {
@@ -84,6 +85,47 @@ export function apagarLancamento(id) {
 }
 
 export const relatorio = (empresaId, ano, mes) => relatorioMes(todosLancamentos(), empresa(empresaId), ano, mes);
+
+// --- Obrigações: marcar como feito (por chave de obrigacoes.js) ---
+export const obrigacoesFeitas = () => ler(K_OBR, {});
+export const obrigacaoFeita = (chave) => Boolean(obrigacoesFeitas()[chave]);
+export function marcarObrigacao(chave, feita) {
+  const m = obrigacoesFeitas();
+  if (feita) m[chave] = true; else delete m[chave];
+  grava(K_OBR, m);
+}
+
+// --- Classificação: o que o contador já corrigiu (palavraChave -> conta) ---
+export const classificacoesAprendidas = () => ler(K_APR, {});
+export function aprenderClassificacao(chave, conta) {
+  if (!chave || !conta) return;
+  const m = classificacoesAprendidas();
+  m[chave] = conta;
+  grava(K_APR, m);
+}
+
+// --- Cópia de segurança: exportar e restaurar tudo ---
+export function exportarTudo() {
+  return {
+    app: 'kernex-contabilidade', versao: 1, em: new Date().toISOString(),
+    empresas: empresas(),
+    lancamentos: todosLancamentos(),
+    obrigacoesFeitas: obrigacoesFeitas(),
+    aprendidas: classificacoesAprendidas(),
+  };
+}
+export function importarTudo(obj) {
+  if (!obj || typeof obj !== 'object' || !Array.isArray(obj.empresas)) {
+    throw new Error('Arquivo de cópia inválido.');
+  }
+  if (!temLS) return;
+  localStorage.setItem(K_EMP, JSON.stringify(obj.empresas));
+  localStorage.setItem(K_LAN, JSON.stringify(Array.isArray(obj.lancamentos) ? obj.lancamentos : []));
+  localStorage.setItem(K_OBR, JSON.stringify(obj.obrigacoesFeitas || {}));
+  localStorage.setItem(K_APR, JSON.stringify(obj.aprendidas || {}));
+  localStorage.setItem(K_SEED, '1');
+  emitir();
+}
 
 // Para o painel: empresas com uma pendência simulada (documentos a revisar) — demo.
 export const resumoPainel = () => {

@@ -1,37 +1,42 @@
 # KERNEX Contabilidade
 
-Módulo de contabilidade do Cortex KERNEX. Fundação no PR #4770, esta parte adiciona o controle de obrigações fiscais.
+App do contador: empresas-clientes, livro-caixa, conciliação bancária e agenda de
+obrigações fiscais. Vite + React + Tailwind. Servido pelo Worker em `/contabilidade/`.
 
-## Estrutura
+## Telas (`src/pages`)
 
-- `src/lib/dados.js` — empresas(), empresa(id), salvarEmpresa, apagarEmpresa, lancamentos(empresaId), salvarLancamento, apagarLancamento, relatorio(empresaId,ano,mes), resumoPainel(), assinar(fn).
-- `src/lib/contabilidade.js` — REGIMES, novaEmpresa, novoLancamento, lancamentosDaEmpresa, relatorioMes, ALIQUOTA_ESTIMADA.
-- `src/lib/conciliacao.js` — lerExtrato(conteudo) (aceita texto bruto), conciliar(lancamentos), filaExcecoes, porContraparte.
-- `src/lib/importar.js` — `lerArquivoExtrato(file)`: ponto único para processamento de arquivos (CSV, XLSX, PDF). Detecta o formato, converte para texto e delega ao `lerExtrato` ou marca como 'precisa de conferência' (casos complexos como PDFs escaneados). Usa biblioteca `xlsx` (SheetJS) para planilhas.
-- `tests/unit/contabilidade-importar.test.js` — Testes unitários para `importar.js` validando processamento de arquivos (CSV/XLSX) e tratamento robusto de formatos desconhecidos.
-- `src/lib/formato.js` — dinheiro, dataCurta, hoje, MESES.
-- `src/lib/obrigacoes.js` — obrigacoesDoMes(regime, ano, mes): lista de obrigações do mês para o regime (`simples` | `presumido`), cada uma `{ nome, vencimento: 'AAAA-MM-DD', descricao }`.
-- `src/lib/usar.ts` — hook useLoja().
-- `src/App.tsx` — rotas e menu.
-- `src/components/Marca.tsx` — logo.
-- `src/pages/Obrigacoes.tsx` — lista/agenda de obrigações do mês.
-- `src/pages/Conciliacao.tsx` — interface de conciliação bancária: colar texto ou subir arquivo (.xlsx, .csv, PDF).
+- `Painel.tsx` — Início: cartões do mês e lista de empresas-clientes.
+- `Empresas.tsx` — cadastro de empresas (criar, editar, apagar com confirmação).
+- `Lancamentos.tsx` — livro-caixa de uma empresa: entradas/saídas, resultado e imposto
+  estimado do mês; exportar em CSV e imprimir/salvar PDF.
+- `Conciliacao.tsx` — conciliação banco × sistema: cola o extrato ou sobe arquivo
+  (CSV/OFX/TXT), casa os movimentos, mostra a fila de exceções e deixa lançar o que faltou
+  já com a categoria sugerida.
+- `Obrigacoes.tsx` — agenda de obrigações do mês por empresa, com marcar "feito" e exportar.
+- `Ajustes.tsx` — cópia de segurança: baixar e restaurar os dados (engrenagem, fora do menu).
 
-## Conciliação e Importação
+## Regras puras (`src/lib`) — sem tela nem banco, testáveis no node
 
-O arquivo `obrigacoes.js` é puro (sem DOM), ideal para testes unitários no Node. A tela `Obrigacoes.tsx` consome as empresas de `dados.js`, exibe as obrigações do mês e permite marcar como feito (persistido em `dados.js`/localStorage por ora; aviso real entra depois).
-
-## Rotas
-
-- `/obrigacoes` — agenda de obrigações.
-- `/conciliacao` — motor de conciliação bancária, com sugestão inteligente de contas e fila de exceções.
-
-## Classificação Inteligente
-
-O módulo `src/lib/classificacao.js` provê funções `sugerirConta` e `aprender`, utilizando regras de palavra-chave e histórico de correções do contador para automatizar a classificação de movimentações.
-
-As correções são guardadas em `src/lib/dados.js` no localStorage do navegador para aprendizado contínuo. A integração é feita via `src/lib/conciliacao.js`, que alimenta a fila de exceções na tela `src/pages/Conciliacao.tsx`.
+- `contabilidade.js` — REGIMES, `novaEmpresa`, `novoLancamento`, `relatorioMes`, `ALIQUOTA_ESTIMADA`.
+- `conciliacao.js` — `lerExtrato` (OFX/CSV em texto), `conciliar`, `filaExcecoes`, `porContraparte`.
+- `obrigacoes.js` — `obrigacoesDoMes(regime, ano, mes)` (mês 1-based): lista de obrigações
+  do mês por regime (`simples` | `presumido`), cada uma `{ nome, vencimento, descricao }`;
+  e `chaveObrigacao` para marcar como feito.
+- `classificacao.js` — `sugerirConta` (regras por palavra-chave + aprendizado) e `chaveAprendizado`.
+- `exportar.js` — `lancamentosParaCSV`, `obrigacoesParaCSV` e `baixarArquivo`.
+- `formato.js` — `dinheiro`, `dataCurta`, `hoje`, `MESES`.
+- `dados.js` — armazenamento da demo no `localStorage` (dados de teste), com `assinar` para
+  atualizar as telas. Guarda empresas, lançamentos, obrigações feitas e classificações
+  aprendidas; `exportarTudo`/`importarTudo` fazem a cópia de segurança. Depois vira banco na
+  nuvem sem mexer nas telas.
 
 ## Testes
 
-Executar `npm test` na raiz do projeto. Novos testes em `tests/unit`.
+Na raiz do repositório: `npm test`. Os módulos puros têm testes em `tests/unit`
+(`contabilidade-app-obrigacoes`, `contabilidade-app-classificacao`, `contabilidade-exportar`,
+`contabilidade-conciliacao`, `contabilidade-nucleo`).
+
+## Observações
+
+- Imposto é só estimativa sobre o faturamento; a apuração oficial é do contador.
+- Datas das obrigações são os vencimentos padrão; feriados podem antecipar.
