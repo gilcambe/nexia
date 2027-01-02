@@ -306,6 +306,14 @@ service cloud.firestore {
         && bodyCoachValid(coll);
     }
 
+    // ── KERNEX Contabilidade: /contabilidade_users/{uid}/** ──────
+    // Cada conta (contador ou cliente) lê e grava SÓ os próprios dados. Todo o escritório fica
+    // num único documento estado/atual (empresas, lançamentos, obrigações, perfil). Ninguém
+    // acessa os dados de outra conta. Grava somente o próprio dono, autenticado.
+    match /contabilidade_users/{userId}/{document=**} {
+      allow read, write: if isAuthenticated() && uid() == userId;
+    }
+
     // ── Default: deny everything else ───────────────────────────
     match /{document=**} {
       allow read, write: if false;

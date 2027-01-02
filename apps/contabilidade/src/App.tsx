@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, NavLink } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, NavLink, Link } from 'react-router-dom';
 import Marca from './components/Marca';
 import Painel from './pages/Painel';
 import Empresas from './pages/Empresas';
@@ -6,6 +6,8 @@ import Lancamentos from './pages/Lancamentos';
 import Conciliacao from './pages/Conciliacao';
 import Obrigacoes from './pages/Obrigacoes';
 import Ajustes from './pages/Ajustes';
+import Entrar from './pages/Entrar';
+import { useConta } from './lib/conta';
 
 function Item({ to, children }: { to: string; children: React.ReactNode }) {
   return (
@@ -19,6 +21,25 @@ function Item({ to, children }: { to: string; children: React.ReactNode }) {
     >
       {children}
     </NavLink>
+  );
+}
+
+function Conta() {
+  const { usuario, carregando } = useConta();
+  if (carregando) return null;
+  if (!usuario) {
+    return (
+      <Link to="/entrar" className="ml-1 px-4 py-2 rounded-full text-sm font-semibold bg-kernexAzul text-white">
+        Entrar
+      </Link>
+    );
+  }
+  const nome = usuario.nome || usuario.email || 'Minha conta';
+  return (
+    <Link to="/ajustes" title="Sua conta" className="ml-1 w-9 h-9 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-sm font-bold"
+      aria-label={`Conta: ${nome}`}>
+      {nome.trim().charAt(0).toUpperCase()}
+    </Link>
   );
 }
 
@@ -38,6 +59,7 @@ function Layout({ children }: { children: React.ReactNode }) {
               className={({ isActive }) => 'ml-1 w-9 h-9 rounded-full flex items-center justify-center transition ' + (isActive ? 'bg-kernexAzul text-white' : 'text-slate-500 hover:bg-slate-100')}>
               ⚙
             </NavLink>
+            <Conta />
           </nav>
         </div>
       </header>
@@ -59,6 +81,7 @@ export default function App() {
           <Route path="/obrigacoes" element={<Obrigacoes />} />
           <Route path="/empresas" element={<Empresas />} />
           <Route path="/empresa/:id" element={<Lancamentos />} />
+          <Route path="/entrar" element={<Entrar />} />
           <Route path="/ajustes" element={<Ajustes />} />
         </Routes>
       </Layout>
