@@ -1,33 +1,82 @@
-// Classificação inteligente de movimentações bancárias.
-// Primeiro olha o que o contador já corrigiu antes (aprendizado), depois regras por
-// palavra-chave. Tudo em código, sem limite de IA. Função pura e testável.
+// apps/contabilidade/src/lib/classificacao.js
+// Motor puro de sugestão de conta contábil.
+// Regras: palavra-chave → conta reduzida.
+// Histórico: correções já feitas pelo contador (contraparte/descrição).
 
-const REGRAS = [
-  [/tarifa|cesta|pacote|manuten..o de conta|iof|juros|encargo|anuidade/i, 'Tarifas bancárias'],
-  [/folha|sal.rio|pr.[ -]?labore|rescis|f.rias|d.cimo|13.|vale|adiantamento/i, 'Folha'],
-  [/fgts|inss|gps|\bdas\b|darf|imposto|tribut|pis|cofins|\biss\b|icms|simples nacional/i, 'Impostos'],
-  [/fornecedor|compra|insumo|mercadoria|atacad|distribuidora/i, 'Fornecedores'],
-  [/energia|\bluz\b|.gua|telefone|internet|aluguel|condom.nio|locacao|loca..o/i, 'Despesas fixas'],
-  [/combust.vel|diesel|gasolina|\bposto\b|\betanol\b/i, 'Combustível'],
-  [/manuten..o|revis.o|conserto|oficina|\bpe.a/i, 'Manutenção'],
-  [/venda|recebiment|\bcliente\b|pix recebido|boleto recebido|maquin|cart.o/i, 'Vendas'],
-  [/transfer|\bted\b|\bdoc\b|pix enviado|aplica..o|resgate/i, 'Transferências'],
-];
-
-// Sugere a conta/categoria de uma movimentação.
-// `aprendidas` = { palavraChave: conta } guardado pelo contador (ver dados.js).
-export function sugerirConta(descricao, aprendidas = {}) {
-  const t = String(descricao || '').toLowerCase().trim();
-  if (!t) return '';
-  for (const [chave, conta] of Object.entries(aprendidas || {})) {
-    if (chave && conta && t.includes(chave)) return conta;
-  }
-  for (const [re, conta] of REGRAS) if (re.test(t)) return conta;
-  return '';
+function normalizar(texto) {
+  if (texto == null) return "";
+  return String(texto)
+    .toLocaleLowerCase("pt-BR")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
-// Palavra-chave de aprendizado: a primeira palavra significativa da descrição.
-export function chaveAprendizado(descricao) {
-  const palavras = String(descricao || '').toLowerCase().match(/[a-zà-ú0-9]{3,}/gi) || [];
-  return palavras[0] || '';
+function palavraChaveCasou(palavra, texto) {
+  if (!palavra) return false;
+  return texto.includes(normalizar(palavra));
+}
+
+export function sugerirConta(mov, historico, regras) {
+  const movimento = mov || {};
+  const texto = normalizar(
+    `${movimento.descricao || ""} ${movimento.contraparte || ""}`
+  );
+
+  // 1) Regras do contador (palavra-chave → conta reduzida)
+  for (const regra of regras || []) {
+    if (!regra || !regra.palavra) continue;
+    if (palavraChaveCasou(regra.palavra, texto)) {
+      return {
+        conta: regra.conta ?? null,
+        categoria: regra.categoria ?? null,
+        confianca: 0.85
+      };
+    }
+  }
+
+  // 2) Histórico de correções (contraparte igual, ou descrição igual)
+  const contraparte = normalizar(movimento.contraparte);
+  const descricao = normalizar(movimento.descricao);
+
+  for (const item of historico || []) {
+    if (!item) continue;
+    if (
+      contraparte &&
+      item.contraparte &&
+      normalizar(item.contraparte) === contraparte
+    ) {
+      return {
+        conta: item.conta ?? null,
+        categoria: item.categoria ?? null,
+        confianca: 0.75
+      };
+    }
+    if (
+      descricao &&
+      item.descricao &&
+      normalizar(item.descricao) === descricao
+    ) {
+      return {
+        conta: item.conta ?? null,
+        categoria: item.categoria ?? null,
+        confianca: 0.7
+      };
+    }
+  }
+
+  // 3) Sem regra nem histórico correspondente: sem sugestão
+  return { conta: null, categoria: null, confianca: 0 };
+}
+
+export function aprender(historico, correcao) {
+  if (!correcao) return historico || [];
+  const entrada = {
+    contraparte: correcao.contraparte || null,
+    descricao: correcao.descricao || null,
+    conta: correcao.conta || null,
+    categoria: correcao.categoria || null
+  };
+  return [...(historico || []), entrada];
 }

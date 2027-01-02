@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react';
 import { empresas, lancamentos, salvarLancamento, classificacoesAprendidas, aprenderClassificacao } from '../lib/dados.js';
 import { lerExtrato, conciliar, filaExcecoes, porContraparte } from '../lib/conciliacao.js';
-import { sugerirConta, chaveAprendizado } from '../lib/classificacao.js';
+import { sugerirCategoria, chaveAprendizado } from '../lib/sugestao.js';
 import { dinheiro, dataCurta } from '../lib/formato.js';
 import { useLoja } from '../lib/usar';
 
@@ -123,7 +123,7 @@ export default function Conciliacao() {
 
 // Movimento que está no banco mas sem lançamento: sugere a categoria e deixa lançar com um clique.
 function ExcecaoBanco({ f, aoLancar }: { f: any; aoLancar: (f: any, cat: string) => void }) {
-  const [categoria, setCategoria] = useState(() => sugerirConta(f.descricao, classificacoesAprendidas()));
+  const [categoria, setCategoria] = useState(() => sugerirCategoria(f.descricao, classificacoesAprendidas()));
   return (
     <div className="bg-white rounded-2xl border border-amber-200 p-3 space-y-2">
       <div className="flex items-center justify-between gap-3">

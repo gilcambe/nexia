@@ -22,7 +22,8 @@ obrigações fiscais. Vite + React + Tailwind. Servido pelo Worker em `/contabil
 - `obrigacoes.js` — `obrigacoesDoMes(regime, ano, mes)` (mês 1-based): lista de obrigações
   do mês por regime (`simples` | `presumido`), cada uma `{ nome, vencimento, descricao }`;
   e `chaveObrigacao` para marcar como feito.
-- `classificacao.js` — `sugerirConta` (regras por palavra-chave + aprendizado) e `chaveAprendizado`.
+- `sugestao.js` — `sugerirCategoria` (regras por palavra-chave + aprendizado) e `chaveAprendizado`,
+  usada na fila de exceções. (`classificacao.js` é outro motor, por regras/histórico do contador.)
 - `exportar.js` — `lancamentosParaCSV`, `obrigacoesParaCSV` e `baixarArquivo`.
 - `formato.js` — `dinheiro`, `dataCurta`, `hoje`, `MESES`.
 - `dados.js` — armazenamento da demo no `localStorage` (dados de teste), com `assinar` para
@@ -33,7 +34,7 @@ obrigações fiscais. Vite + React + Tailwind. Servido pelo Worker em `/contabil
 ## Testes
 
 Na raiz do repositório: `npm test`. Os módulos puros têm testes em `tests/unit`
-(`contabilidade-app-obrigacoes`, `contabilidade-app-classificacao`, `contabilidade-exportar`,
+(`contabilidade-app-obrigacoes`, `contabilidade-sugestao`, `contabilidade-exportar`,
 `contabilidade-conciliacao`, `contabilidade-nucleo`).
 
 ## Observações
